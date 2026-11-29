@@ -429,7 +429,8 @@ public sealed class ClipPickerController
 
     private void Paste(ClipPaster.Item item, bool plain, ClipPicker.Row row)
     {
-        var before = item.Secret ? ClipPaster.Saved() : null;
+        // A secret pasted while the last one's put-back waits puts back the clipboard from before the first (SecretPutBack).
+        var (before, turn) = putBack.Begin(item.Secret, ClipPaster.Saved);
         ClipPaster.Put(item, plain);
         var started = DateTime.Now;
         Collapse(toCaret: true);
@@ -446,9 +447,16 @@ public sealed class ClipPickerController
             ClipboardNative.PressPaste();
             Trace?.Invoke($"paste {name} after {(DateTime.Now - started).TotalMilliseconds:F0} ms{(item.Secret ? ", concealed" : "")}");
             // The secret leaves the clipboard again, and what was there before comes back.
-            if (item.Secret) After(1, () => { ClipPaster.Restore(before); Trace?.Invoke("clipboard put back"); });
+            if (item.Secret) After(1, () =>
+            {
+                if (!putBack.Due(turn)) { Trace?.Invoke("put-back handed to the next paste"); return; }
+                ClipPaster.Restore(before);
+                Trace?.Invoke("clipboard put back");
+            });
         });
     }
+
+    private readonly SecretPutBack<ClipPaster.Item> putBack = new();
 
     private static void After(double seconds, Action action)
     {
