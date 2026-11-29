@@ -6,7 +6,7 @@ import Testing
 
 /// The clipboard picker opens with its list at the top, the first group's heading in full.
 /// The unfold (a scale from 6% to 100%) once left the list 1 to 9 points down, cutting the heading.
-/// Drawn in a window far off every screen: nothing opens in front of the owner.
+/// Drawn in a window at `OffScreen.frame`: nothing opens in front of the owner.
 @MainActor
 struct ClipPickerOpeningTests {
     final class Secrets: SecretStore, @unchecked Sendable {
@@ -32,14 +32,13 @@ struct ClipPickerOpeningTests {
         model.refresh(selectFirst: true)
         model.unfolded = false
 
-        let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -30_000, y: -30_000), size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: OffScreen.frame(width: size.width, height: size.height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let hosting = NSHostingView(rootView: ClipPickerView(model: model))
         hosting.frame = CGRect(origin: .zero, size: size)
         window.contentView = hosting
         window.orderFrontRegardless()
         defer { window.close() }
-        #expect(!NSScreen.screens.contains { $0.frame.intersects(window.frame) }, "off every screen")
 
         try await Task.sleep(for: .seconds(0.3))
         model.unfold(seconds: 0.25)
