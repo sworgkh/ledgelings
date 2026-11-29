@@ -213,7 +213,9 @@ managers' secrets never are. Texts you paste often live as snippets, in folders.
 **⌃⌥V** in any app for the history, **⌃⌥B** for the snippets: a creature leaps over with
 a sheet of pixel paper, you type to search copies and snippets at once, ⏎ pastes into the
 app you were in, and the sheet collapses into your text cursor. ⌘1–9, ⇥, ⌘P to pin: no
-mouse needed. A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
+mouse needed. Tick several rows (**Command + K**, or their boxes), each wearing its number
+in turn, and **Command + Return** pastes them as one text in that order, a new line between
+them (or a space, a comma, nothing, your own). A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
 pasted after one **Touch ID** (or password) check that lasts 30 days unless you choose otherwise; a copy of those words in the history is shown only as
 `PWD:{Name}: [N] chars` on a faint tint. Clipy's snippets import in one go. Nothing
 copied ever leaves the computer. Settings › Tools › Clipboard. On Windows
@@ -221,7 +223,7 @@ the same, with Ctrl+Alt+V / Ctrl+Alt+B, protected snippets in Credential Manager
 fingerprint step.
 
 Pasting for you means pressing ⌘V in the other app, which macOS allows only with
-**Accessibility**: press *Allow…* in Tools › Clipboard and switch on
+**Accessibility**: press *Allow…* in Tools › Clipboard pasting and switch on
 Ledgelings in System Settings › Privacy & Security › Accessibility. Since v0.54 the
 grant survives reinstalls. Until it is given the picker only copies, and says so.
 

@@ -567,6 +567,14 @@ final class AppSettings: ObservableObject {
     @Published var clipHelper: String { didSet { save(clipHelper, "clipHelper") } }
     /// It says a short line of its own as the sheet unfolds (with talk on).
     @Published var clipHelperTalks: Bool { didSet { save(clipHelperTalks, "clipHelperTalks") } }
+    /// Rows of the picker can be ticked and pasted together as one text (Command + K, Command + Return).
+    @Published var clipMultiSelect: Bool { didSet { save(clipMultiSelect, "clipMultiSelect") } }
+    /// What goes between the ticked entries: a `Clipboard.JoinWith`.
+    @Published var clipJoinWith: Clipboard.JoinWith { didSet { save(clipJoinWith.rawValue, "clipJoinWith") } }
+    /// The owner's own separator, for `.custom`; `\n` and `\t` in it are a new line and a tab.
+    @Published var clipJoinCustom: String { didSet { save(clipJoinCustom, "clipJoinCustom") } }
+    /// The ticks go once the ticked ones are pasted; off, they stay for the next paste.
+    @Published var clipClearTicks: Bool { didSet { save(clipClearTicks, "clipClearTicks") } }
     /// Why a clipboard shortcut does nothing, when the system refused it; empty while all is well. Not saved.
     @Published var clipShortcutProblem = ""
     /// How long one check (Touch ID, or the password) unlocks protected snippets, in seconds; 0 asks every time.
@@ -1358,6 +1366,10 @@ final class AppSettings: ObservableObject {
         clipHelperEnabled = defaults.object(forKey: "clipHelperEnabled") as? Bool ?? true
         clipHelper = defaults.string(forKey: "clipHelper") ?? ""
         clipHelperTalks = defaults.object(forKey: "clipHelperTalks") as? Bool ?? true
+        clipMultiSelect = defaults.object(forKey: "clipMultiSelect") as? Bool ?? true
+        clipJoinWith = Clipboard.JoinWith.named(defaults.string(forKey: "clipJoinWith") ?? "")
+        clipJoinCustom = defaults.string(forKey: "clipJoinCustom") ?? " | "
+        clipClearTicks = defaults.object(forKey: "clipClearTicks") as? Bool ?? true
         shotEnabled = defaults.object(forKey: "shotEnabled") as? Bool ?? true
         shotCaptureShortcutEnabled = defaults.object(forKey: "shotCaptureShortcutEnabled") as? Bool ?? true
         shotCaptureShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "shotCaptureShortcutKeyCode") as? Int,

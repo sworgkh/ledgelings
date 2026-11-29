@@ -2138,6 +2138,26 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   prompts, and are masked. Either way it
   is written with the concealed marker, and one second after pasting the clipboard
   gets back what was on it before.
+- **Pasting several** (`clipMultiSelect`, on by default; Settings › Tools › Clipboard pasting, beside how a pick is pasted): each row has a tick box at its
+  left, a pixel picture of an empty box (tag *Tick to paste together, in turn (Command +
+  K)*). **Command + K** or a click on the box ticks the chosen row as the last in turn;
+  the box fills with Blocky's orange and wears its number (1, 2, 3…). Unticking one moves
+  the ones after it up a place. Ticks survive a search that hides their rows and the
+  picker closing; a tick on a copy forgotten or a snippet deleted goes. A picture has no
+  words to join, so its row has no box (its slot kept, so boxes line up). While anything
+  is ticked, the keys line reads *COMMAND + K: TICK  COMMAND + RETURN: PASTE
+  TICKED* beside an orange **PASTE n** button with a picture of five lines
+  bracketed into one arrow (tag *Paste the ticked ones as one (Command + Return)*); with
+  nothing ticked the usual line starts with *COMMAND + K: TICK*. **Command + Return** or
+  the button joins the ticked entries in their turn with `clipJoinWith` (new line, space,
+  comma and space, nothing, or `clipJoinCustom`, where `\n` and `\t` are a new line and a
+  tab) and pastes them as plain text, as one paste. Files join as their paths. A protected
+  snippet among them asks for the one unlock check, unless unlocked already (all their titles named), and joins
+  with its own words from the secret store (`ClipBook.words(of:)`); the picker never shows
+  them, and the joined text is written concealed and taken off the clipboard a second
+  later, as is one holding a copy of protected words. With `clipClearTicks` (on) the ticks
+  go once pasted; off, they stay for the next paste. Command + Return with nothing ticked
+  pastes the chosen row, as ⏎.
 - **The collapse**: with `clipAnimate`, the sheet unfolds from the middle in
   `0.14 / clipAnimationSpeed` s; on closing, a picture of it shrinks into the text
   cursor (macOS: `AXSelectedTextRange` → `AXBoundsForRange` on the focused element;
@@ -3630,6 +3650,10 @@ An error for want of a model reads as that note, never as a server refusal.
 | clipHelperEnabled | true | a creature brings the picker and holds its corner (§7.11.1) |
 | clipHelper | empty | the character who brings it, by name; empty: whoever is nearest the middle |
 | clipHelperTalks | true | it says a short line of its own as the sheet unfolds (with talk on) |
+| clipMultiSelect | true | rows of the picker can be ticked (Command + K) and pasted together as one text (Command + Return), §7.11 |
+| clipJoinWith | newLine | what goes between the ticked entries: `newLine`, `space`, `comma` (comma and space), `nothing`, `custom`; one not known is `newLine` |
+| clipJoinCustom | " \| " | the separator for `custom`; `\n` and `\t` in it are a new line and a tab |
+| clipClearTicks | true | the ticks go once the ticked ones are pasted; off, they stay |
 | shotEnabled | true | the screenshot tool (§7.12); off, no screenshot shortcut is taken and its menu items hide |
 | shotCaptureShortcutEnabled / shotCaptureShortcutKeyCode / shotCaptureShortcutModifiers | true / S / ⌃⌥ | a shot with the toolbar, as `shortcut` |
 | shotFullShortcutEnabled / shotFullShortcutKeyCode / shotFullShortcutModifiers | true / 8 / ⌘⇧ | the full screen straight to the output |

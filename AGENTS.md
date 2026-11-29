@@ -107,7 +107,7 @@ with `scripts/make-app.sh`, installed and seen working.
 
 - `build/Ledgelings.app/Contents/MacOS/Ledgelings --settings <page> --snapshot out.png`
   writes a settings page to a PNG (pages: creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, chases, play, ballgames, surfing, diving,
-  talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, screenshots, dictation, translate, savedtranslations, readaloud, costs, chats;
+  talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, clipboardpasting, screenshots, dictation, translate, savedtranslations, readaloud, costs, chats;
   `--settings-search <words>` searches and opens the first place; `weather` opens the Weather & Sky window and writes it, the page beside it as `out.page.png`;
   `productivity`, the old tools tab, still opens Reminders).
 - `--layout-check` opens every settings page in turn and prints whether a column scrolls
@@ -190,6 +190,9 @@ with `scripts/make-app.sh`, installed and seen working.
   field of its own (`paste ⌘V pressed, field now "…" after 327 ms`, `paste pasted for real`); exit 1
   if nothing landed. Started from a terminal it borrows the terminal's permission: to see the app's
   own, `open build/Ledgelings.app --stderr /dev/stdout --args --paste-check`.
+  `--paste-check --ticked` does the same through the picker: three entries of its own book ticked in a
+  chosen order (Command + K) and pasted together (Command + Return) into a text box of its own, which
+  must then hold them joined in that order (`paste the box now holds "…"`). Needs an unlocked screen.
 - `--clip-film out.mp4` films the clipboard picker brought by a creature offscreen: the leap to the
   sheet's corner, the unfold, a search, the collapse into a text cursor and the leap home, then a round
   with no cursor known, printing each step (`film 1.00 clip Whiskers leaps to (245, 558) in 0.31 s`).

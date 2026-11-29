@@ -9,6 +9,8 @@ import SwiftUI
 /// Type to filter, ↑↓ to choose, ⏎ to paste (⌥⏎ the other way round: plain or
 /// formatted), ⌘1–9 for the first nine, ⇥ to jump between the two groups, ⌘P to
 /// pin, ⌫ (or ⌘⌫ while searching) to forget a copy, ⎋ to close. The mouse works too.
+/// Command + K ticks a row (or its box is clicked), each tick wearing its turn, and
+/// Command + Return (or the Paste button) pastes the ticked ones as one text, in turn.
 ///
 /// The sheet opens in a see-through panel over the whole screen that never makes
 /// Ledgelings the active app, so the app you were typing in stays in front and
@@ -66,6 +68,8 @@ final class ClipPickerController {
         model.translate = { [weak self] in self?.toggleTranslation($0) }
         model.openTranslation = { [weak self] in self?.openTranslationInSheet() }
         model.read = { [weak self] in self?.read($0) }
+        model.tick = { [weak self] in self?.tick($0) }
+        model.pasteTicked = { [weak self] in self?.pasteTicked() }
     }
 
     var isUp: Bool { panel != nil }
@@ -92,6 +96,8 @@ final class ClipPickerController {
         model.translateOn = translateRow != nil && settings.translateEnabled && settings.translatePickerButton
         model.readOn = readRow != nil && settings.readAloudEnabled && settings.readAloudPickerButton
         model.translation = nil
+        model.multiOn = settings.clipMultiSelect
+        if !model.multiOn { model.ticks.clear() }
         model.refresh(selectFirst: true)
         model.unfolded = !settings.clipAnimate
         let made = ClipPanel(frame: screen.visibleFrame)
@@ -167,6 +173,9 @@ final class ClipPickerController {
         case kVK_PageUp: model.step(-8)
         case kVK_ANSI_N where control: model.step(1)
         case kVK_ANSI_P where control: model.step(-1)
+        case kVK_ANSI_K where command && model.multiOn: model.selectedRow.map(tick)
+        case kVK_Return where command && model.multiOn && !model.ticks.isEmpty, kVK_ANSI_KeypadEnter where command && model.multiOn && !model.ticks.isEmpty:
+            pasteTicked()
         case kVK_Return, kVK_ANSI_KeypadEnter:
             // With its translation open, ⏎ pastes the translation; ⌥⏎ the original.
             if let row = model.selectedRow, let t = model.translation, t.id == row.id, !option {
@@ -202,6 +211,50 @@ final class ClipPickerController {
         book.remove(row.id)
         model.refresh(keeping: model.rows.firstIndex { $0.id == row.id })
         trace?("forget \(row.text)")
+    }
+
+    // MARK: Ticking rows, pasting them as one
+
+    /// Command + K or the row's box: ticked as the last in turn, or unticked and the rest move up.
+    /// A picture has no words to join, so it has no box.
+    func tick(_ row: ClipPickerModel.Row) {
+        guard model.multiOn, row.tickable else { NSSound.beep(); return }
+        model.ticks.toggle(row.id)
+        model.refusal = ""
+        trace?("tick \(row.title ?? row.text): \(model.ticks.number(of: row.id).map { "number \($0)" } ?? "unticked"), \(model.ticks.count) ticked")
+    }
+
+    /// Command + Return or the Paste button: the ticked ones joined in their turn, pasted as one.
+    /// A protected snippet among them asks for the one unlock check (unless unlocked already), then joins with its own words.
+    func pasteTicked() {
+        guard model.multiOn, !model.ticks.isEmpty else { NSSound.beep(); return }
+        let ticks = model.ticks
+        let separator = settings.clipJoinWith.separator(custom: settings.clipJoinCustom)
+        let go: () -> Void = { [weak self] in
+            guard let self else { return }
+            let gathered = Clipboard.gather(ticks, history: book.history, snippets: book.snippets, separator: separator,
+                                            secretWords: { self.book.words(of: $0) })
+            guard gathered.joined > 0 else { model.refusal = tr("Nothing ticked has words to paste."); NSSound.beep(); return }
+            trace?("paste ticked: \(gathered.joined) joined\(gathered.picturesLeftOut > 0 ? ", \(gathered.picturesLeftOut) pictures left out" : "")")
+            if settings.clipClearTicks { model.ticks.clear() }
+            paste(ClipPaster.Item(text: gathered.text, secret: gathered.secret), plain: true,
+                  label: trCount(gathered.joined, "ticked entry", "ticked entries"))
+        }
+        let protected = ticks.order.compactMap { book.snippets.snippet($0) }.filter(\.protected)
+        // Unlocked a while ago (`clipUnlockFor`), or nothing protected ticked: pasted at once. Otherwise the one check,
+        // the same unlock a single protected snippet asks for, then all of them together.
+        guard askOwner, !protected.isEmpty, !book.owner.isUnlocked else { go(); return }
+        model.checking = true
+        model.refusal = ""
+        Task { @MainActor in
+            let answer = await book.owner.check(tr("paste the protected snippet “%@”", protected.map(\.title).joined(separator: ", ")))
+            model.checking = false
+            switch answer {
+            case .yes: if isUp { go() }
+            case .no: trace?("ticked: not checked")
+            case .unavailable(let why): trace?("ticked: refused, \(why)"); if isUp { model.refusal = why }
+            }
+        }
     }
 
     // MARK: Translating a row
@@ -330,14 +383,18 @@ final class ClipPickerController {
     }
 
     private func paste(_ item: ClipPaster.Item, plain: Bool, from row: ClipPickerModel.Row) {
+        paste(item, plain: plain, label: row.title ?? row.text)
+    }
+
+    private func paste(_ item: ClipPaster.Item, plain: Bool, label: String) {
         let before = item.secret ? ClipPaster.saved() : []
         ClipPaster.put(item, plain: plain)
         watcher()?.ownWrite()
         let started = Date()
         collapse()
-        guard settings.clipAutoPaste else { trace?("copied \(row.title ?? row.text)"); return }
+        guard settings.clipAutoPaste else { trace?("copied \(label)"); return }
         guard ClipPaster.trusted || !pressKeys else {
-            trace?("copied \(row.title ?? row.text): no Accessibility, press ⌘V")
+            trace?("copied \(label): no Accessibility, press ⌘V")
             ClipToast.show(tr("Copied. Press ⌘V to paste."), near: caret)
             return
         }
@@ -346,7 +403,7 @@ final class ClipPickerController {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Self.pasteDelay))
             if pressKeys { ClipPaster.pressPaste() }
-            trace?(String(format: "%@ %@ after %.0f ms%@", pressKeys ? "paste" : "would paste", row.title ?? row.text, Date().timeIntervalSince(started) * 1000,
+            trace?(String(format: "%@ %@ after %.0f ms%@", pressKeys ? "paste" : "would paste", label, Date().timeIntervalSince(started) * 1000,
                           item.secret ? ", concealed" : ""))
             guard item.secret else { return }
             // The secret leaves the pasteboard again, and what was there before comes back.
@@ -532,6 +589,8 @@ final class ClipPickerModel: ObservableObject {
         var translatable = false
         /// It may be read aloud: the same rule, and words to say.
         var readable = false
+        /// It may be ticked to paste with others: it has words, so anything but a picture.
+        var tickable = true
     }
 
     @Published var query = "" { didSet { if query != oldValue { refresh(selectFirst: true) } } }
@@ -561,6 +620,10 @@ final class ClipPickerModel: ObservableObject {
     @Published var readOn = false
     /// A row's translation, open under it.
     @Published var translation: RowTranslation?
+    /// Rows have a tick box (Command + K) and the ticked ones paste as one (Command + Return).
+    @Published var multiOn = false
+    /// The rows ticked, in turn; kept while the picker is away, until pasted (or always, with clearing off).
+    @Published var ticks = Clipboard.Ticks()
 
     struct RowTranslation: Equatable {
         enum State: Equatable { case waiting, done(String), trouble(String) }
@@ -579,6 +642,8 @@ final class ClipPickerModel: ObservableObject {
     var translate: (Row) -> Void = { _ in }
     var openTranslation: () -> Void = {}
     var read: (Row) -> Void = { _ in }
+    var tick: (Row) -> Void = { _ in }
+    var pasteTicked: () -> Void = {}
 
     var selectedRow: Row? { rows.first { $0.id == selected } }
 
@@ -593,7 +658,7 @@ final class ClipPickerModel: ObservableObject {
             return Row(id: clip.id, group: .recent, text: mask ?? clip.preview(90), detail: Self.detail(clip, now: now), title: nil,
                        pinned: clip.pinned, protected: false, thumbnail: thumbnail(clip), masked: mask != nil,
                        translatable: translateOn && Translate.mayTranslate(clip, snippets: snippets),
-                       readable: readOn && ReadAloud.refusal(clip, snippets: snippets) == nil)
+                       readable: readOn && ReadAloud.refusal(clip, snippets: snippets) == nil, tickable: clip.kind != .image)
         }
         let saved = found.snippets.map { snippet in
             Row(id: snippet.id, group: .snippets, text: snippet.preview(90), detail: snippets.folder(of: snippet.id)?.title ?? "",
@@ -602,6 +667,9 @@ final class ClipPickerModel: ObservableObject {
                 readable: readOn && ReadAloud.refusal(snippet, snippets: snippets) == nil)
         }
         rows = first == .recent ? recent + saved : saved + recent
+        // A tick on a copy forgotten or a snippet deleted goes; one hidden by the search stays.
+        let existing = Set(history.clips.filter { $0.kind != .image }.map(\.id) + snippets.all.map(\.snippet.id))
+        if ticks.order.contains(where: { !existing.contains($0) }) { ticks.keep(only: existing) }
         counts = (recent.count, saved.count)
         if let index, !rows.isEmpty, selectedRow == nil {
             selected = rows[min(index, rows.count - 1)].id
@@ -777,6 +845,7 @@ struct ClipPickerView: View {
     private func line(_ row: ClipPickerModel.Row, number: Int?) -> some View {
         let chosen = row.id == model.selected
         return HStack(spacing: 8) {
+            if model.multiOn { tickBox(row) }
             Text(number.map { "\($0)" } ?? " ")
                 .font(Pixel.Font.hint).foregroundStyle(chosen ? PixelBox.rim : Self.faintInk)
                 .frame(width: 12)
@@ -822,6 +891,29 @@ struct ClipPickerView: View {
         .onTapGesture { model.choose(row, NSEvent.modifierFlags.contains(.option)) }
     }
 
+    /// The row's tick box: empty, or Blocky's orange wearing its turn. A picture has none, its slot kept.
+    @ViewBuilder private func tickBox(_ row: ClipPickerModel.Row) -> some View {
+        let button = Clipboard.Button.tick
+        if row.tickable {
+            Button { model.tick(row) } label: {
+                if let n = model.ticks.number(of: row.id) {
+                    Text(verbatim: String(n)).font(Pixel.Font.hint).foregroundStyle(PixelBox.rim).lineLimit(1).fixedSize()
+                        .frame(width: Self.tickSide, height: Self.tickSide).background(PixelBox(style: .chosen))
+                } else {
+                    PixelIcon(rows: button.icon).frame(width: Self.tickSide, height: Self.tickSide)
+                }
+            }
+            .buttonStyle(.plain)
+            .modifier(PixelTag(text: button.tooltip))
+            .accessibilityLabel(button.tooltip)
+        } else {
+            Color.clear.frame(width: Self.tickSide, height: Self.tickSide)
+        }
+    }
+
+    /// A tick box's side: the icon's 11 pixels at 2 points, a number fitting two digits.
+    static let tickSide: CGFloat = 22
+
     /// A picture's thumbnail, its few pixels drawn big, square and sharp, in a 1-pixel rim like the creatures'.
     static func picture(_ image: NSImage) -> some View {
         let box = CGSize(width: 40, height: rowHeight - 10)
@@ -849,10 +941,44 @@ struct ClipPickerView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, Pixel.cornerRoom)
             }
-            PaperHints(model.checking ? tr("Waiting for Touch ID…")
-                 : model.translateOn && model.readOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘R READ  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN"))
-                 : model.translateOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN"))
-                 : tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN")))
+            if model.multiOn && !model.ticks.isEmpty && !model.checking {
+                HStack(spacing: Look.Space.s) {
+                    PaperHints(Self.tickedHints)
+                    pasteTickedButton
+                }
+            } else {
+                PaperHints(hints)
+            }
         }
+    }
+
+    /// The keys line while some rows are ticked: the tick keys spelled out, then the rest.
+    static var tickedHints: String {
+        tr("COMMAND + K: TICK  COMMAND + RETURN: PASTE TICKED")
+    }
+
+    private var hints: String {
+        if model.checking { return tr("Waiting for Touch ID…") }
+        let way = model.plainFirst ? tr("FORMATTED") : tr("PLAIN")
+        let keys = model.translateOn && model.readOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘R READ  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", way)
+            : model.translateOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", way)
+            : tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", way)
+        return model.multiOn ? tr("COMMAND + K: TICK") + "  " + keys : keys
+    }
+
+    /// Pastes the ticked ones as one: the picture of several lines becoming one, and how many.
+    private var pasteTickedButton: some View {
+        let button = Clipboard.Button.pasteTicked
+        return Button { model.pasteTicked() } label: {
+            HStack(spacing: Look.Space.xs) {
+                PixelIcon(rows: button.icon)
+                Text(tr("PASTE %d", model.ticks.count))
+            }
+        }
+        .buttonStyle(PixelButtonStyle(small: true, chosen: true))
+        .fixedSize()
+        .modifier(PixelTag(text: button.tooltip))
+        .accessibilityLabel(button.tooltip)
+        .padding(.trailing, Pixel.cornerRoom)
     }
 }

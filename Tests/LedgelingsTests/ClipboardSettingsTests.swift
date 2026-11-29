@@ -273,4 +273,66 @@ import Testing
         #expect(book.history.clips.map(\.text) == ["copy 1", "copy 0"])
         #expect(!picker.key(0, []), "a letter goes to the search field")
     }
+
+    @Test func pastingSeveralHasItsSettingsAndTheySurviveARelaunch() {
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defer { defaults.removePersistentDomain(forName: name) }
+        let s = AppSettings(defaults: defaults, keychain: Secrets())
+        #expect(s.clipMultiSelect && s.clipJoinWith == .newLine && s.clipJoinCustom == " | " && s.clipClearTicks)
+        s.clipMultiSelect = false; s.clipJoinWith = .custom; s.clipJoinCustom = "\\n--\\n"; s.clipClearTicks = false
+        let again = AppSettings(defaults: defaults, keychain: Secrets())
+        #expect(!again.clipMultiSelect && again.clipJoinWith == .custom && again.clipJoinCustom == "\\n--\\n" && !again.clipClearTicks)
+        defaults.set("sideways", forKey: "clipJoinWith")
+        #expect(AppSettings(defaults: defaults, keychain: Secrets()).clipJoinWith == .newLine, "a separator not known is a new line")
+    }
+
+    @Test func commandKTicksRowsInTurnAndAPictureHasNoBox() throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defer { defaults.removePersistentDomain(forName: name) }
+        let book = ClipBook(directory: dir, secrets: Secrets())
+        let now = Date()
+        for i in 0..<3 { book.add(Clipboard.Clip(text: "copy \(i)", copiedAt: now.addingTimeInterval(Double(i))), limit: 100, days: 0) }
+        book.add(.image(Clipboard.Picture(width: 2, height: 2, bytes: 16, digest: "x", types: ["public.png"]), copiedAt: now.addingTimeInterval(5)),
+                 limit: 100, days: 0)
+        book.addSnippet(title: "Wi-Fi", text: "pixel-perfect-42", protected: true)
+        let settings = AppSettings(defaults: defaults, keychain: Secrets())
+        let picker = ClipPickerController(settings: settings, book: book, watcher: { nil }, editSnippets: {})
+        let model = picker.model
+        model.multiOn = settings.clipMultiSelect
+        model.refresh(selectFirst: true)
+        let command: NSEvent.ModifierFlags = [.command]
+        #expect(model.selectedRow?.tickable == false, "the picture is newest, and has no box")
+        _ = picker.key(40, command)
+        #expect(model.ticks.isEmpty)
+        _ = picker.key(125, [])          // ↓ copy 2
+        _ = picker.key(125, [])          // ↓ copy 1
+        #expect(picker.key(40, command))
+        _ = picker.key(48, [])           // ⇥ to the protected snippet
+        _ = picker.key(40, command)
+        _ = picker.key(48, [])           // ⇥ back to the picture, which cannot be ticked
+        _ = picker.key(40, command)
+        _ = picker.key(125, [])          // ↓ copy 2
+        _ = picker.key(40, command)
+        let names = { model.ticks.order.map { id in model.rows.first { $0.id == id }.map { $0.title ?? $0.text } ?? "?" } }
+        #expect(names() == ["copy 1", "Wi-Fi", "copy 2"])
+        let wifi = try #require(model.rows.first { $0.title == "Wi-Fi" })
+        #expect(wifi.text == Clipboard.mask, "ticked, a protected snippet still shows its dots")
+        #expect(model.ticks.number(of: wifi.id) == 2)
+        _ = picker.key(48, [])           // ⇥ to Wi-Fi, Command + K unticks it
+        _ = picker.key(40, command)
+        #expect(names() == ["copy 1", "copy 2"] && model.ticks.number(of: model.rows[1].id) == 2, "the ones after it move up")
+        let copy1 = try #require(model.rows.first { $0.text == "copy 1" })
+        book.remove(copy1.id)
+        model.refresh()
+        #expect(names() == ["copy 2"], "a forgotten copy loses its tick, the others keep theirs")
+        model.query = "nothing like it"
+        #expect(model.ticks.count == 1, "a search hiding a ticked row keeps its tick")
+        model.query = ""
+        model.multiOn = false
+        #expect(!picker.key(40, command), "off: Command + K is not the picker's")
+    }
 }

@@ -274,7 +274,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         if CommandLine.arguments.contains("--paste-check") {
-            Task { @MainActor in exit(await PasteCheck.run() ? 0 : 1) }
+            let ticked = CommandLine.arguments.contains("--ticked")
+            Task { @MainActor [settings] in exit(await (ticked ? PasteCheck.ticked(settings: settings) : PasteCheck.run()) ? 0 : 1) }
             return
         }
         if CommandLine.arguments.contains("--clip-demo") {

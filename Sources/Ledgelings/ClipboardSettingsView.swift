@@ -2,16 +2,15 @@ import AppKit
 import LedgelingsCore
 import SwiftUI
 
-/// Settings › Productivity tools › Clipboard: the history, the shortcuts and the apps
-/// never watched on the left, pasting and the snippets on the right.
+/// Settings › Tools › Clipboard: the history, the shortcuts and the apps never watched
+/// on the left, the snippets and how protected ones unlock on the right. How a pick is
+/// pasted is the next page, Clipboard pasting.
 struct ClipboardSettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clips: ClipBook
-    /// For the names of the creatures on screen, who could bring the picker.
     let library: SpriteLibrary
     /// Opens Edit Snippets….
     let editSnippets: () -> Void
-    @State private var trusted = ClipPaster.trusted
 
     var body: some View {
         TwoColumns {
@@ -82,39 +81,8 @@ struct ClipboardSettingsView: View {
                 Text(tr("Nothing copied in these apps is kept, nor anything a password manager marks as secret. Clear History keeps pinned copies."))
             }
             .disabled(!settings.clipboardEnabled)
+
         } right: {
-            Section {
-                Toggle(tr("Paste into the app I was in"), isOn: $settings.clipAutoPaste)
-                if settings.clipAutoPaste && !trusted {
-                    HStack {
-                        Text(tr("Needs Accessibility, to press ⌘V for you. Until then it only copies.")).foregroundStyle(.orange)
-                        Spacer()
-                        Button(tr("Allow…")) { ClipPaster.askForTrust() }
-                    }
-                }
-                Toggle(tr("Paste as plain text"), isOn: $settings.clipPlainText)
-                Toggle(tr("Unfold and collapse the picker"), isOn: $settings.clipAnimate)
-                SliderRow(tr("Animation speed"), value: $settings.clipAnimationSpeed, in: AppSettings.clipAnimationSpeedRange, step: 0.25, unit: "×")
-                    .disabled(!settings.clipAnimate)
-                Picker(tr("Who brings it"), selection: Binding(
-                    get: { settings.clipHelperEnabled ? settings.clipHelper : Self.nobody },
-                    set: { who in
-                        settings.clipHelperEnabled = who != Self.nobody
-                        if who != Self.nobody { settings.clipHelper = who }
-                    })) {
-                    Text(tr("Whoever is nearest the middle")).tag("")
-                    ForEach(names, id: \.self) { Text($0).tag($0) }
-                    Text(tr("Nobody: it unfolds by itself")).tag(Self.nobody)
-                }
-                .disabled(!settings.clipAnimate)
-                Toggle(tr("It says a line as the sheet unfolds"), isOn: $settings.clipHelperTalks)
-                    .disabled(!settings.clipAnimate || !settings.clipHelperEnabled)
-            } header: {
-                SettingsHeader("Pasting")
-            } footer: {
-                Text(tr("⏎ pastes, ⌥⏎ the other way (plain or formatted). A creature brings the sheet and holds its corner; it collapses into the text cursor and the creature leaps back. The paste never waits."))
-            }
-            .disabled(!settings.clipboardEnabled)
             Section {
                 HStack {
                     Text(trCount(clips.snippets.all.count, "snippet", "snippets"))
@@ -138,7 +106,6 @@ struct ClipboardSettingsView: View {
             .disabled(!settings.clipboardEnabled)
 
         }
-        .onAppear { trusted = ClipPaster.trusted }
     }
 
     /// "Every time", "5 minutes", "1 hour", "30 days".
@@ -166,20 +133,6 @@ struct ClipboardSettingsView: View {
                 Button(tr("Lock Now")) { owner.lockNow() }.disabled(!owner.isUnlocked)
             }
         }
-    }
-
-    /// The picker's tag for no creature at all: not a name anyone can have.
-    private static let nobody = "\u{0}nobody"
-
-    /// Everyone on screen, by name, each once; a chosen one no longer there is kept in the list.
-    private var names: [String] {
-        var all: [String] = []
-        for i in 0..<settings.creatureCount {
-            let name = settings.character(forCreature: i, library: library).name
-            if !all.contains(name) { all.append(name) }
-        }
-        if !settings.clipHelper.isEmpty, !all.contains(settings.clipHelper) { all.append(settings.clipHelper) }
-        return all
     }
 
     /// The password managers excluded by default, by name, for when they are not installed here.

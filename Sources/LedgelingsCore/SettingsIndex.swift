@@ -6,7 +6,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
     case creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather
     case chases, play, ballGames, surfing, diving
     case talk, chatWithYou, voice, characterVoices, bonds, relationships, twists
-    case tools, reminders, clipboard, screenshots, dictation, translate, savedTranslations, readAloud
+    case tools, reminders, clipboard, clipboardPasting, screenshots, dictation, translate, savedTranslations, readAloud
     case costs, chats
 
     public var title: String {
@@ -34,6 +34,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .twists: tr("Plot twists")
         case .reminders: tr("Reminders")
         case .clipboard: tr("Clipboard")
+        case .clipboardPasting: tr("Clipboard pasting")
         case .screenshots: tr("Screenshots")
         case .dictation: tr("Dictation")
         case .translate: tr("Translate")
@@ -50,7 +51,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather: .creaturesAndWorld
         case .chases, .play, .ballGames, .surfing, .diving: .games
         case .talk, .chatWithYou, .voice, .characterVoices, .bonds, .relationships, .twists: .talkAndFriends
-        case .tools, .reminders, .clipboard, .screenshots, .dictation, .translate, .savedTranslations, .readAloud: .tools
+        case .tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud: .tools
         case .costs, .chats: .moneyAndHistory
         }
     }
@@ -277,7 +278,8 @@ public enum SettingsIndex {
         // clipboard
         Section(.clipboard, "History", labels: ["Clipboard manager", "Keep a history of what is copied", "Copies kept", "Kept for", "always", "Keep formatting (rich text)", "Keep files copied in Finder", "Keep images", "Largest image kept"], footer: "Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this Mac or reaches a model.", keys: ["clipHistoryEnabled", "clipHistoryLimit", "clipKeepDays", "clipKeepFiles", "clipKeepFormatting", "clipKeepImages", "clipLargestImageMB", "clipboardEnabled"]),
         Section(.clipboard, "Shortcuts", labels: ["History picker", "Snippets picker", "A snippet's own shortcut pastes it at once"], footer: "They work in every app. In the picker: type to search copies and snippets at once, ↑↓ to choose, ⌘1–9 for the first nine, ⇥ between the groups, ⌘P to pin, ⌫ to forget a copy, ⎋ to close.", keys: ["clipHistoryShortcutEnabled", "clipHistoryShortcutKeyCode", "clipHistoryShortcutModifiers", "clipSnippetShortcutsEnabled", "clipSnippetsShortcutEnabled", "clipSnippetsShortcutKeyCode", "clipSnippetsShortcutModifiers"]),
-        Section(.clipboard, "Pasting", labels: ["Paste into the app I was in", "Needs Accessibility, to press ⌘V for you. Until then it only copies.", "Allow…", "Paste as plain text", "Unfold and collapse the picker", "Animation speed", "Who brings it", "Whoever is nearest the middle", "Nobody: it unfolds by itself", "It says a line as the sheet unfolds"], footer: "⏎ pastes, ⌥⏎ the other way (plain or formatted). A creature brings the sheet and holds its corner; it collapses into the text cursor and the creature leaps back. The paste never waits.", keys: ["clipAnimate", "clipAnimationSpeed", "clipAutoPaste", "clipHelper", "clipHelperEnabled", "clipHelperTalks", "clipPlainText"]),
+        Section(.clipboardPasting, "Paste several", labels: ["Tick several and paste them as one", "Between them", "New line", "Space", "Comma and space", "Nothing", "My own", "My own separator", "Untick them once pasted"], footer: "In the picker, Command + K ticks a row; Command + Return pastes the ticked ones as one text, in turn.", keys: ["clipClearTicks", "clipJoinCustom", "clipJoinWith", "clipMultiSelect"]),
+        Section(.clipboardPasting, "Pasting", labels: ["Paste into the app I was in", "Needs Accessibility, to press ⌘V for you. Until then it only copies.", "Allow…", "Paste as plain text", "Unfold and collapse the picker", "Animation speed", "Who brings it", "Whoever is nearest the middle", "Nobody: it unfolds by itself", "It says a line as the sheet unfolds"], footer: "⏎ pastes, ⌥⏎ the other way (plain or formatted). A creature brings the sheet and holds its corner; it collapses into the text cursor and the creature leaps back. The paste never waits.", keys: ["clipAnimate", "clipAnimationSpeed", "clipAutoPaste", "clipHelper", "clipHelperEnabled", "clipHelperTalks", "clipPlainText"]),
         Section(.clipboard, "Snippets", labels: ["Edit Snippets…", "Protected ones unlock for", "Every time", "Unlock with", "Touch ID or your password", "Touch ID only", "Lock again when the Mac locks or sleeps", "Lock Now"], footer: "A protected snippet is shown as dots, kept out of the history and taken off the clipboard a second after pasting. Its words are sealed by this Mac's Secure Enclave, never in a file as they are. One check unlocks them for the time chosen.", keys: ["clipLockOnSleep", "clipUnlockCheck", "clipUnlockFor"]),
         Section(.clipboard, "Never kept", labels: ["No app.", "Add App…", "Remove"], footer: "Nothing copied in these apps is kept, nor anything a password manager marks as secret. Clear History keeps pinned copies.", keys: ["clipExcludedApps"]),
 

@@ -125,5 +125,30 @@ extension Strings {
         "Never kept": "Никогда не сохранять",
         "Nothing copied in these apps is kept, nor anything a password manager marks as secret. Clear History keeps pinned copies.":
             "Ничто скопированное в этих программах не сохраняется, как и всё, что менеджер паролей помечает секретным. Очистка истории оставляет закреплённые копии.",
+        // Paste several
+        "Clipboard pasting": "Вставка из буфера",
+        "New line": "Новая строка",
+        "Space": "Пробел",
+        "Comma and space": "Запятая и пробел",
+        "Nothing": "Ничего",
+        "My own": "Свой",
+        "Command + K": "Command + K",
+        "Command + Return": "Command + Return",
+        "Tick to paste together, in turn (%@)": "Отметить, чтобы вставить вместе, по очереди (%@)",
+        "Paste the ticked ones as one (%@)": "Вставить отмеченные одним текстом (%@)",
+        "Nothing ticked has words to paste.": "В отмеченном нет слов, чтобы вставить.",
+        "ticked entry|ticked entries": "отмеченная запись|отмеченные записи|отмеченных записей",
+        "COMMAND + K: TICK  COMMAND + RETURN: PASTE TICKED": "COMMAND + K: ОТМЕТИТЬ  COMMAND + RETURN: ВСТАВИТЬ ОТМЕЧЕННЫЕ",
+        "COMMAND + K: TICK": "COMMAND + K: ОТМЕТИТЬ",
+        "PASTE %d": "ВСТАВИТЬ %d",
+        "Tick several and paste them as one": "Отмечать несколько и вставлять одним текстом",
+        "Between them": "Между ними",
+        "My own separator": "Свой разделитель",
+        "Untick them once pasted": "Снимать отметки после вставки",
+        "Paste several": "Вставить несколько",
+        "In the picker, Command + K ticks a row; Command + Return pastes the ticked ones as one text, in turn.":
+            "Command + K отмечает строку, Command + Return вставляет отмеченные одним текстом по очереди.",
+        "\\n is a new line": "\\n — новая строка",
+        "My own separator: \\n is a new line, \\t a tab": "Свой разделитель: \\n — новая строка, \\t — табуляция",
     ]
 }

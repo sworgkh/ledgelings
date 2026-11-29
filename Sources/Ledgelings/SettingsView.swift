@@ -122,6 +122,7 @@ struct SettingsView: View {
         case .twists: TwistsSettingsView(settings: settings, bonds: bonds)
         case .reminders: RemindersSettingsView(settings: settings, reminders: reminders, send: send)
         case .clipboard: ClipboardSettingsView(settings: settings, clips: clips, library: library, editSnippets: editSnippets)
+        case .clipboardPasting: ClipboardPastingSettingsView(settings: settings, library: library)
         case .screenshots: ScreenshotSettingsView(settings: settings)
         case .dictation: DictationSettingsView(settings: settings, library: library)
         case .translate: TranslateSettingsView(settings: settings, library: library)
