@@ -17,6 +17,9 @@ public sealed class ClipBook
     public Clipboard.SnippetBook Snippets { get; }
     /// <summary>The history or the snippets changed.</summary>
     public event Action? Changed;
+    /// <summary>Who is asked before a protected snippet is pasted or shown, and how long one answer lasts. The app
+    /// hands it its settings; until then, every time, and the answer is no.</summary>
+    public OwnerUnlock Owner { get; set; } = new(() => 0, () => false, () => null, _ => { });
 
     public ClipBook(string? directory = null, ISecretStore? secrets = null)
     {

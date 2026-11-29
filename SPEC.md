@@ -2129,9 +2129,13 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   `secrets.sealed` opens nothing; a box that fails to open reads as failed (logged), the
   snippet keeps its title and empty words, the API key reads as none. Nothing recovers
   them: the owner re-enters them. Accepted on purpose: these are copies of passwords kept
-  elsewhere, and the alternative (the login keychain) cost a password dialog per item per build. **Windows has no
-  biometric guard**: no Windows Hello prompt and no setting; a protected snippet there is
-  still kept in Credential Manager and masked. Either way it
+  elsewhere, and the alternative (the login keychain) cost a password dialog per item per build. **Windows**: the
+  same rules (`OwnerUnlock` in the core, `clipUnlockFor`, `clipLockOnSleep`, `clipUnlockedAt`,
+  Lock Now), the check being one Windows Hello dialog (`UserConsentVerifier`, parented to
+  our window: face, finger or PIN, as Windows offers, so there is no `clipUnlockCheck`);
+  locking is `SessionSwitch` (lock, disconnect) and `PowerModeChanged` (suspend). No Hello
+  set up: refused, saying to add a PIN. The words stay in Credential Manager, which never
+  prompts, and are masked. Either way it
   is written with the concealed marker, and one second after pasting the clipboard
   gets back what was on it before.
 - **The collapse**: with `clipAnimate`, the sheet unfolds from the middle in
@@ -2150,7 +2154,7 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   up, down, File › Import Clipy Snippets… / Export as Clipy XML…), the chosen one on
   the right: a folder's name; a snippet's title, Protected, its own shortcut (record,
   clear) and its words. A protected snippet shows dots until **Show…** (the same
-  remembered check on macOS, as for pasting; nothing to pass on Windows); its words are saved to
+  remembered check on macOS, as for pasting; Windows Hello, remembered the same way, on Windows); its words are saved to
   the secret store 0.4 s after the last keystroke (on Windows, when the field is left).
 
 #### 7.11.1 The creature who brings it

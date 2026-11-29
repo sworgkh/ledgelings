@@ -11,6 +11,7 @@ namespace Ledgelings.UI;
 public sealed partial class SettingsWindow
 {
     private sealed record HelperChoice(string Name, string Title);
+    private sealed record UnlockChoice(int Seconds, string Title);
     /// <summary>The helper menu's entry for no creature at all: not a name anyone can have.</summary>
     private const string NobodyBrings = "\u0001nobody";
 
@@ -25,11 +26,13 @@ public sealed partial class SettingsWindow
         clipBook = book;
         editSnippets = edit;
         book.Changed += () => Dispatcher.BeginInvoke(ShowClipboard);
+        book.Owner.Changed += () => Dispatcher.BeginInvoke(ShowClipboard);
         settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(AppSettings.ClipKeepDays) or nameof(AppSettings.ClipLargestImageMB) or nameof(AppSettings.ClipExcludedApps) or nameof(AppSettings.ClipHistoryShortcut)
                 or nameof(AppSettings.ClipSnippetsShortcut) or nameof(AppSettings.RecordingShortcut) or nameof(AppSettings.ClipShortcutProblem)
-                or nameof(AppSettings.ClipHelper) or nameof(AppSettings.ClipHelperEnabled) or nameof(AppSettings.Language))
+                or nameof(AppSettings.ClipHelper) or nameof(AppSettings.ClipHelperEnabled) or nameof(AppSettings.Language)
+                or nameof(AppSettings.ClipUnlockFor) or nameof(AppSettings.ClipUnlockedAt))
                 ShowClipboard();
         };
         IsVisibleChanged += (_, _) => { if (IsVisible) ShowClipboard(); };
@@ -51,7 +54,24 @@ public sealed partial class SettingsWindow
         ClipExcludedList.ItemsSource = settings.ClipExcludedApps.ToList();
         ClipClearHistory.Content = L10n.Tr("Clear History (%d)", clipBook.History.Clips.Count(c => !c.Pinned));
         ShowClipHelpers();
+        var choices = AppSettings.ClipUnlockForChoices.Select(s => new UnlockChoice(s, Period(s))).ToList();
+        if (ClipUnlockForBox.ItemsSource is not List<UnlockChoice> old || !old.SequenceEqual(choices)) ClipUnlockForBox.ItemsSource = choices;
+        ClipUnlockForBox.SelectedValue = settings.ClipUnlockFor;
+        var until = clipBook.Owner.UnlockedUntil;
+        ClipUnlockState.Text = until is { } u ? L10n.Tr("Unlocked until %@", u.LocalDateTime.ToString("g")) : L10n.Tr("Locked");
+        ClipLockNow.IsEnabled = until is not null;
     }
+
+    /// <summary>"Every time", "5 minutes", "1 hour", "30 days".</summary>
+    private static string Period(int seconds) => seconds switch
+    {
+        0 => L10n.Tr("Every time"),
+        < 3600 => L10n.TrCount(seconds / 60, "minute", "minutes"),
+        < 86_400 => L10n.TrCount(seconds / 3600, "hour", "hours"),
+        _ => L10n.TrCount(seconds / 86_400, "day", "days"),
+    };
+
+    private void ClipLockNow_Click(object sender, RoutedEventArgs e) => clipBook?.Owner.LockNow();
 
     /// <summary>Whoever is nearest, everyone on screen by name (a chosen one no longer there kept), or nobody.</summary>
     private void ShowClipHelpers()

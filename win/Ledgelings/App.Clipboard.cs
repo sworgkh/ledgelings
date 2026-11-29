@@ -22,6 +22,21 @@ public sealed partial class App
             Console.Error.WriteLine("Ledgelings clipboard: " + e.Message);
             return;
         }
+        var s = settings;
+        clipBook.Owner = new OwnerUnlock(() => s.ClipUnlockFor, () => s.ClipLockOnSleep, () => s.ClipUnlockedAt, v => s.ClipUnlockedAt = v)
+        {
+            Asker = WindowsHello.Ask,
+        };
+        // Windows locking (Win+L, switching user) or going to sleep locks them again, when asked to.
+        Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
+        {
+            if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionLock or Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect)
+                Dispatcher.BeginInvoke(() => clipBook?.Owner.LockedOrSlept());
+        };
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Suspend) Dispatcher.BeginInvoke(() => clipBook?.Owner.LockedOrSlept());
+        };
         clipPicker = new ClipPickerController(settings, clipBook, () => colony, EditSnippets);
         settings.PropertyChanged += (_, e) =>
         {

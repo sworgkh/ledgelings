@@ -189,11 +189,20 @@ public sealed class SnippetsWindow : Window
         var words = new TextBox { AcceptsReturn = true, AcceptsTab = true, TextWrapping = TextWrapping.Wrap, MinHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         if (snippet.Protected)
         {
-            // Dots until Show…: nobody reads it over your shoulder. Windows asks for no fingerprint (SPEC §7.11).
+            // Dots until Show…: nobody reads it over your shoulder. Show… asks Windows Hello, as pasting does (SPEC §7.11).
             words.Text = Clipboard.Mask;
             words.IsReadOnly = true;
             var show = new Button { Content = L10n.Tr("Show…"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
-            show.Click += (_, _) => { words.Text = book.Words(snippet); words.IsReadOnly = false; show.IsEnabled = false; };
+            show.Click += async (_, _) =>
+            {
+                var answer = await book.Owner.Check(L10n.Tr("show the protected snippet “%@”", snippet.Title));
+                if (answer.Answer != OwnerUnlock.Answer.Yes)
+                {
+                    if (answer.Answer == OwnerUnlock.Answer.Unavailable) MessageBox.Show(this, answer.Why, "Ledgelings");
+                    return;
+                }
+                words.Text = book.Words(snippet); words.IsReadOnly = false; show.IsEnabled = false;
+            };
             editor.Children.Add(words);
             editor.Children.Add(show);
             words.LostFocus += (_, _) => { if (!words.IsReadOnly && book.Snippets.Find(sid) is { } s) book.Update(s, secret: words.Text); };
@@ -205,7 +214,7 @@ public sealed class SnippetsWindow : Window
             editor.Children.Add(words);
         }
 
-        var locked = new CheckBox { Content = L10n.Tr("Protected: kept in Windows Credential Manager, shown as dots"), IsChecked = snippet.Protected, Margin = new Thickness(0, 10, 0, 0) };
+        var locked = new CheckBox { Content = L10n.Tr("Protected: shown as dots, kept in Credential Manager, pasted after Windows Hello"), IsChecked = snippet.Protected, Margin = new Thickness(0, 10, 0, 0) };
         locked.Click += (_, _) =>
         {
             // Words being typed are saved first, so the switch carries them.

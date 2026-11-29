@@ -946,7 +946,7 @@ why; after a lockout, lock the Mac and unlock it with your password once. The wo
 sealed by the Mac's Secure Enclave in `secrets.sealed`, so a new build reads them without
 the keychain's "enter your login password" dialog; a secret left in the keychain by a build
 before 0.74.0 costs that dialog once more, then moves over. On Windows there is no
-fingerprint check: protected snippets are still kept in Credential Manager and shown as dots.
+fingerprint: Windows Hello does the same job (below).
 
 ⚠️ **The sealed words belong to this Mac.** The key that opens them lives in this Mac's Secure
 Enclave and can never be copied out. On a new Mac (Migration Assistant, a Time Machine restore
@@ -986,7 +986,11 @@ has, so a big screenshot keeps its PNG and drops the bitmap; it is pasted back i
 1Password, Bitwarden and the like by default, and copies a program marks with
 `ExcludeClipboardContentFromMonitorProcessing` or `CanIncludeInClipboardHistory` = 0 are
 skipped. Protected snippets live in Credential Manager (`Ledgelings Snippets`), shown as
-dots until **Show…**, which asks for nothing: Windows has no fingerprint guard. A pasted
+dots until **Show…**. Pasting or showing one asks **Windows Hello** once (face, finger or PIN, in Windows' own
+dialog), and that one check lasts **Protected ones unlock for** (`clipUnlockFor`, 30 days by default, the same
+choices as on the Mac); **Lock again when Windows locks or sleeps** (`clipLockOnSleep`, off) and **Lock Now** sit
+under it. There is no *Unlock with* choice: Windows Hello always offers its PIN. Without Windows Hello set up,
+a protected snippet is refused with a note to add a PIN in Settings › Accounts › Sign-in options. A pasted
 secret is also kept out of Windows' own clipboard history (Win+V) and cloud clipboard. A copy of a
 protected snippet's words in the history shows as `PWD:{Name}: [N] chars` on a faint tint, as on the
 Mac, and pastes its real words.

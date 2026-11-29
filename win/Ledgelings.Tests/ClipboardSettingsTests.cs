@@ -52,6 +52,23 @@ public class ClipboardSettingsTests
     public void ClipboardIsATool() => Assert.Equal(SettingsGroup.Tools, SettingsPage.Clipboard.Group());
 
     [Fact]
+    public void TheUnlockSettingsDefaultClampAndSurviveARelaunch()
+    {
+        var store = new MemorySettingsStore();
+        var secrets = new MemorySecretStore();
+        var s = new AppSettings(store, secrets);
+        Assert.True(s.ClipUnlockFor == 30 * 86_400 && !s.ClipLockOnSleep && s.ClipUnlockedAt is null);
+        s.ClipUnlockFor = 0; s.ClipLockOnSleep = true; s.ClipUnlockedAt = 1_800_000_000;
+        var again = new AppSettings(store, secrets);
+        Assert.True(again.ClipUnlockFor == 0 && again.ClipLockOnSleep && again.ClipUnlockedAt == 1_800_000_000);
+        again.ClipUnlockedAt = null;
+        store.Set("clipUnlockFor", 365 * 86_400);
+        var clamped = new AppSettings(store, secrets);
+        Assert.True(clamped.ClipUnlockFor == 90 * 86_400 && clamped.ClipUnlockedAt is null);
+        Assert.All(AppSettings.ClipUnlockForChoices, c => Assert.InRange(c, AppSettings.ClipUnlockForMin, AppSettings.ClipUnlockForMax));
+    }
+
+    [Fact]
     public void AProtectedSnippetsWordsLiveOnlyInTheSecretStore()
     {
         var folder = Path.Combine(Path.GetTempPath(), "ledgelings-clip-" + Guid.NewGuid());

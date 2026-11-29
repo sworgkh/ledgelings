@@ -311,7 +311,7 @@ public sealed class ClipPickerController
 
     /// <summary>Pastes <paramref name="row"/>: written to the clipboard, the window gone, the app that was in front put back
     /// in front and Ctrl+V pressed for it. <paramref name="otherWay"/> swaps plain text and formatting for this once.
-    /// A protected snippet is pasted like any other here: Windows has no fingerprint guard (SPEC §7.11).</summary>
+    /// A protected snippet asks Windows Hello first, unless one check a while ago still holds (SPEC §7.11).</summary>
     internal void Choose(ClipPicker.Row row, bool otherWay = false)
     {
         var plain = settings.ClipPlainText != otherWay;
@@ -332,7 +332,34 @@ public sealed class ClipPickerController
             return;
         }
         if (book.Snippets.Find(row.Id) is not { } snippet) return;
-        Paste(new ClipPaster.Item(book.Words(snippet), Secret: snippet.Protected), plain: true, row);
+        if (!snippet.Protected || !AskOwner || book.Owner.IsUnlocked)
+        {
+            Paste(new ClipPaster.Item(book.Words(snippet), Secret: snippet.Protected), plain: true, row);
+            return;
+        }
+        _ = PasteAfterCheck(snippet, row);
+    }
+
+    /// <summary>Off in the demo, which has nobody to ask.</summary>
+    internal bool AskOwner { get; set; } = true;
+
+    /// <summary>The one Windows Hello dialog, then the paste; a no pastes nothing, a refusal says why.</summary>
+    private async Task PasteAfterCheck(Clipboard.Snippet snippet, ClipPicker.Row row)
+    {
+        var answer = await book.Owner.Check(L10n.Tr("paste the protected snippet “%@”", snippet.Title));
+        switch (answer.Answer)
+        {
+            case OwnerUnlock.Answer.Yes:
+                Paste(new ClipPaster.Item(book.Words(snippet), Secret: true), plain: true, row);
+                break;
+            case OwnerUnlock.Answer.No:
+                Trace?.Invoke("protected " + snippet.Title + ": not checked");
+                break;
+            default:
+                Trace?.Invoke("protected " + snippet.Title + ": refused, " + answer.Why);
+                ClipToast.Show(answer.Why, caret);
+                break;
+        }
     }
 
     /// <summary>A recent copy's thumbnail, when it is a picture.</summary>
