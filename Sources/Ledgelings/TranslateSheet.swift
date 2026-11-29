@@ -716,6 +716,7 @@ struct TranslateSheetView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
                     .multilineTextAlignment(rtl ? .trailing : .leading)
+                    .snapsScrollToPixels()
             }
             .scrollIndicators(.never)
             HStack(spacing: 6) {
@@ -836,6 +837,7 @@ struct TranslateDrawerView: View {
                     ForEach(rows) { row in line(row).id(row.id) }
                 }
                 .padding(.trailing, 4)
+                .snapsScrollToPixels()
             }
             .scrollIndicators(.never)
             .onChange(of: model.selectedSaved) { _, id in

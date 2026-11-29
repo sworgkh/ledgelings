@@ -74,6 +74,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var minding: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // `LEDGELINGS_PIXEL_TRACE=<seconds>`: every window's views and layers that land between two pixels, that long after launch.
+        if let wait = ProcessInfo.processInfo.environment["LEDGELINGS_PIXEL_TRACE"].flatMap(Double.init) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(wait))
+                for window in NSApp.windows where window.isVisible { if let root = window.contentView {
+                    PixelTrace.report(root) { FileHandle.standardError.write(Data("\($0)\n".utf8)) }
+                } }
+            }
+        }
         // Before anything is drawn or said: the language everything looks its words up in.
         Language.choose(settings.language)
         // The Costs page names each feature in the language chosen: summed again once it is known, and on every change.
@@ -512,10 +521,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try? await Task.sleep(for: .seconds(1))
                 if args.contains("--snippets") { snippets.show() } else { picker.show(value("--clip-picker") == "snippets" ? .snippets : .recent) }
                 try? await Task.sleep(for: .seconds(1.5))
+                // Every list on whole screen pixels, or its rows come out soft (`PixelScrollSnap`); `--layers out.png`
+                // draws the sheet from its live layers, each where the window server puts it, to see it.
+                var sharp = true
+                if let root = args.contains("--snippets") ? NSApp.keyWindow?.contentView : picker.panelView {
+                    for line in PixelTrace.scrolls(in: root) {
+                        FileHandle.standardError.write(Data("pixel \(line.text)\n".utf8))
+                        sharp = sharp && line.sharp
+                    }
+                    if let out = value("--layers"), !args.contains("--snippets") {
+                        let paper = picker.model.paper
+                        PixelTrace.renderLayers(root, rect: CGRect(x: paper.minX, y: root.bounds.height - paper.maxY, width: paper.width, height: paper.height),
+                                                to: URL(fileURLWithPath: out))
+                    }
+                }
                 if let out = value("--snapshot").map({ URL(fileURLWithPath: $0) }) {
                     if args.contains("--snippets") { try? snippets.snapshot(to: out) } else { try? picker.snapshot(to: out) }
                 }
-                exit(0)
+                exit(sharp ? 0 : 1)
             }
         }
         if args.contains("--tools") {
