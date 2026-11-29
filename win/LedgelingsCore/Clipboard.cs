@@ -21,7 +21,7 @@ namespace Ledgelings.Core;
 ///
 /// Nothing in here is ever sent anywhere: no model sees a clip or a snippet.
 /// </summary>
-public static class Clipboard
+public static partial class Clipboard
 {
     // MARK: Clips
 

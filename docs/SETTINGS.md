@@ -1011,6 +1011,8 @@ How a pick from the clipboard picker is pasted, and pasting several at once. Spl
 | **My own separator** (`clipJoinCustom`) | ` \| ` | | Shown when *My own* is chosen. `\n` in it is a new line, `\t` a tab |
 | **Untick them once pasted** (`clipClearTicks`) | on | | Off: the ticks stay, to paste the same set again |
 
+On Windows the keys are **Ctrl + K** and **Ctrl + Enter**, a new line is CR LF, and the section sits on the Clipboard tab.
+
 
 ### Screenshots
 

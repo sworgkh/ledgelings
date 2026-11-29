@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Ledgelings.Core;
 using Microsoft.Win32;
+using Clipboard = Ledgelings.Core.Clipboard;
 
 namespace Ledgelings.UI;
 
@@ -12,6 +13,7 @@ public sealed partial class SettingsWindow
 {
     private sealed record HelperChoice(string Name, string Title);
     private sealed record UnlockChoice(int Seconds, string Title);
+    private sealed record JoinChoice(Clipboard.JoinWith Way, string Title);
     /// <summary>The helper menu's entry for no creature at all: not a name anyone can have.</summary>
     private const string NobodyBrings = "\u0001nobody";
 
@@ -32,7 +34,7 @@ public sealed partial class SettingsWindow
             if (e.PropertyName is nameof(AppSettings.ClipKeepDays) or nameof(AppSettings.ClipLargestImageMB) or nameof(AppSettings.ClipExcludedApps) or nameof(AppSettings.ClipHistoryShortcut)
                 or nameof(AppSettings.ClipSnippetsShortcut) or nameof(AppSettings.RecordingShortcut) or nameof(AppSettings.ClipShortcutProblem)
                 or nameof(AppSettings.ClipHelper) or nameof(AppSettings.ClipHelperEnabled) or nameof(AppSettings.Language)
-                or nameof(AppSettings.ClipUnlockFor) or nameof(AppSettings.ClipUnlockedAt))
+                or nameof(AppSettings.ClipUnlockFor) or nameof(AppSettings.ClipUnlockedAt) or nameof(AppSettings.ClipJoinWith))
                 ShowClipboard();
         };
         IsVisibleChanged += (_, _) => { if (IsVisible) ShowClipboard(); };
@@ -60,6 +62,17 @@ public sealed partial class SettingsWindow
         var until = clipBook.Owner.UnlockedUntil;
         ClipUnlockState.Text = until is { } u ? L10n.Tr("Unlocked until %@", u.LocalDateTime.ToString("g")) : L10n.Tr("Locked");
         ClipLockNow.IsEnabled = until is not null;
+        var ways = Clipboard.JoinWays.Select(w => new JoinChoice(w, w.Title())).ToList();
+        if (ClipJoinWithBox.ItemsSource is not List<JoinChoice> oldWays || !oldWays.SequenceEqual(ways)) ClipJoinWithBox.ItemsSource = ways;
+        ClipJoinWithBox.SelectedValue = settings.ClipJoinWith;
+        // My own separator, only when it is the one chosen.
+        ClipJoinCustomBox.Visibility = settings.ClipJoinWith == Clipboard.JoinWith.Custom ? Visibility.Visible : Visibility.Collapsed;
+        ClipJoinCustomBox.ToolTip = L10n.Tr("My own separator: \\n is a new line, \\t a tab");
+    }
+
+    private void ClipJoinWith_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (ClipJoinWithBox.SelectedValue is Clipboard.JoinWith way) settings.ClipJoinWith = way;
     }
 
     /// <summary>"Every time", "5 minutes", "1 hour", "30 days".</summary>

@@ -18,7 +18,8 @@ namespace Ledgelings.UI;
 /// one search field over the recent copies and the snippets at once, run from the keyboard. Type to filter,
 /// ↑↓ to choose, Enter to paste (Alt+Enter the other way round: plain or formatted), Ctrl+1–9 for the first
 /// nine, Tab to jump between the groups, Ctrl+P to pin, Delete (or Backspace with nothing typed) to forget a
-/// copy, Ctrl+E to edit the snippets, Esc to close. The mouse works too.
+/// copy, Ctrl+E to edit the snippets, Esc to close. The mouse works too. Ctrl+K ticks a row (or its box is clicked),
+/// each tick wearing its turn, and Ctrl+Enter (or the Paste button) pastes the ticked ones as one text, in turn.
 ///
 /// Windows gives the keyboard only to the active window, so the picker is activated, and the window that was
 /// in front is put back in front before Ctrl+V is pressed for it. A creature brings the sheet and holds its
@@ -110,6 +111,8 @@ public sealed class ClipPickerController
         previous = ClipboardNative.GetForegroundWindow();
         caret = previous == IntPtr.Zero ? null : ClipboardNative.Caret(previous);
         model.First = first;
+        model.MultiOn = settings.ClipMultiSelect;
+        if (!model.MultiOn) model.Ticks.Clear();
         model.Search("");
         model.Refresh(selectFirst: true);
         Translation = null;
@@ -171,6 +174,12 @@ public sealed class ClipPickerController
             case System.Windows.Input.Key.PageUp: model.Step(-8); break;
             case System.Windows.Input.Key.N when ctrl: model.Step(1); break;
             case System.Windows.Input.Key.P when ctrl: if (model.SelectedRow is { } p) Pin(p); break;
+            case System.Windows.Input.Key.K when ctrl && model.MultiOn:
+                if (model.SelectedRow is { } toTick) Tick(toTick);
+                break;
+            case System.Windows.Input.Key.Enter when ctrl && model.MultiOn && !model.Ticks.IsEmpty:
+                PasteTicked();
+                return true;
             case System.Windows.Input.Key.Enter:
                 // With its translation open, Enter pastes the translation; Alt+Enter the original.
                 if (model.SelectedRow is { } r && Translation is { } open && open.Id == r.Id && !alt)
@@ -226,6 +235,50 @@ public sealed class ClipPickerController
         book.Remove(row.Id);
         model.Refresh(keeping: at);
         Trace?.Invoke("forget " + row.Text);
+    }
+
+    // MARK: Ticking rows, pasting them as one
+
+    /// <summary>Ctrl+K or the row's box: ticked as the last in turn, or unticked and the rest move up. A picture has no box.</summary>
+    internal void Tick(ClipPicker.Row row)
+    {
+        if (!model.Tick(row)) { System.Media.SystemSounds.Beep.Play(); return; }
+        Trace?.Invoke($"tick {row.Title ?? row.Text}: {(model.Ticks.Number(row.Id) is int n ? $"number {n}" : "unticked")}, {model.Ticks.Count} ticked");
+        window?.Redraw(scroll: false);
+    }
+
+    /// <summary>Ctrl+Enter or the Paste button: the ticked ones joined in their turn, pasted as one. A protected snippet
+    /// among them asks for the one Windows Hello check (unless unlocked already), then joins with its own words.</summary>
+    internal void PasteTicked()
+    {
+        if (!model.MultiOn || model.Ticks.IsEmpty) { System.Media.SystemSounds.Beep.Play(); return; }
+        var ticks = new Clipboard.Ticks(model.Ticks.Order);
+        var protectedOnes = ticks.Order.Select(book.Snippets.Find).OfType<Clipboard.Snippet>().Where(s => s.Protected).ToList();
+        if (protectedOnes.Count == 0 || !AskOwner || book.Owner.IsUnlocked) { PasteGathered(ticks); return; }
+        _ = PasteTickedAfterCheck(ticks, protectedOnes);
+    }
+
+    private async Task PasteTickedAfterCheck(Clipboard.Ticks ticks, List<Clipboard.Snippet> protectedOnes)
+    {
+        var answer = await book.Owner.Check(L10n.Tr("paste the protected snippet “%@”", string.Join(", ", protectedOnes.Select(s => s.Title))));
+        switch (answer.Answer)
+        {
+            case OwnerUnlock.Answer.Yes: if (window is not null) PasteGathered(ticks); break;
+            case OwnerUnlock.Answer.No: Trace?.Invoke("ticked: not checked"); break;
+            default: Trace?.Invoke("ticked: refused, " + answer.Why); ClipToast.Show(answer.Why, caret); break;
+        }
+    }
+
+    private void PasteGathered(Clipboard.Ticks ticks)
+    {
+        var separator = settings.ClipJoinWith.Separator(settings.ClipJoinCustom);
+        var gathered = Clipboard.Gather(ticks, book.History, book.Snippets, separator, book.Words);
+        if (gathered.Joined == 0) { System.Media.SystemSounds.Beep.Play(); ClipToast.Show(L10n.Tr("Nothing ticked has words to paste."), caret); return; }
+        Trace?.Invoke($"paste ticked: {gathered.Joined} joined{(gathered.PicturesLeftOut > 0 ? $", {gathered.PicturesLeftOut} pictures left out" : "")}");
+        if (settings.ClipClearTicks) model.Ticks.Clear();
+        var label = L10n.TrCount(gathered.Joined, "ticked entry", "ticked entries");
+        Paste(new ClipPaster.Item(gathered.Text, Secret: gathered.Secret), plain: true,
+              new ClipPicker.Row(Guid.Empty, ClipPicker.Group.Recent, label, "", label, false, false));
     }
 
     // MARK: Translating a row
@@ -461,6 +514,8 @@ internal sealed class ClipPickerWindow : Window
     private readonly ScaleTransform scale = new(1, 1);
     private readonly TextBox field = new();
     private readonly TextBlock hint = new(), counts = new(), footer = new();
+    private readonly PixelButton pasteTicked = new();
+    private readonly TextBlock pasteTickedCount = new();
     private readonly StackPanel rows = new();
     private readonly ScrollViewer scroller = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
     private readonly Dictionary<Guid, FrameworkElement> lines = new();
@@ -571,17 +626,24 @@ internal sealed class ClipPickerWindow : Window
         footer.FontFamily = mono; footer.FontSize = Pixel.Hint; footer.FontWeight = FontWeights.Heavy; footer.Foreground = faintInk;
         footer.Margin = new Thickness(0, 8, 60, 0);   // clear of the paper's folded-down corner
         footer.TextTrimming = TextTrimming.CharacterEllipsis;
-        var other = settings.ClipPlainText ? L10n.Tr("FORMATTED") : L10n.Tr("PLAIN");
-        footer.Text = (controller.TranslateOn, controller.ReadOn) switch
-        {
-            (true, true) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+T TRANSLATE  CTRL+R READ  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
-            (true, false) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+T TRANSLATE  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
-            (false, true) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+R READ  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
-            _ => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
-        };
+        footer.Text = Hints();
         Pixel.AsHints(footer);
-        DockPanel.SetDock(footer, Dock.Bottom);
-        stack.Children.Add(footer);
+        // Paste the ticked ones as one: the picture of several lines becoming one, and how many. Shown while any is ticked.
+        var tip = Clipboard.Button.PasteTicked.Tooltip();
+        pasteTicked.Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { PixelGlyph.Image(Clipboard.Button.PasteTicked.Icon(), Color.FromRgb(40, 34, 58), 1.5), pasteTickedCount },
+        };
+        pasteTickedCount.Margin = new Thickness(Look.Xs, 0, 0, 0);
+        pasteTicked.Small = true; pasteTicked.Chosen = true; pasteTicked.ToolTip = tip;
+        pasteTicked.Margin = new Thickness(Look.S, 8, 60, 0);   // clear of the paper's folded-down corner
+        System.Windows.Automation.AutomationProperties.SetName(pasteTicked, tip);
+        pasteTicked.Click += (_, _) => controller.PasteTicked();
+        DockPanel.SetDock(pasteTicked, Dock.Right);
+        var footerRow = new DockPanel { LastChildFill = true, Children = { pasteTicked, footer } };
+        DockPanel.SetDock(footerRow, Dock.Bottom);
+        stack.Children.Add(footerRow);
 
         // The list sits in a well and is clipped to it: a long row or the chosen box never runs to the paper's edge.
         scroller.Content = rows;
@@ -589,9 +651,28 @@ internal sealed class ClipPickerWindow : Window
         return stack;
     }
 
+    /// <summary>The keys line: while rows are ticked, the tick keys spelled out; otherwise the usual keys, the tick key first.</summary>
+    private string Hints()
+    {
+        if (model.MultiOn && !model.Ticks.IsEmpty) return L10n.Tr("CTRL + K: TICK  CTRL + ENTER: PASTE TICKED");
+        var other = settings.ClipPlainText ? L10n.Tr("FORMATTED") : L10n.Tr("PLAIN");
+        var keys = (controller.TranslateOn, controller.ReadOn) switch
+        {
+            (true, true) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+T TRANSLATE  CTRL+R READ  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
+            (true, false) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+T TRANSLATE  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
+            (false, true) => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+R READ  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
+            _ => L10n.Tr("ENTER PASTE  ALT+ENTER %@  CTRL+1–9 PICK  TAB GROUP  CTRL+P PIN  DEL FORGET  CTRL+E EDIT  ESC CLOSE", other),
+        };
+        return model.MultiOn ? L10n.Tr("CTRL + K: TICK") + "  " + keys : keys;
+    }
+
     /// <summary>The rows again from the model; <paramref name="scroll"/> brings the chosen one into view.</summary>
     public void Redraw(bool scroll = true)
     {
+        footer.Text = Hints();
+        Pixel.AsHints(footer);
+        pasteTicked.Visibility = model.MultiOn && !model.Ticks.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
+        pasteTickedCount.Text = L10n.Tr("PASTE %d", model.Ticks.Count);
         counts.Text = L10n.Tr("%d RECENT · %d SNIPPETS", model.Counts.Recent, model.Counts.Snippets);
         rows.Children.Clear();
         lines.Clear();
@@ -636,6 +717,12 @@ internal sealed class ClipPickerWindow : Window
         var panel = new DockPanel { Height = RowHeight, Margin = new Thickness(9, 0, 9, 0), LastChildFill = true };
         TextBlock Text(string text, double size, FontWeight weight, Brush brush) =>
             new() { Text = text, FontFamily = mono, FontSize = size, FontWeight = weight, Foreground = brush, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (model.MultiOn)
+        {
+            var box = TickBox(row);
+            DockPanel.SetDock(box, Dock.Left);
+            panel.Children.Add(box);
+        }
         var num = Text(number?.ToString() ?? " ", Pixel.Hint, FontWeights.Heavy, chosen ? PixelBox.Rim : faintInk);
         num.Width = 20;
         DockPanel.SetDock(num, Dock.Left);
@@ -682,6 +769,32 @@ internal sealed class ClipPickerWindow : Window
         if (!chosen)
             return Hook(new Border { Child = panel, Margin = new Thickness(0, 1, 0, 1), Background = row.Masked ? maskTint : Brushes.Transparent }, row);
         return Hook(new PixelBox { Look = PixelBox.Finish.Chosen, Child = panel, Margin = new Thickness(0, 1, 0, 1) }, row);
+    }
+
+    /// <summary>A tick box's side: the icon's 11 pixels at 2, a number fitting two digits.</summary>
+    private const double TickSide = 22;
+
+    /// <summary>The row's tick box: empty, or Blocky's orange wearing its turn. A picture has none, its slot kept.</summary>
+    private FrameworkElement TickBox(ClipPicker.Row row)
+    {
+        if (!row.Tickable) return new Border { Width = TickSide, Height = TickSide, Margin = new Thickness(0, 0, Look.S, 0) };
+        var tip = Clipboard.Button.Tick.Tooltip();
+        FrameworkElement face = model.Ticks.Number(row.Id) is int n
+            ? new PixelBox
+            {
+                Look = PixelBox.Finish.Chosen, Width = TickSide, Height = TickSide,
+                Child = new TextBlock { Text = n.ToString(), FontFamily = mono, FontSize = Pixel.Hint, FontWeight = FontWeights.Heavy, Foreground = PixelBox.Rim,
+                                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            }
+            : PixelGlyph.Image(Clipboard.Button.Tick.Icon(), Color.FromRgb(40, 34, 58), 2);
+        var button = new Border
+        {
+            Child = face, Width = TickSide, Height = TickSide, Margin = new Thickness(0, 0, Look.S, 0), Background = Brushes.Transparent,
+            Cursor = Cursors.Hand, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center,
+        };
+        System.Windows.Automation.AutomationProperties.SetName(button, tip);
+        button.MouseLeftButtonUp += (_, e) => { e.Handled = true; controller.Tick(row); };
+        return button;
     }
 
     /// <summary>A row's translation, under it: where it went, the words (or dots, or the trouble), and the sheet.</summary>

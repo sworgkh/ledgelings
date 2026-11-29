@@ -2157,7 +2157,9 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   them, and the joined text is written concealed and taken off the clipboard a second
   later, as is one holding a copy of protected words. With `clipClearTicks` (on) the ticks
   go once pasted; off, they stay for the next paste. Command + Return with nothing ticked
-  pastes the chosen row, as ⏎.
+  pastes the chosen row, as ⏎. **Windows**: the same with **Ctrl + K** and **Ctrl + Enter** (keys line *CTRL + K:
+  TICK*, *CTRL + K: TICK  CTRL + ENTER: PASTE TICKED*), one Windows Hello check for the protected ones unless
+  unlocked, and a new line is CR LF; the four settings sit on the Clipboard tab under *Paste several*.
 - **The collapse**: with `clipAnimate`, the sheet unfolds from the middle in
   `0.14 / clipAnimationSpeed` s; on closing, a picture of it shrinks into the text
   cursor (macOS: `AXSelectedTextRange` → `AXBoundsForRange` on the focused element;
