@@ -59,13 +59,32 @@ extension Strings {
         "Protected snippets are exported with their titles only.": "Защищённые заготовки экспортируются только с названиями.",
         "That file is not Clipy's snippets XML.": "Это не XML заготовок Clipy.",
         // Settings
-        "A protected snippet's words live in the Keychain, never in a file: shown as dots, pasted or shown only after your fingerprint (Touch ID, no password instead), kept out of the history and taken off the clipboard a second after pasting.":
-            "Текст защищённой заготовки живёт в Связке ключей, никогда в файле: показывается точками, вставляется и показывается только после отпечатка пальца (Touch ID, пароль вместо него не подойдёт), не попадает в историю и убирается из буфера через секунду после вставки.",
-        "Touch the fingerprint sensor…": "Приложи палец к датчику Touch ID…",
-        "Protected: kept in the Keychain, shown as dots, pasted only after your fingerprint": "Защищённая: хранится в Связке ключей, показывается точками, вставляется только после отпечатка пальца",
-        "No fingerprint is set up. Add one in System Settings › Touch ID & Password to paste protected snippets.": "Отпечаток пальца не настроен. Добавь его в Системных настройках › Touch ID и пароль, чтобы вставлять защищённые заготовки.",
+        "A protected snippet is shown as dots, kept out of the history and taken off the clipboard a second after pasting. Its words are sealed by this Mac's Secure Enclave, never in a file as they are. One check unlocks them for the time chosen.":
+            "Защищённая заготовка показывается точками, не попадает в историю и убирается из буфера через секунду после вставки. Её текст запечатан Secure Enclave этого Mac и никогда не лежит в файле как есть. Одна проверка открывает их на выбранное время.",
+        "Waiting for Touch ID…": "Ждём Touch ID…",
+        "Protected: shown as dots, sealed on this Mac, pasted after Touch ID": "Защищённая: точками, запечатана на этом Mac, вставляется после Touch ID",
+        "No fingerprint is set up. Add one in System Settings › Touch ID & Password, or let your password unlock protected snippets (Settings › Clipboard).":
+            "Отпечаток пальца не настроен. Добавь его в Системных настройках › Touch ID и пароль или разреши открывать защищённые заготовки паролем (Настройки › Буфер обмена).",
         "Touch ID is locked after too many tries. Lock the Mac and unlock it with your password, then try again.": "Touch ID заблокирован после слишком многих попыток. Заблокируй Mac и разблокируй его паролем, потом попробуй снова.",
-        "Touch ID is not available (no sensor, or the lid is closed), so protected snippets cannot be pasted.": "Touch ID недоступен (нет датчика или крышка закрыта), поэтому защищённые заготовки не вставить.",
+        "Touch ID is not available (no sensor, or the lid is closed). Let your password unlock protected snippets in Settings › Clipboard.":
+            "Touch ID недоступен (нет датчика или крышка закрыта). Разреши открывать защищённые заготовки паролем в Настройках › Буфер обмена.",
+        "Protected ones unlock for": "Защищённые открыты",
+        "Unlock with": "Открывать",
+        "Touch ID or your password": "Touch ID или паролем",
+        "Touch ID only": "Только Touch ID",
+        "Lock again when the Mac locks or sleeps": "Закрывать, когда Mac блокируется или засыпает",
+        "Unlocked until %@": "Открыты до %@",
+        "Locked": "Закрыты",
+        "Lock Now": "Закрыть сейчас",
+        "Every time": "Спрашивать каждый раз",
+        // The Windows app's words for the same (its Clipboard page, picker and snippet editor).
+        "Lock again when Windows locks or sleeps": "Закрывать, когда Windows блокируется или засыпает",
+        "A protected snippet's words live in Windows Credential Manager, never in a file: shown as dots, kept out of the history and taken off the clipboard a second after pasting. One Windows Hello check (face, finger or PIN) unlocks them for the time chosen.":
+            "Текст защищённой заготовки живёт в Диспетчере учётных данных Windows, никогда в файле: показывается точками, не попадает в историю и убирается из буфера через секунду после вставки. Одна проверка Windows Hello (лицо, палец или ПИН) открывает их на выбранное время.",
+        "Protected: shown as dots, kept in Credential Manager, pasted after Windows Hello": "Защищённая: точками, в Диспетчере учётных данных, вставляется после Windows Hello",
+        "Windows Hello could not be asked: %@": "Не удалось спросить Windows Hello: %@",
+        "Windows Hello is turned off by your organisation, so protected snippets cannot be pasted.": "Windows Hello отключён твоей организацией, поэтому защищённые заготовки не вставить.",
+        "Windows Hello is not set up. Add a PIN in Settings › Accounts › Sign-in options to paste protected snippets.": "Windows Hello не настроен. Добавь ПИН в Параметрах › Учётные записи › Варианты входа, чтобы вставлять защищённые заготовки.",
         "Clipboard manager": "Менеджер буфера обмена",
         "Keep a history of what is copied": "Хранить историю скопированного",
         "Copies kept": "Сколько копий хранить",
@@ -79,7 +98,7 @@ extension Strings {
         " MB": " МБ",
         "History": "История",
         "Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this Mac or reaches a model.":
-            "Каждая копия попадает в историю, новые сверху; повторное копирование поднимает её наверх. Закреплённые копии остаются, что бы ни говорили ограничения. Картинки считаются копиями; картинка больше самого большого размера не сохраняется. Ничто скопированное не покидает этот Mac и не попадает в модель.",
+            "Каждая копия — в историю, новые сверху; повторная поднимается наверх. Закреплённые остаются при любых ограничениях. Картинки считаются копиями; слишком большая не сохраняется. Ничто скопированное не покидает этот Mac и не попадает в модель.",
         "Paste into the app I was in": "Вставлять в программу, где я был",
         "Needs Accessibility, to press ⌘V for you. Until then it only copies.": "Нужен универсальный доступ, чтобы нажимать ⌘V за тебя. А пока — только копирует.",
         "Allow…": "Разрешить…",

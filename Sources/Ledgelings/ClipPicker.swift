@@ -293,24 +293,25 @@ final class ClipPickerController {
                 paste(ClipPaster.Item(text: snippet.text), plain: true, from: row)
                 return
             }
-            guard askOwner else {
+            // Unlocked a while ago (`clipUnlockFor`): pasted at once, no sheet.
+            guard askOwner, !book.owner.isUnlocked else {
                 paste(ClipPaster.Item(text: book.words(of: snippet), secret: true), plain: true, from: row)
                 return
             }
-            // Touch ID's sheet comes up over the paper; the paste waits for it, the picker stays.
+            // The one check's sheet comes up over the paper; the paste waits for it, the picker stays.
             model.checking = true
             model.refusal = ""
             // From the picker, closing it meanwhile cancels; from the snippet's own shortcut there is none.
             let fromPicker = isUp
             Task { @MainActor in
-                let answer = await OwnerCheck.fingerprint(tr("paste the protected snippet “%@”", snippet.title))
+                let answer = await book.owner.check(tr("paste the protected snippet “%@”", snippet.title))
                 model.checking = false
                 switch answer {
                 case .yes:
                     guard isUp == fromPicker else { return }
                     paste(ClipPaster.Item(text: book.words(of: snippet), secret: true), plain: true, from: row)
                 case .no:
-                    trace?("protected \(snippet.title): no fingerprint")
+                    trace?("protected \(snippet.title): not checked")
                 case .unavailable(let why):
                     trace?("protected \(snippet.title): refused, \(why)")
                     if isUp { model.refusal = why } else { ClipToast.show(why, near: caret) }
@@ -848,7 +849,7 @@ struct ClipPickerView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.trailing, Pixel.cornerRoom)
             }
-            PaperHints(model.checking ? tr("Touch the fingerprint sensor…")
+            PaperHints(model.checking ? tr("Waiting for Touch ID…")
                  : model.translateOn && model.readOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘R READ  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN"))
                  : model.translateOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN"))
                  : tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", model.plainFirst ? tr("FORMATTED") : tr("PLAIN")))

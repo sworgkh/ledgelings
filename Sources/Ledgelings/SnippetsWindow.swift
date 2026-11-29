@@ -150,7 +150,7 @@ struct SnippetEditor: View {
         Form {
             TextField(tr("Title"), text: $title)
                 .onChange(of: title) { _, _ in save() }
-            Toggle(tr("Protected: kept in the Keychain, shown as dots, pasted only after your fingerprint"), isOn: Binding(
+            Toggle(tr("Protected: shown as dots, sealed on this Mac, pasted after Touch ID"), isOn: Binding(
                 get: { book.snippets.snippet(snippet.id)?.protected ?? false },
                 set: { on in
                     saveNow()
@@ -202,7 +202,7 @@ struct SnippetEditor: View {
 
     private func reveal() {
         Task { @MainActor in
-            switch await OwnerCheck.fingerprint(tr("show the protected snippet “%@”", current.title)) {
+            switch await book.owner.check(tr("show the protected snippet “%@”", current.title)) {
             case .yes: break
             case .no: return
             case .unavailable(let why): refusal = why; return

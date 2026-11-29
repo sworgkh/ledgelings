@@ -2,13 +2,13 @@ import AppKit
 import Combine
 import ImageIO
 import LedgelingsCore
-import LocalAuthentication
 
 /// The clipboard history and the snippets, kept in `clipboard.json` and
 /// `snippets.json` beside the chats and saved on every change; a copied picture's
 /// bytes in `clipboard-images` there, deleted when its clip goes. A protected
-/// snippet's words are kept in the login keychain, one item per snippet under
-/// the "Ledgelings Snippets" service, and read only when it is pasted or shown;
+/// snippet's words are sealed by the Secure Enclave (`SealedSecrets`), one entry per
+/// snippet under the "Ledgelings Snippets" service, and read only when it is pasted or
+/// shown, once `owner` says the owner was checked;
 /// the book keeps a salted fingerprint of them, so a copy of those words in the
 /// history is shown masked without reading the keychain.
 @MainActor
@@ -20,7 +20,11 @@ final class ClipBook: ObservableObject {
 
     static let secretService = "Ledgelings Snippets"
 
-    init(directory: URL = SpendLedger.defaultDirectory, secrets: any SecretStore = Keychain(service: ClipBook.secretService)) {
+    /// Who is asked before a protected snippet is pasted or shown, and for how long one answer lasts.
+    /// The app hands it its settings (`OwnerUnlock(settings:)`).
+    var owner = OwnerUnlock()
+
+    init(directory: URL = SpendLedger.defaultDirectory, secrets: any SecretStore = SealedSecrets(service: ClipBook.secretService)) {
         store = Clipboard.Store(directory: directory)
         self.secrets = secrets
         history = store.loadHistory()
@@ -39,6 +43,14 @@ final class ClipBook: ObservableObject {
                 book.update(snippet)
             }
         }
+    }
+
+    /// Protected snippets an older build kept in the login keychain are sealed now, together (`SealedSecrets.adopt`).
+    func sealOldSecrets() {
+        guard let sealed = secrets as? SealedSecrets else { return }
+        let accounts = snippets.all.map(\.snippet).filter(\.protected).map(\.secretAccount)
+        let moved = sealed.adopt(accounts)
+        if moved > 0 { FileHandle.standardError.write(Data("Ledgelings: \(moved) protected snippet(s) moved out of the keychain\n".utf8)) }
     }
 
     // MARK: History
@@ -168,7 +180,7 @@ final class ClipBook: ObservableObject {
         for snippet in gone where snippet.protected { secrets.set(nil, for: snippet.secretAccount) }
     }
 
-    /// The words to paste: the book's, or the keychain's for a protected snippet.
+    /// The words to paste: the book's, or the sealed ones for a protected snippet.
     func words(of snippet: Clipboard.Snippet) -> String {
         snippet.protected ? secrets.get(snippet.secretAccount) ?? "" : snippet.text
     }
@@ -189,47 +201,5 @@ final class ClipBook: ObservableObject {
 
     private static func complain(_ error: Error) {
         FileHandle.standardError.write(Data("Ledgelings clipboard: \(error)\n".utf8))
-    }
-}
-
-/// A fingerprint before a protected snippet is pasted or shown, every time, with no
-/// way round it: Touch ID only (`.deviceOwnerAuthenticationWithBiometrics`), never
-/// the login password instead. No Touch ID to ask (no sensor, the lid closed, no
-/// finger enrolled, locked after too many tries): it is refused, saying why.
-///
-/// The keychain item itself cannot be bound to Touch ID (`.biometryCurrentSet`) yet:
-/// an ad-hoc signed app gets errSecMissingEntitlement (-34018) for any item with an
-/// access control, so that waits for a Developer ID and its entitlements.
-enum OwnerCheck {
-    enum Answer: Equatable {
-        case yes
-        /// Cancelled, or the wrong finger.
-        case no
-        /// Touch ID cannot be asked now; the words say why, for the user.
-        case unavailable(String)
-    }
-
-    static func fingerprint(_ reason: String) async -> Answer {
-        let context = LAContext()
-        var problem: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &problem) else {
-            return .unavailable(why(problem?.code))
-        }
-        do {
-            return try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) ? .yes : .no
-        } catch let error as LAError where error.code == .biometryLockout {
-            return .unavailable(why(error.code.rawValue))
-        } catch {
-            return .no
-        }
-    }
-
-    /// Why Touch ID cannot be asked, in plain words.
-    static func why(_ code: Int?) -> String {
-        switch code.flatMap(LAError.Code.init(rawValue:)) {
-        case .biometryNotEnrolled: tr("No fingerprint is set up. Add one in System Settings › Touch ID & Password to paste protected snippets.")
-        case .biometryLockout: tr("Touch ID is locked after too many tries. Lock the Mac and unlock it with your password, then try again.")
-        default: tr("Touch ID is not available (no sensor, or the lid is closed), so protected snippets cannot be pasted.")
-        }
     }
 }

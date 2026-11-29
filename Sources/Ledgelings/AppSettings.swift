@@ -569,6 +569,16 @@ final class AppSettings: ObservableObject {
     @Published var clipHelperTalks: Bool { didSet { save(clipHelperTalks, "clipHelperTalks") } }
     /// Why a clipboard shortcut does nothing, when the system refused it; empty while all is well. Not saved.
     @Published var clipShortcutProblem = ""
+    /// How long one check (Touch ID, or the password) unlocks protected snippets, in seconds; 0 asks every time.
+    static let clipUnlockForChoices = [0, 5 * 60, 60 * 60, 86_400, 7 * 86_400, 30 * 86_400, 90 * 86_400]
+    static let clipUnlockForRange = 0...(90 * 86_400)
+    /// A month: the owner asked to be checked rarely, not to be stopped at every paste.
+    static let clipUnlockForDefault = 30 * 86_400
+    @Published var clipUnlockFor: Int { didSet { save(clipUnlockFor, "clipUnlockFor") } }
+    /// Which check unlocks them: Touch ID with the password in the same sheet, or Touch ID only.
+    @Published var clipUnlockCheck: UnlockCheck { didSet { save(clipUnlockCheck.rawValue, "clipUnlockCheck") } }
+    /// Lock them again when the Mac locks its screen or sleeps. Off: only the period and Lock Now do.
+    @Published var clipLockOnSleep: Bool { didSet { save(clipLockOnSleep, "clipLockOnSleep") } }
 
     // MARK: Screenshots
 
@@ -1001,7 +1011,7 @@ final class AppSettings: ObservableObject {
     private let keychain: any SecretStore
     private static let keychainKeyAccount = "openRouterKey"
 
-    init(defaults: UserDefaults = .standard, keychain: any SecretStore = Keychain()) {
+    init(defaults: UserDefaults = .standard, keychain: any SecretStore = SealedSecrets()) {
         self.defaults = defaults
         self.keychain = keychain
         let count = defaults.object(forKey: "creatureCount") as? Int ?? 3
@@ -1330,7 +1340,7 @@ final class AppSettings: ObservableObject {
         clipLargestImageMB = min(max(largest, Self.clipLargestImageRange.lowerBound), Self.clipLargestImageRange.upperBound)
         clipAutoPaste = defaults.object(forKey: "clipAutoPaste") as? Bool ?? true
         clipPlainText = defaults.object(forKey: "clipPlainText") as? Bool ?? false
-        // A protected snippet always asks for a fingerprint now; the old switch for it is gone.
+        // An old switch that let protected snippets skip the check; the check is remembered for a while now (`clipUnlockFor`).
         defaults.removeObject(forKey: "clipProtectedNeedsAuth")
         clipHistoryShortcutEnabled = defaults.object(forKey: "clipHistoryShortcutEnabled") as? Bool ?? true
         clipHistoryShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "clipHistoryShortcutKeyCode") as? Int,
@@ -1339,6 +1349,10 @@ final class AppSettings: ObservableObject {
         clipSnippetsShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "clipSnippetsShortcutKeyCode") as? Int,
                                         savedModifiers: defaults.object(forKey: "clipSnippetsShortcutModifiers") as? Int, standard: .clipSnippets)
         clipSnippetShortcutsEnabled = defaults.object(forKey: "clipSnippetShortcutsEnabled") as? Bool ?? true
+        let unlockFor = defaults.object(forKey: "clipUnlockFor") as? Int ?? Self.clipUnlockForDefault
+        clipUnlockFor = min(max(unlockFor, Self.clipUnlockForRange.lowerBound), Self.clipUnlockForRange.upperBound)
+        clipUnlockCheck = defaults.string(forKey: "clipUnlockCheck").flatMap(UnlockCheck.init(rawValue:)) ?? .touchIDOrPassword
+        clipLockOnSleep = defaults.object(forKey: "clipLockOnSleep") as? Bool ?? false
         clipAnimate = defaults.object(forKey: "clipAnimate") as? Bool ?? true
         clipAnimationSpeed = clamp("clipAnimationSpeed", 1, Self.clipAnimationSpeedRange)
         clipHelperEnabled = defaults.object(forKey: "clipHelperEnabled") as? Bool ?? true

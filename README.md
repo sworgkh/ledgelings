@@ -213,8 +213,8 @@ managers' secrets never are. Texts you paste often live as snippets, in folders.
 **⌃⌥V** in any app for the history, **⌃⌥B** for the snippets: a creature leaps over with
 a sheet of pixel paper, you type to search copies and snippets at once, ⏎ pastes into the
 app you were in, and the sheet collapses into your text cursor. ⌘1–9, ⇥, ⌘P to pin: no
-mouse needed. A **protected** snippet keeps its words in the Keychain and is pasted only
-after **Touch ID**; a copy of those words in the history is shown only as
+mouse needed. A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
+pasted after one **Touch ID** (or password) check that lasts 30 days unless you choose otherwise; a copy of those words in the history is shown only as
 `PWD:{Name}: [N] chars` on a faint tint. Clipy's snippets import in one go. Nothing
 copied ever leaves the computer. Settings › Tools › Clipboard. On Windows
 the same, with Ctrl+Alt+V / Ctrl+Alt+B, protected snippets in Credential Manager and no

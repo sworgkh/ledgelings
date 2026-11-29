@@ -58,7 +58,7 @@ import Testing
         #expect(clamped.clipHistoryShortcut == .clipHistory, "a shortcut with no Command, Control or Option is the standard one")
     }
 
-    @Test func theOldTouchIDSwitchIsForgottenAndAProtectedPasteAlwaysAsks() {
+    @Test func theOldTouchIDSwitchIsForgottenAndARefusalSaysWhy() {
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         defer { defaults.removePersistentDomain(forName: name) }
