@@ -38,7 +38,7 @@ game, not a widget, not a desktop pet that wanders over windows: edges only.
 | A keyboard shortcut that works in every app, without a permission prompt | Carbon `RegisterEventHotKey` | Windows `RegisterHotKey` / X11 `XGrabKey` |
 | A settings window | SwiftUI form | anything |
 | A key-value settings store | `UserDefaults` | ini/json/registry |
-| A secret store for the API key | Keychain generic password, service `Ledgelings`, account `openRouterKey` | libsecret / Credential Manager; never the plain settings file |
+| A secret store for the API key | Sealed by the Secure Enclave in `secrets.sealed` (`SealedSecrets`), service `Ledgelings`, account `openRouterKey`; the login keychain only on a Mac without one | libsecret / Credential Manager; never the plain settings file |
 | HTTPS client | `URLSession` | anything |
 | Nearest-neighbour image scaling and per-layer rotation, mirror, opacity | `CALayer` | any 2-D compositor; a GPU is not needed |
 
@@ -2056,8 +2056,8 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   of the chosen folder (a "Snippets" folder is made when there is none); moved up or
   down within a folder, stepping into the next folder past either end; folders move
   among folders. **Protected**: `text` is always empty in the file; the words are in
-  the platform's secret store under the account `snippet.<id>` (macOS: the login
-  keychain, service `Ledgelings Snippets`; Windows: Credential Manager). Protecting
+  the platform's secret store under the account `snippet.<id>` (macOS: sealed by the
+  Secure Enclave, service `Ledgelings Snippets`, below; Windows: Credential Manager). Protecting
   moves the words there; unprotecting brings them back; deleting a snippet or its
   folder deletes the secret too. The file keeps a fingerprint instead
   (`secretSalt`: 16 random bytes in base64, fresh each time the words are set;
@@ -2101,15 +2101,35 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   front is put back in front just before Ctrl+V; Windows needs no permission for it. Without the permission,
   or with `clipAutoPaste` off, it is only copied and a note says *Copied. Press ⌘V to
   paste.* A pasted clip moves to the top. A protected snippet
-  **always asks for a fingerprint first** on macOS: Touch ID only
-  (`.deviceOwnerAuthenticationWithBiometrics`), never the login password instead, with no
-  setting to turn it off (the paper stays up meanwhile, *Touch the fingerprint sensor…*).
-  No Touch ID to ask — no sensor, the lid closed, no finger enrolled, or locked after
-  five failed tries (macOS then wants the login password once, by locking and unlocking
-  the Mac) — it is refused with a line saying why, in the picker, or as a note when it
-  came from the snippet's own shortcut. A wrong finger or Cancel pastes nothing. (The
-  keychain item cannot be bound to Touch ID itself, `.biometryCurrentSet`, until the app
-  has a Developer ID: an ad-hoc signed app gets errSecMissingEntitlement.) **Windows has no
+  **asks who is there once, then remembers** on macOS: one system sheet
+  (`clipUnlockCheck`: `touchIDOrPassword`, `.deviceOwnerAuthentication`, Touch ID with
+  *Use Password…* in the same sheet and the password alone when Touch ID cannot be asked;
+  or `touchID`, `.deviceOwnerAuthenticationWithBiometrics` with no password button), and a
+  yes unlocks every protected snippet for `clipUnlockFor` (30 days; 0 asks every time):
+  pasted at once, no sheet, across relaunches and new builds (`OwnerUnlock`; the moment of
+  the check is kept as `clipUnlockedAt`, never the words). **Lock Now** locks them again;
+  with `clipLockOnSleep` so does the screen locking or the Mac sleeping. Two pastes waiting
+  at once share one sheet; never two sheets for one paste (the paper stays up meanwhile,
+  *Waiting for Touch ID…*). It cannot be asked — Touch ID only and no sensor, the lid
+  closed, no finger enrolled, or locked after five failed tries — it is refused with a
+  line saying why, in the picker, or as a note when it came from the snippet's own
+  shortcut. A wrong finger or Cancel pastes nothing.
+  **Where the words live**: sealed by the Secure Enclave (`SealedSecrets`):
+  `secrets.key` is the wrapped blob of a P-256 key that never leaves this Mac's Secure
+  Enclave; each secret is AES-GCM under a key agreed between a fresh one-off key and it
+  (HKDF-SHA256, bound to the service and account), in `secrets.sealed`, both 0600 beside
+  the chats. Reading needs no prompt and no entitlement, so every ad-hoc build reads them.
+  Not the login keychain any more: an item there carries a partition list naming the
+  build that saved it, which for an ad-hoc app is its code hash, so every rebuild's read
+  asked for the login keychain password, per item, and *Always Allow* lasted one build; a
+  fixed designated requirement or an any-application access list did not change that
+  (measured). A secret an older build left in the keychain is read there once and moved;
+  a Mac without a Secure Enclave keeps using the keychain. **The key cannot leave the
+  Mac**: on new hardware (Migration Assistant, a restore elsewhere) or after an erase,
+  `secrets.sealed` opens nothing; a box that fails to open reads as failed (logged), the
+  snippet keeps its title and empty words, the API key reads as none. Nothing recovers
+  them: the owner re-enters them. Accepted on purpose: these are copies of passwords kept
+  elsewhere, and the alternative (the login keychain) cost a password dialog per item per build. **Windows has no
   biometric guard**: no Windows Hello prompt and no setting; a protected snippet there is
   still kept in Credential Manager and masked. Either way it
   is written with the concealed marker, and one second after pasting the clipboard
@@ -2129,8 +2149,8 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
 - **Edit Snippets…**: folders and snippets on the left (+ Folder, + Snippet, delete,
   up, down, File › Import Clipy Snippets… / Export as Clipy XML…), the chosen one on
   the right: a folder's name; a snippet's title, Protected, its own shortcut (record,
-  clear) and its words. A protected snippet shows dots until **Show…** (Touch ID
-  first on macOS, as for pasting; nothing to pass on Windows); its words are saved to
+  clear) and its words. A protected snippet shows dots until **Show…** (the same
+  remembered check on macOS, as for pasting; nothing to pass on Windows); its words are saved to
   the secret store 0.4 s after the last keystroke (on Windows, when the field is left).
 
 #### 7.11.1 The creature who brings it
@@ -3521,7 +3541,7 @@ An error for want of a model reads as that note, never as a server refusal.
 | talkServer | `http://localhost:1234` | must parse as a URL with a host |
 | talkModel | `google/gemma-3-1b` | |
 | openRouterModel | `anthropic/claude-haiku-4.5` | |
-| openRouterKey | empty | **secret store**, never the settings file; empty = removed. Read lazily: the store is first opened when something asks for the key (`chatClient()` with OpenRouter chosen, or the Talk tab showing the OpenRouter fields), never at launch, so a user of the local brain never sees a keychain prompt |
+| openRouterKey | empty | **secret store**, never the settings file; empty = removed. Read lazily: the store is first opened when something asks for the key (`chatClient()` with OpenRouter chosen, or the Talk tab showing the OpenRouter fields), never at launch. Sealed (below §7.11's *Where the words live*), so reading it never prompts; a key an older build left in the login keychain is read there once (the last prompt) and moved |
 | bubbleSeconds | 14 | 4–60, clamped on load |
 | flowerMinutes | 2 | 0.5–30, clamped on load |
 | lineMemory | 12 | 0–40, clamped on load: lines per character it avoids saying again; 0 = off (§6.5.3) |
@@ -3598,6 +3618,9 @@ An error for want of a model reads as that note, never as a server refusal.
 | clipHistoryShortcutEnabled / clipHistoryShortcutKeyCode / clipHistoryShortcutModifiers | true / V / ⌃⌥ (Ctrl+Alt) | the history picker's shortcut, as `shortcut` |
 | clipSnippetsShortcutEnabled / clipSnippetsShortcutKeyCode / clipSnippetsShortcutModifiers | true / B / ⌃⌥ (Ctrl+Alt) | the snippets picker's shortcut |
 | clipSnippetShortcutsEnabled | true | each snippet's own shortcut pastes it |
+| clipUnlockFor | 2592000 (30 days) | 0–7776000 s (90 days), clamped on load; the choices are every time, 5 min, 1 h, 1, 7, 30, 90 days: how long one check unlocks protected snippets (§7.11) |
+| clipUnlockCheck | `touchIDOrPassword` | `touchIDOrPassword` (one sheet, Touch ID with the password in it) or `touchID`; an unknown value reads as `touchIDOrPassword` |
+| clipLockOnSleep | false | lock protected snippets again when the screen locks or the Mac sleeps |
 | clipAnimate | true | the picker unfolds and collapses into the text cursor |
 | clipAnimationSpeed | 1 | 0.5–3, clamped on load; 2 is twice as fast |
 | clipHelperEnabled | true | a creature brings the picker and holds its corner (§7.11.1) |

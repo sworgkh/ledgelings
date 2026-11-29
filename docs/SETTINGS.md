@@ -931,16 +931,31 @@ A shortcut another app already holds is refused, and the line under the shortcut
 | **Who brings it** (`clipHelperEnabled`, `clipHelper`) | whoever is nearest the middle | anyone on screen by name, or *Nobody* | One of the creatures leaps from its edge to the sheet's top-left corner in about a quarter of a second, the sheet unfolds out of it, and it holds that corner while you choose. Once you pick, the sheet collapses into your text cursor (or into the creature, when the app does not say where the cursor is) and the creature leaps back to its place. Someone busy playing or talking stays put and another comes. *Nobody*: the sheet unfolds by itself |
 | **It says a line as the sheet unfolds** (`clipHelperTalks`) | on | | One short line in its own voice ("Fine. Pick one." — Blocky), when talk is on |
 
-**Snippets** (right): how many there are and **Edit Snippets…**. A protected snippet
-always asks for your **fingerprint** before it is pasted or shown: Touch ID only, never
-your password instead, and there is no switch to turn that off. Without Touch ID to ask
-(no sensor, the lid closed with no Magic Keyboard with Touch ID, no finger set up, or
-locked after five wrong tries) it is refused, and a line says why; after a lockout, lock
-the Mac and unlock it with your password once, and Touch ID works again. On Windows there
-is no fingerprint check: protected snippets are still kept in Credential Manager and
-shown as dots.
+**Snippets** (right): how many there are and **Edit Snippets…**, then how protected snippets unlock:
 
-**Never kept** (right): apps whose copies are never kept (`clipExcludedApps`): 1Password,
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Protected ones unlock for** (`clipUnlockFor`) | 30 days | every time, 5 minutes, 1 hour, 1, 7, 30 or 90 days | One check unlocks every protected snippet for this long: pasting and **Show…** need nothing more, through relaunches and updates. *Every time* asks before each one |
+| **Unlock with** (`clipUnlockCheck`) | Touch ID or your password | | One sheet either way, never two in a row: Touch ID with **Use Password…** in it (and the password alone when Touch ID cannot be asked, the lid closed), or Touch ID only |
+| **Lock again when the Mac locks or sleeps** (`clipLockOnSleep`) | off | | On: locking the screen or sleep locks them, and the next paste asks again |
+| **Lock Now** | | | Shows *Unlocked until …* or *Locked*; locks them at once |
+
+Touch ID only and none to ask (no sensor, the lid closed with no Magic Keyboard with Touch
+ID, no finger set up, or locked after five wrong tries): it is refused, and a line says
+why; after a lockout, lock the Mac and unlock it with your password once. The words are
+sealed by the Mac's Secure Enclave in `secrets.sealed`, so a new build reads them without
+the keychain's "enter your login password" dialog; a secret left in the keychain by a build
+before 0.74.0 costs that dialog once more, then moves over. On Windows there is no
+fingerprint check: protected snippets are still kept in Credential Manager and shown as dots.
+
+⚠️ **The sealed words belong to this Mac.** The key that opens them lives in this Mac's Secure
+Enclave and can never be copied out. On a new Mac (Migration Assistant, a Time Machine restore
+onto other hardware) or after erasing this one, `secrets.sealed` opens nothing: the protected
+snippets keep their titles but their words are gone, and the OpenRouter key must be pasted
+again. Keep the passwords themselves in a password manager; a protected snippet is a quick way
+to paste them, not their only copy.
+
+**Never kept** (left, under the shortcuts): apps whose copies are never kept (`clipExcludedApps`): 1Password,
 Bitwarden, KeePassXC, Keychain Access, Passwords, LastPass, Dashlane, Enpass and
 Strongbox to begin with. **Add App…**, **Remove ▾**, and **Clear History (n)**, which
 keeps pinned copies. Anything a password manager marks as secret on the clipboard is
@@ -949,14 +964,14 @@ never kept either, whichever app it came from.
 **Edit Snippets…** is a window of its own: folders and snippets on the left (**+ Folder**,
 **+ Snippet**, delete, move up and down, **File ›** *Import Clipy Snippets…* and *Export
 as Clipy XML…*), the chosen one on the right: its title, its words, **Protected**, and
-its own shortcut. A **protected** snippet is for passwords: its words live in the
-Keychain, never in a file; it shows as dots until you press **Show…** (fingerprint first), is never kept in
+its own shortcut. A **protected** snippet is for passwords: its words are sealed by
+the Secure Enclave, never in a file as they are; it shows as dots until you press **Show…** (the same check as pasting, remembered), is never kept in
 the history, and is taken off the clipboard again a second after it is pasted. An export
 leaves protected snippets' words out. If the same words reach the history another way
 (copied from a note or a web page), the picker shows that copy as `PWD:Wi-Fi: [16] chars`
 on a faintly tinted row, and searching finds it by "pwd" or the snippet's name, never by
 the words. It is only hidden on screen: choosing it pastes the real words at once, with no
-fingerprint. To tell copies apart without the words in a file, `snippets.json` keeps a
+check. To tell copies apart without the words in a file, `snippets.json` keeps a
 salted fingerprint of each protected snippet's words.
 
 On Windows the tool is one column, in the same order, with the same keys: Ctrl+Alt+V and
@@ -1345,7 +1360,7 @@ not a bill, with the line itself).
 | **Reset Lines** | | Brings the built-in script back |
 | **Server** (LM Studio) | `http://localhost:1234` | Must be a URL with a host. LM Studio's own default |
 | **Model** (LM Studio) | `google/gemma-3-1b` | Any model the server has installed. **Check** fetches the list; **Installed** appears next to the field to pick one. The app refuses a model the server does not have, because LM Studio would otherwise silently answer with whatever is loaded |
-| **API key** (OpenRouter) | empty | Kept in the keychain on macOS and the Credential Manager on Windows, never in the settings file. Empty means no brain. On macOS the app only reads it once OpenRouter is the chosen brain and something needs it, so picking another brain never touches the keychain; macOS asks once per new build whether Ledgelings may read it, and **Always Allow** stops it asking for that build. Writing the key never asks. The Credential Manager never prompts, so Windows reads it at launch |
+| **API key** (OpenRouter) | empty | Kept in the keychain on macOS and the Credential Manager on Windows, never in the settings file. Empty means no brain. On macOS the app only reads it once OpenRouter is the chosen brain and something needs it. It is sealed by the Mac's Secure Enclave (`secrets.sealed`), so no build ever asks to read it; a key saved by a build before 0.74.0 is read from the keychain once (macOS asks that one last time) and moved. The Credential Manager never prompts, so Windows reads it at launch |
 | **Model** (OpenRouter) | `anthropic/claude-haiku-4.5` | Any id from openrouter.ai/models. The catalogue below is fetched live: type words from the id or name, cheapest first, free models in green, click a row to pick. 60 rows at a time; add a word to narrow it |
 | **Room for each line** (`lineTokens`) | 600 tokens | 100 to 4000, steps of 100. Shown for LM Studio and OpenRouter. The most a model may spend on one line, its thinking included; thinking models are also asked to think only a little. Too few and a thinking model stops mid-sentence (80, the old fixed value, cut two lines in three); an unfinished line is never shown. Only the tokens used are paid for |
 | **Check** | | LM Studio: is the server up, is the model installed. OpenRouter: is the key valid, what it has spent and its limit, does the model exist |

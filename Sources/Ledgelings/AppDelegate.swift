@@ -306,6 +306,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         installStatusItem()
+        clips.owner = OwnerUnlock(settings: settings)
+        clips.owner.watchTheMac()
+        // After an update from before 0.74.0: the keychain's last dialogs, together, once.
+        DispatchQueue.main.async { [clips] in clips.sealOldSecrets() }
         clipWatcher = ClipWatcher(settings: settings, book: clips)
         clipShortcuts = ClipShortcuts(settings: settings, book: clips, open: { [weak self] in self?.clipShortcutPressed($0) },
                                       paste: { [weak self] in self?.picker.pasteNow($0) })

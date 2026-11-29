@@ -12,7 +12,7 @@ final class SpendLedger: ObservableObject {
     @Published private(set) var recent: [Spend.Record] = []
     static let recentCount = 200
 
-    static var defaultDirectory: URL {
+    nonisolated static var defaultDirectory: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
         return support.appendingPathComponent("Ledgelings", isDirectory: true)

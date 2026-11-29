@@ -254,5 +254,7 @@ with `scripts/make-app.sh`, installed and seen working.
   (`defaults export com.alterman.ledgelings file.plist`) before a test changes
   them, and restore with `defaults import` **plus** deleting any key the test added:
   import does not remove keys.
-- A new ad-hoc build reading the OpenRouter key blocks on the keychain prompt; for a
-  headless run set `brainProvider` to `script` (or LM Studio) and restore it after.
+- Secrets (the OpenRouter key, protected snippets) are sealed by the Secure Enclave in
+  `secrets.sealed` (`SealedSecrets`), so a new build reads them with no prompt. Only a secret
+  still in the login keychain from before 0.74.0 costs one last keychain prompt, then moves over.
+  For a headless run before that move, set `brainProvider` to `script` (or LM Studio) and restore it after.

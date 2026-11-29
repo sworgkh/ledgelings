@@ -2,8 +2,8 @@ import AppKit
 import LedgelingsCore
 import SwiftUI
 
-/// Settings › Productivity tools › Clipboard: the history and the shortcuts on the
-/// left, pasting, the snippets and the apps never watched on the right.
+/// Settings › Productivity tools › Clipboard: the history, the shortcuts and the apps
+/// never watched on the left, pasting and the snippets on the right.
 struct ClipboardSettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clips: ClipBook
@@ -60,6 +60,28 @@ struct ClipboardSettingsView: View {
                 Text(tr("They work in every app. In the picker: type to search copies and snippets at once, ↑↓ to choose, ⌘1–9 for the first nine, ⇥ between the groups, ⌘P to pin, ⌫ to forget a copy, ⎋ to close."))
             }
             .disabled(!settings.clipboardEnabled)
+
+            Section {
+                Text(settings.clipExcludedApps.isEmpty ? tr("No app.") : settings.clipExcludedApps.map(Self.name).joined(separator: ", "))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button(tr("Add App…"), action: addApp)
+                    Menu(tr("Remove")) {
+                        ForEach(settings.clipExcludedApps, id: \.self) { app in
+                            Button(Self.name(of: app)) { settings.clipExcludedApps.removeAll { $0 == app } }
+                        }
+                    }
+                    .fixedSize()
+                    .disabled(settings.clipExcludedApps.isEmpty)
+                    Spacer()
+                    Button(tr("Clear History (%d)", clips.history.clips.filter { !$0.pinned }.count)) { clips.clearHistory() }
+                }
+            } header: {
+                SettingsHeader("Never kept")
+            } footer: {
+                Text(tr("Nothing copied in these apps is kept, nor anything a password manager marks as secret. Clear History keeps pinned copies."))
+            }
+            .disabled(!settings.clipboardEnabled)
         } right: {
             Section {
                 Toggle(tr("Paste into the app I was in"), isOn: $settings.clipAutoPaste)
@@ -99,36 +121,51 @@ struct ClipboardSettingsView: View {
                     Spacer()
                     Button(tr("Edit Snippets…"), action: editSnippets)
                 }
+                Picker(tr("Protected ones unlock for"), selection: $settings.clipUnlockFor) {
+                    ForEach(AppSettings.clipUnlockForChoices, id: \.self) { Text(Self.period($0)).tag($0) }
+                }
+                Picker(tr("Unlock with"), selection: $settings.clipUnlockCheck) {
+                    Text(tr("Touch ID or your password")).tag(UnlockCheck.touchIDOrPassword)
+                    Text(tr("Touch ID only")).tag(UnlockCheck.touchID)
+                }
+                Toggle(tr("Lock again when the Mac locks or sleeps"), isOn: $settings.clipLockOnSleep)
+                UnlockRow(owner: clips.owner)
             } header: {
                 SettingsHeader("Snippets")
             } footer: {
-                Text(tr("A protected snippet's words live in the Keychain, never in a file: shown as dots, pasted or shown only after your fingerprint (Touch ID, no password instead), kept out of the history and taken off the clipboard a second after pasting."))
+                Text(tr("A protected snippet is shown as dots, kept out of the history and taken off the clipboard a second after pasting. Its words are sealed by this Mac's Secure Enclave, never in a file as they are. One check unlocks them for the time chosen."))
             }
             .disabled(!settings.clipboardEnabled)
 
-            Section {
-                Text(settings.clipExcludedApps.isEmpty ? tr("No app.") : settings.clipExcludedApps.map(Self.name).joined(separator: ", "))
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Button(tr("Add App…"), action: addApp)
-                    Menu(tr("Remove")) {
-                        ForEach(settings.clipExcludedApps, id: \.self) { app in
-                            Button(Self.name(of: app)) { settings.clipExcludedApps.removeAll { $0 == app } }
-                        }
-                    }
-                    .fixedSize()
-                    .disabled(settings.clipExcludedApps.isEmpty)
-                    Spacer()
-                    Button(tr("Clear History (%d)", clips.history.clips.filter { !$0.pinned }.count)) { clips.clearHistory() }
-                }
-            } header: {
-                SettingsHeader("Never kept")
-            } footer: {
-                Text(tr("Nothing copied in these apps is kept, nor anything a password manager marks as secret. Clear History keeps pinned copies."))
-            }
-            .disabled(!settings.clipboardEnabled)
         }
         .onAppear { trusted = ClipPaster.trusted }
+    }
+
+    /// "Every time", "5 minutes", "1 hour", "30 days".
+    static func period(_ seconds: Int) -> String {
+        switch seconds {
+        case 0: tr("Every time")
+        case ..<3600: trCount(seconds / 60, "minute", "minutes")
+        case ..<86_400: trCount(seconds / 3600, "hour", "hours")
+        default: trCount(seconds / 86_400, "day", "days")
+        }
+    }
+
+    /// Whether protected snippets are unlocked now, until when, and Lock Now.
+    private struct UnlockRow: View {
+        @ObservedObject var owner: OwnerUnlock
+
+        var body: some View {
+            HStack {
+                if let until = owner.unlockedUntil {
+                    Text(tr("Unlocked until %@", until.formatted(date: .abbreviated, time: .shortened)))
+                } else {
+                    Text(tr("Locked")).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(tr("Lock Now")) { owner.lockNow() }.disabled(!owner.isUnlocked)
+            }
+        }
     }
 
     /// The picker's tag for no creature at all: not a name anyone can have.

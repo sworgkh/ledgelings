@@ -12,8 +12,8 @@ import LedgelingsCore
 /// Wi-Fi password is copied the ordinary way, as from a note: it is kept, but shown
 /// and found only as `PWD:Wi-Fi password: [16] chars`, and choosing it pastes the words.
 ///
-/// It keeps its own history and snippets in a folder of its own, its secret under
-/// a keychain service of its own that it empties at the end, and puts back what
+/// It keeps its own history and snippets in a folder of its own, its secret sealed
+/// in that folder too (`SealedSecrets`, removed at the end), and puts back what
 /// was on the pasteboard. It never presses ⌘V. `--snapshot out.png` writes the
 /// history picker as it looks after the search, and `out.masked.png` with the masked copy.
 @MainActor
@@ -22,14 +22,14 @@ enum ClipDemo {
         let start = Date()
         func log(_ line: String) { FileHandle.standardError.write(Data(String(format: "clip %6.2f  %@\n", Date().timeIntervalSince(start), line).utf8)) }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ledgelings-clip-demo-\(UUID().uuidString)")
-        let secrets = Keychain(service: "Ledgelings Snippets demo")
+        let secrets = SealedSecrets(service: "Ledgelings Snippets demo", directory: folder, keychain: false)
         let book = ClipBook(directory: folder, secrets: secrets)
         let before = ClipPaster.saved()
         defer {
             for (_, s) in book.snippets.all where s.protected { secrets.set(nil, for: s.secretAccount) }
             try? FileManager.default.removeItem(at: folder)
             ClipPaster.restore(before)
-            log("pasteboard and keychain put back")
+            log("pasteboard put back, sealed secret removed")
         }
         let watcher = ClipWatcher(settings: settings, book: book)
         watcher.trace = { log("watch: \($0)") }
@@ -73,7 +73,7 @@ enum ClipDemo {
         let work = book.addFolder("Work")
         book.addSnippet(title: "Signature", text: "Best regards,\nThe Ledgelings", to: work)
         let secretID = book.addSnippet(title: "Wi-Fi password", text: "pixel-perfect-42", protected: true, to: work)
-        log("snippets: \(book.snippets.all.count), protected one kept \(book.snippets.snippet(secretID)?.text.isEmpty == true ? "only in the keychain" : "IN THE FILE ✗")")
+        log("snippets: \(book.snippets.all.count), protected one kept \(book.snippets.snippet(secretID)?.text.isEmpty == true ? "only sealed, \(secrets.file.lastPathComponent)" : "IN THE FILE ✗")")
 
         picker.show(.recent)
         try? await Task.sleep(for: .milliseconds(300))
@@ -103,7 +103,7 @@ enum ClipDemo {
         picker.model.query = "wifi"
         picker.model.query = "wi-fi"
         log("search \"wi-fi\": \(picker.model.rows.map { "\($0.title ?? "") \($0.text)" }.joined(separator: ", "))")
-        log("protected snippets always ask for a fingerprint; a script has no finger, so the demo pastes without")
+        log("a script has no finger: this paste skips the check; the remembered unlock is tried below")
         _ = picker.key(36, [])
         try? await Task.sleep(for: .milliseconds(200))
         let types = pasteboard.types?.map(\.rawValue) ?? []
@@ -114,6 +114,30 @@ enum ClipDemo {
         let restored = pasteboard.string(forType: .string)
         log("a second later: pasteboard \"\(restored ?? "-")\", secret in history \(book.history.clips.contains { $0.text == "pixel-perfect-42" })")
         ok = ok && restored == "Meeting notes: ship the clipboard on Friday" && !book.history.clips.contains { $0.text == "pixel-perfect-42" }
+
+        // The remembered unlock: a stand-in sheet that counts, two pastes, Lock Now, a third.
+        let unlockSuite = "ledgelings-clip-demo-unlock"
+        let unlockDefaults = UserDefaults(suiteName: unlockSuite)!
+        unlockDefaults.removePersistentDomain(forName: unlockSuite)
+        defer { unlockDefaults.removePersistentDomain(forName: unlockSuite) }
+        final class Sheets { var count = 0 }
+        let sheets = Sheets()
+        book.owner = OwnerUnlock(defaults: unlockDefaults, period: { TimeInterval(AppSettings.clipUnlockForDefault) })
+        book.owner.asker = { _, _ in sheets.count += 1; return .yes }
+        picker.askOwner = true
+        for round in 1...3 {
+            if round == 3 { book.owner.lockNow(); log("lock now") }
+            picker.show(.snippets)
+            try? await Task.sleep(for: .milliseconds(300))
+            picker.model.query = "wi-fi"
+            _ = picker.key(36, [])
+            try? await Task.sleep(for: .milliseconds(300))
+            let pasted = pasteboard.string(forType: .string) == "pixel-perfect-42"
+            log("unlock paste \(round): \(sheets.count) sheet\(sheets.count == 1 ? "" : "s") so far, pasted \(pasted)")
+            ok = ok && pasted && sheets.count == [1, 1, 2][round - 1]
+        }
+        picker.askOwner = false
+        try? await Task.sleep(for: .milliseconds(1400))
 
         picker.show(.recent)
         try? await Task.sleep(for: .milliseconds(300))
