@@ -43,7 +43,17 @@ struct ClipPickerOpeningTests {
 
         try await Task.sleep(for: .seconds(0.3))
         model.unfold(seconds: 0.25)
-        try await Task.sleep(for: .seconds(1.2))
+        // Wait for the unfold to end and the list to come to rest (unchanged for half a second), not a
+        // fixed time: with the whole suite running the main thread is slow and the unfold ends late.
+        let deadline = Date().addingTimeInterval(20)
+        while model.settled == 0, Date() < deadline { try await Task.sleep(for: .seconds(0.05)) }
+        #expect(model.settled > 0, "the unfold ended")
+        var last = PixelTrace.scrolls(in: hosting).first?.text, still = Date()
+        while Date().timeIntervalSince(still) < 0.5, Date() < deadline {
+            try await Task.sleep(for: .seconds(0.05))
+            let now = PixelTrace.scrolls(in: hosting).first?.text
+            if now != last { last = now; still = Date() }
+        }
 
         let list = try #require(PixelTrace.scrolls(in: hosting).first)
         #expect(list.topHidden == 0, "\(list.text)")
