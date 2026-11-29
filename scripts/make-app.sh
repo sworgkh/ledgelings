@@ -3,7 +3,7 @@
 #   scripts/make-app.sh && open build/Ledgelings.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-0.74.3}"
+VERSION="${VERSION:-0.74.4}"
 
 swift build -c release
 APP=build/Ledgelings.app

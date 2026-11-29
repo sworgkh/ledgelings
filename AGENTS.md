@@ -118,8 +118,8 @@ with `scripts/make-app.sh`, installed and seen working.
 - `--menu` prints the menu bar menu as it would open now, one item a line (`---` a separator).
 - `--clip-picker [snippets] --snapshot out.png` writes the clipboard picker over the real
   history; `--snippets --snapshot out.png` the Snippets editor. Both print each list's scroll
-  (`pixel list 546×286 scrolled to (0.00, 1.00) on DELL U2415 at 1×: whole pixels`), exit 1 if it
-  lies between two pixels; `--layers out.png` draws the picker from its live layers, each where the
+  (`pixel list 546×286 scrolled to (0.00, 0.00) on DELL U2415 at 1×: whole pixels, top hidden 0.00`), exit 1
+  if it lies between two pixels or opens scrolled down (the first heading cut); `--layers out.png` draws the picker from its live layers, each where the
   window server puts it (the `--snapshot` draws afresh and never shows a fraction). The picker opens on
   the screen of the text cursor or the pointer. `LEDGELINGS_PIXEL_TRACE=<seconds>` prints, that long
   after launch, every view and layer of every window that lands between two pixels or at another scale.

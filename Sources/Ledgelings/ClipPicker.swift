@@ -129,7 +129,7 @@ final class ClipPickerController {
         if settings.clipAnimate {
             let unfold = { [weak self] in
                 guard let self, self.isUp else { return }
-                withAnimation(.easeOut(duration: ClipHelper.unfoldSeconds / self.settings.clipAnimationSpeed)) { self.model.unfolded = true }
+                self.model.unfold(seconds: ClipHelper.unfoldSeconds / self.settings.clipAnimationSpeed)
             }
             if let wait { Task { @MainActor in try? await Task.sleep(for: .seconds(wait)); unfold() } } else { unfold() }
         }
@@ -623,6 +623,8 @@ final class ClipPickerModel: ObservableObject {
     @Published var refusal = ""
     /// The sheet is open all the way; false while it unfolds.
     @Published var unfolded = true
+    /// Counts unfolds finished: the list is put back where it belongs after each.
+    @Published private(set) var settled = 0
     /// Where it unfolds from: its top-left corner, held by a creature, or its middle.
     @Published var anchor = UnitPoint.center
     /// Where the paper sits in the panel, in the panel's points from its top-left.
@@ -663,6 +665,11 @@ final class ClipPickerModel: ObservableObject {
     var pasteTicked: () -> Void = {}
 
     var selectedRow: Row? { rows.first { $0.id == selected } }
+
+    /// Opens the sheet all the way over `seconds`.
+    func unfold(seconds: Double) {
+        withAnimation(.easeOut(duration: seconds)) { unfolded = true } completion: { [weak self] in self?.settled += 1 }
+    }
 
     /// The rows again, after a search or a change: the first chosen, or the same one kept,
     /// or the one now at `keeping`'s place when that row went.
@@ -735,6 +742,7 @@ final class ClipPickerModel: ObservableObject {
 struct ClipPickerView: View {
     @ObservedObject var model: ClipPickerModel
     @FocusState private var typing: Bool
+    @State private var position = ScrollPosition(edge: .top)
 
     private static let ink = Color(cgColor: ScreenOverlay.ink)
     private static let softInk = Color(cgColor: ScreenOverlay.softInk)
@@ -822,10 +830,17 @@ struct ClipPickerView: View {
             // In a well, so a row, chosen or long, never reaches the paper's edge.
             .clipped()
             .background(PixelBox(style: .well))
-            .onChange(of: model.selected) { _, id in
-                if let id { proxy.scrollTo(id) }
-            }
+            .scrollPosition($position)
+            .onChange(of: model.selected) { _, id in reveal(id, proxy) }
+            // The unfold's scale moves the list under it, 1 to 9 points: put it back once open.
+            .onChange(of: model.settled) { reveal(model.selected, proxy) }
         }
+    }
+
+    /// Brings the chosen row into sight; the first one with the whole top of the list, its heading in full.
+    private func reveal(_ id: UUID?, _ proxy: ScrollViewProxy) {
+        guard let id else { return }
+        if id == model.rows.first?.id { position.scrollTo(edge: .top) } else { proxy.scrollTo(id) }
     }
 
     /// A row's translation, under it: where it went, the words (or dots, or the trouble), and the sheet.
