@@ -1608,7 +1608,16 @@
                   <Button ui:Tr.Content="Edit Snippets…" Click="EditSnippets_Click" DockPanel.Dock="Left"/>
                   <TextBlock x:Name="ClipSnippetCount" Foreground="Gray" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </DockPanel>
-                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="A protected snippet's words live in Windows Credential Manager, never in a file: shown as dots, kept out of the history and taken off the clipboard a second after pasting."/>
+                <DockPanel Margin="0,8,0,4">
+                  <TextBlock ui:Tr.Text="Protected ones unlock for" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="ClipUnlockForBox" DisplayMemberPath="Title" SelectedValuePath="Seconds" SelectedValue="{Binding ClipUnlockFor, Mode=TwoWay}" Width="160" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Lock again when Windows locks or sleeps" IsChecked="{Binding ClipLockOnSleep, Mode=TwoWay}"/>
+                <DockPanel Margin="0,4,0,0">
+                  <Button x:Name="ClipLockNow" ui:Tr.Content="Lock Now" Click="ClipLockNow_Click" DockPanel.Dock="Right"/>
+                  <TextBlock x:Name="ClipUnlockState" Foreground="Gray" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="A protected snippet's words live in Windows Credential Manager, never in a file: shown as dots, kept out of the history and taken off the clipboard a second after pasting. One Windows Hello check (face, finger or PIN) unlocks them for the time chosen."/>
               </StackPanel>
             </GroupBox>
             <GroupBox ui:Tr.Header="Never kept">

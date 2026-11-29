@@ -3,14 +3,22 @@ using Ledgelings.Core;
 namespace Ledgelings;
 
 /// <summary>The clipboard manager (SPEC §7.11): the history of copies, the snippets, their pickers and
-/// the creature who brings them. The Mac's keys and defaults, with Ctrl-based shortcuts. No fingerprint
-/// guard on Windows: protected snippets are kept in Credential Manager and masked, nothing more.</summary>
+/// the creature who brings them. The Mac's keys and defaults, with Ctrl-based shortcuts. Protected snippets
+/// are kept in Credential Manager, masked, and unlocked by one Windows Hello check that lasts <see cref="ClipUnlockFor"/>.</summary>
 public sealed partial class AppSettings
 {
     public const int ClipHistoryLimitMin = 10, ClipHistoryLimitMax = 2000;
     public const int ClipKeepDaysMin = 0, ClipKeepDaysMax = 365;
     public const double ClipAnimationSpeedMin = 0.5, ClipAnimationSpeedMax = 3;
     public const int ClipLargestImageMin = 1, ClipLargestImageMax = 100;
+    /// <summary>How long one Windows Hello check unlocks protected snippets, in seconds; 0 asks every time.</summary>
+    public static readonly int[] ClipUnlockForChoices = [0, 5 * 60, 60 * 60, 86_400, 7 * 86_400, 30 * 86_400, 90 * 86_400];
+    public const int ClipUnlockForMin = 0, ClipUnlockForMax = 90 * 86_400;
+    /// <summary>A month: the owner asked to be checked rarely, not stopped at every paste.</summary>
+    public const int ClipUnlockForDefault = 30 * 86_400;
+    private int clipUnlockFor;
+    private bool clipLockOnSleep;
+    private double? clipUnlockedAt;
 
     private bool clipboardEnabled, clipHistoryEnabled, clipKeepFormatting, clipKeepFiles, clipKeepImages, clipAutoPaste, clipPlainText;
     private bool clipHistoryShortcutEnabled, clipSnippetsShortcutEnabled, clipSnippetShortcutsEnabled;
@@ -46,6 +54,9 @@ public sealed partial class AppSettings
         clipHelperEnabled = store.Get<bool?>("clipHelperEnabled") ?? true;
         clipHelper = store.Get<string>("clipHelper") ?? "";
         clipHelperTalks = store.Get<bool?>("clipHelperTalks") ?? true;
+        clipUnlockFor = Math.Clamp(store.Get<int?>("clipUnlockFor") ?? ClipUnlockForDefault, ClipUnlockForMin, ClipUnlockForMax);
+        clipLockOnSleep = store.Get<bool?>("clipLockOnSleep") ?? false;
+        clipUnlockedAt = store.Get<double?>("clipUnlockedAt");
     }
 
     /// <summary>The clipboard manager. Off: nothing is watched, no clipboard shortcut is taken.</summary>
@@ -93,6 +104,23 @@ public sealed partial class AppSettings
     public string ClipHelper { get => clipHelper; set => Put(ref clipHelper, value, "clipHelper"); }
     /// <summary>It says a short line of its own as the sheet unfolds (with talk on).</summary>
     public bool ClipHelperTalks { get => clipHelperTalks; set => Put(ref clipHelperTalks, value, "clipHelperTalks"); }
+
+    /// <summary>Seconds one Windows Hello check unlocks protected snippets for; 0 asks before every one.</summary>
+    public int ClipUnlockFor { get => clipUnlockFor; set => Put(ref clipUnlockFor, Math.Clamp(value, ClipUnlockForMin, ClipUnlockForMax), "clipUnlockFor"); }
+    /// <summary>Lock protected snippets again when Windows locks or sleeps. Off: only the period and Lock Now do.</summary>
+    public bool ClipLockOnSleep { get => clipLockOnSleep; set => Put(ref clipLockOnSleep, value, "clipLockOnSleep"); }
+    /// <summary>When the owner was last checked, in Unix seconds; null when locked. Never the words.</summary>
+    public double? ClipUnlockedAt
+    {
+        get => clipUnlockedAt;
+        set
+        {
+            if (clipUnlockedAt == value) return;
+            clipUnlockedAt = value;
+            if (value is { } v) store.Set("clipUnlockedAt", v); else store.Remove("clipUnlockedAt");
+            Raise(nameof(ClipUnlockedAt));
+        }
+    }
 
     /// <summary>Why a clipboard shortcut does nothing, when Windows refused it; empty while all is well. Not saved.</summary>
     public string ClipShortcutProblem
