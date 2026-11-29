@@ -54,6 +54,8 @@ the app is left undone and fails the same way. A test that opens a window does o
   keeps its place, see-through, and that is expected.
 
 A colony in a test draws to a pretend monitor (`stage:` / `stages:`), never a real one.
+On Windows, `win/Ledgelings.Tests/OffScreen.cs` does the same: `OffScreen.Place(window)` before
+`Show()`, or `OffScreen.Run(...)`; a window shown on a monitor is moved out and its `Show()` throws.
 
 ### Windows
 
