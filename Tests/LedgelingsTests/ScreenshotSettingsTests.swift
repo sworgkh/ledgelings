@@ -194,7 +194,7 @@ import Testing
     }
 
     @Test func screenshotsIsTheThirdTool() {
-        #expect(Array(SettingsGroup.tools.pages.dropFirst().prefix(3)) == [.reminders, .clipboard, .screenshots])
+        #expect(Array(SettingsGroup.tools.pages.dropFirst().prefix(4)) == [.reminders, .clipboard, .clipboardPasting, .screenshots])
     }
 
     /// A flat picture of one colour, `w`×`h` pixels.

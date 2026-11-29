@@ -15,7 +15,8 @@ import LedgelingsCore
 /// It keeps its own history and snippets in a folder of its own, its secret sealed
 /// in that folder too (`SealedSecrets`, removed at the end), and puts back what
 /// was on the pasteboard. It never presses ⌘V. `--snapshot out.png` writes the
-/// history picker as it looks after the search, and `out.masked.png` with the masked copy.
+/// history picker as it looks after the search, `out.masked.png` with the masked copy,
+/// and `out.ticked.png` with three rows ticked to paste as one (Command + K, Command + Return).
 @MainActor
 enum ClipDemo {
     static func run(settings: AppSettings, snapshot: URL?) async -> Bool {
@@ -174,7 +175,52 @@ enum ClipDemo {
         let words = pasteboard.string(forType: .string) == "pixel-perfect-42"
         log("pasteboard now the real words \(words), concealed \(pasteboard.types?.contains(ClipPaster.concealed) == true)")
         ok = ok && words
+        try? await Task.sleep(for: .milliseconds(1200))
+        ok = await pasteSeveral(picker: picker, settings: settings, snapshot: snapshot, log: log) && ok
         log(ok ? "all well" : "SOMETHING IS WRONG")
+        return ok
+    }
+
+    /// Three rows ticked in a chosen order (a snippet, a copy, the protected snippet), then
+    /// Command + Return: one text on the pasteboard, joined in that order with the chosen
+    /// separator, concealed for the protected words and taken off again a second later.
+    /// `--snapshot out.png` writes the ticked picker as `out.ticked.png`.
+    static func pasteSeveral(picker: ClipPickerController, settings: AppSettings, snapshot: URL?, log: (String) -> Void) async -> Bool {
+        let pasteboard = NSPasteboard.general
+        picker.show(.recent)
+        picker.model.multiOn = true      // whatever the owner chose, the demo ticks
+        picker.model.ticks.clear()
+        try? await Task.sleep(for: .milliseconds(300))
+        let wanted = ["Signature", "Meeting notes: ship the clipboard on Friday", "Wi-Fi password"]
+        for name in wanted {
+            guard let row = picker.model.rows.first(where: { ($0.title ?? $0.text) == name }) else { log("no row \"\(name)\" ✗"); return false }
+            picker.model.selected = row.id
+            _ = picker.key(40, [.command])   // Command + K
+        }
+        let shown = picker.model.ticks.order.compactMap { id in picker.model.rows.first { $0.id == id } }
+        log("ticked: \(shown.map { "\(picker.model.ticks.number(of: $0.id) ?? 0) \($0.title ?? $0.text) [\($0.protected ? "shown as \($0.text)" : "words")]" }.joined(separator: ", "))")
+        var ok = shown.map { $0.title ?? $0.text } == wanted && shown.last?.text == Clipboard.mask
+        if let snapshot {
+            try? await Task.sleep(for: .milliseconds(300))
+            let ticked = snapshot.deletingPathExtension().appendingPathExtension("ticked.png")
+            do { try picker.snapshot(to: ticked); log("snapshot \(ticked.path)") } catch { log("snapshot failed: \(error)") }
+        }
+        let before = pasteboard.string(forType: .string)
+        _ = picker.key(36, [.command])       // Command + Return
+        try? await Task.sleep(for: .milliseconds(200))
+        let separator = settings.clipJoinWith.separator(custom: settings.clipJoinCustom)
+        let expected = ["Best regards,\nThe Ledgelings", "Meeting notes: ship the clipboard on Friday", "pixel-perfect-42"].joined(separator: separator)
+        let pasted = pasteboard.string(forType: .string)
+        let concealed = pasteboard.types?.contains(ClipPaster.concealed) == true
+        log("pasted as one, joined with \(settings.clipJoinWith.rawValue): \(pasted.map { "\"\($0.replacingOccurrences(of: "\n", with: "⏎"))\"" } ?? "-"), concealed \(concealed)")
+        ok = ok && pasted == expected && concealed && !picker.isUp
+        log("ticks after the paste: \(picker.model.ticks.count)\(settings.clipClearTicks ? " (cleared)" : " (kept)")")
+        ok = ok && (settings.clipClearTicks ? picker.model.ticks.isEmpty : picker.model.ticks.count == 3)
+        try? await Task.sleep(for: .milliseconds(1400))
+        let back = pasteboard.string(forType: .string)
+        log("a second later: pasteboard \(back == before ? "put back" : "\"\(back ?? "-")\" ✗")")
+        ok = ok && back == before
+        picker.model.ticks.clear()
         return ok
     }
 

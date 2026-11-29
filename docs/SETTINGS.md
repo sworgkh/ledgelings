@@ -890,6 +890,8 @@ computer or reaches a model.
 | ⌫ (with nothing typed), ⌘⌫ | Forget a copy. Snippets are only deleted in Edit Snippets |
 | ⌘E | Edit Snippets |
 | ⎋, or a click off the paper | Close, nothing pasted |
+| Command + K | Tick the chosen row to paste with others; it wears its turn (1, 2, 3…). Again unticks it |
+| Command + Return | Paste the ticked rows as one text, in the order ticked |
 
 **History** (left):
 
@@ -919,17 +921,6 @@ per clip and type, deleted when their copy is forgotten, cleared or pushed out.
 | **A snippet's own shortcut pastes it at once** (`clipSnippetShortcutsEnabled`) | on | Give a snippet its own keys in Edit Snippets; pressing them pastes it with no picker |
 
 A shortcut another app already holds is refused, and the line under the shortcuts says which.
-
-**Pasting** (right):
-
-| Setting | Default | Range | Notes |
-|---|---|---|---|
-| **Paste into the app I was in** (`clipAutoPaste`) | on | | Ledgelings presses ⌘V for you. On macOS that needs **Accessibility** (System Settings › Privacy & Security › Accessibility); until it is allowed, a line in the picker and here says so, with **Allow…**, and choosing only copies: *Copied. Press ⌘V to paste.* **Allow…** first clears a switch an older build left on (it no longer matched), so turn Ledgelings on in the list once more; from 0.54.0 on, the grant survives updates. Off: always only copies |
-| **Paste as plain text** (`clipPlainText`) | off | | ⌥⏎ in the picker does the other one for that paste |
-| **Unfold and collapse the picker** (`clipAnimate`) | on | | Off: it simply appears and goes |
-| **Animation speed** (`clipAnimationSpeed`) | 1× | 0.5× to 3× | The paste never waits for the animation |
-| **Who brings it** (`clipHelperEnabled`, `clipHelper`) | whoever is nearest the middle | anyone on screen by name, or *Nobody* | One of the creatures leaps from its edge to the sheet's top-left corner in about a quarter of a second, the sheet unfolds out of it, and it holds that corner while you choose. Once you pick, the sheet collapses into your text cursor (or into the creature, when the app does not say where the cursor is) and the creature leaps back to its place. Someone busy playing or talking stays put and another comes. *Nobody*: the sheet unfolds by itself |
-| **It says a line as the sheet unfolds** (`clipHelperTalks`) | on | | One short line in its own voice ("Fine. Pick one." — Blocky), when talk is on |
 
 **Snippets** (right): how many there are and **Edit Snippets…**, then how protected snippets unlock:
 
@@ -994,6 +985,32 @@ a protected snippet is refused with a note to add a PIN in Settings › Accounts
 secret is also kept out of Windows' own clipboard history (Win+V) and cloud clipboard. A copy of a
 protected snippet's words in the history shows as `PWD:{Name}: [N] chars` on a faint tint, as on the
 Mac, and pastes its real words.
+
+### Clipboard pasting
+
+How a pick from the clipboard picker is pasted, and pasting several at once. Split from
+**Clipboard** once the protected snippets' unlock settings filled that page.
+
+**Pasting** (left):
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Paste into the app I was in** (`clipAutoPaste`) | on | | Ledgelings presses ⌘V for you. On macOS that needs **Accessibility** (System Settings › Privacy & Security › Accessibility); until it is allowed, a line in the picker and here says so, with **Allow…**, and choosing only copies: *Copied. Press ⌘V to paste.* **Allow…** first clears a switch an older build left on (it no longer matched), so turn Ledgelings on in the list once more; from 0.54.0 on, the grant survives updates. Off: always only copies |
+| **Paste as plain text** (`clipPlainText`) | off | | ⌥⏎ in the picker does the other one for that paste |
+| **Unfold and collapse the picker** (`clipAnimate`) | on | | Off: it simply appears and goes |
+| **Animation speed** (`clipAnimationSpeed`) | 1× | 0.5× to 3× | The paste never waits for the animation |
+| **Who brings it** (`clipHelperEnabled`, `clipHelper`) | whoever is nearest the middle | anyone on screen by name, or *Nobody* | One of the creatures leaps from its edge to the sheet's top-left corner in about a quarter of a second, the sheet unfolds out of it, and it holds that corner while you choose. Once you pick, the sheet collapses into your text cursor (or into the creature, when the app does not say where the cursor is) and the creature leaps back to its place. Someone busy playing or talking stays put and another comes. *Nobody*: the sheet unfolds by itself |
+| **It says a line as the sheet unfolds** (`clipHelperTalks`) | on | | One short line in its own voice ("Fine. Pick one." — Blocky), when talk is on |
+
+**Paste several** (right):
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Tick several and paste them as one** (`clipMultiSelect`) | on | | Every row of the picker gets a tick box. **Command + K** (or a click on the box) ticks the chosen row, which wears its turn: 1, 2, 3… Unticking one renumbers the rest. **Command + Return** (or the orange **PASTE n** button) pastes them all as one text, in the order they were ticked. Pictures have no words, so they have no box. A protected snippet asks for the one unlock check (unless unlocked already, see Snippets) and joins with its own words, never shown; the joined text is taken off the clipboard a second after pasting |
+| **Between them** (`clipJoinWith`) | New line | New line, Space, Comma and space, Nothing, My own | What goes between two ticked entries |
+| **My own separator** (`clipJoinCustom`) | ` \| ` | | Shown when *My own* is chosen. `\n` in it is a new line, `\t` a tab |
+| **Untick them once pasted** (`clipClearTicks`) | on | | Off: the ticks stay, to paste the same set again |
+
 
 ### Screenshots
 

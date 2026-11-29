@@ -69,7 +69,7 @@ import Testing
     }
 
     @Test func translateIsTheFifthTool() {
-        #expect(SettingsGroup.tools.pages == [.tools, .reminders, .clipboard, .screenshots, .dictation, .translate, .savedTranslations, .readAloud])
+        #expect(SettingsGroup.tools.pages == [.tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud])
         #expect(SettingsPage.named("savedtranslations") == .savedTranslations)
         #expect(SettingsPage.named("translate") == .translate)
     }
