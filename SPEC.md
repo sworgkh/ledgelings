@@ -2137,7 +2137,10 @@ searches both. Nothing copied or kept is ever sent to a model or the network.
   set up: refused, saying to add a PIN. The words stay in Credential Manager, which never
   prompts, and are masked. Either way it
   is written with the concealed marker, and one second after pasting the clipboard
-  gets back what was on it before.
+  gets back what was on it before. A second secret pasted within that second takes over
+  the put-back: what comes back is the clipboard from before the first, and only the
+  last put-back runs, so no secret is left behind. Anything else pasted meanwhile
+  drops the waiting put-back (it already replaced the secret).
 - **Pasting several** (`clipMultiSelect`, on by default; Settings › Tools › Clipboard pasting, beside how a pick is pasted): each row has a tick box at its
   left, a pixel picture of an empty box (tag *Tick to paste together, in turn (Command +
   K)*). **Command + K** or a click on the box ticks the chosen row as the last in turn;
