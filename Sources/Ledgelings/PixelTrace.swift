@@ -11,16 +11,19 @@ enum PixelTrace {
     }
 
     /// Every scroll view under `root`: where it is scrolled to, on which screen, and whether that is a whole pixel.
-    static func scrolls(in root: NSView) -> [(text: String, sharp: Bool)] {
+    static func scrolls(in root: NSView) -> [(text: String, sharp: Bool, topHidden: CGFloat)] {
         let scale = root.window?.backingScaleFactor ?? 1
         let screen = root.window?.screen?.localizedName ?? "no screen"
-        var found: [(String, Bool)] = []
+        var found: [(String, Bool, CGFloat)] = []
         func walk(_ view: NSView) {
-            if let scroll = view as? NSScrollView, scroll.documentView != nil {
+            if let scroll = view as? NSScrollView, let doc = scroll.documentView {
                 let o = scroll.contentView.bounds.origin
                 let sharp = !off(o.x, scale) && !off(o.y, scale)
-                found.append((String(format: "list %.0f×%.0f scrolled to (%.2f, %.2f) on %@ at %.0f×: %@", scroll.frame.width, scroll.frame.height,
-                                     o.x, o.y, screen, scale, sharp ? "whole pixels" : "BETWEEN PIXELS (rows soft)"), sharp))
+                // How much of the list's top is scrolled out of sight.
+                let visible = scroll.documentVisibleRect
+                let hidden = doc.isFlipped ? visible.minY - doc.bounds.minY : doc.bounds.maxY - visible.maxY
+                found.append((String(format: "list %.0f×%.0f scrolled to (%.2f, %.2f) on %@ at %.0f×: %@, top hidden %.2f", scroll.frame.width, scroll.frame.height,
+                                     o.x, o.y, screen, scale, sharp ? "whole pixels" : "BETWEEN PIXELS (rows soft)", hidden), sharp, hidden))
             }
             view.subviews.forEach(walk)
         }

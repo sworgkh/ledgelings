@@ -521,13 +521,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try? await Task.sleep(for: .seconds(1))
                 if args.contains("--snippets") { snippets.show() } else { picker.show(value("--clip-picker") == "snippets" ? .snippets : .recent) }
                 try? await Task.sleep(for: .seconds(1.5))
-                // Every list on whole screen pixels, or its rows come out soft (`PixelScrollSnap`); `--layers out.png`
-                // draws the sheet from its live layers, each where the window server puts it, to see it.
+                // Every list on whole screen pixels, or its rows come out soft (`PixelScrollSnap`), and at its top, the
+                // first heading in full; `--layers out.png` draws the sheet from its live layers, each where the window server puts it.
                 var sharp = true
                 if let root = args.contains("--snippets") ? NSApp.keyWindow?.contentView : picker.panelView {
                     for line in PixelTrace.scrolls(in: root) {
                         FileHandle.standardError.write(Data("pixel \(line.text)\n".utf8))
-                        sharp = sharp && line.sharp
+                        sharp = sharp && line.sharp && line.topHidden == 0
                     }
                     if let out = value("--layers"), !args.contains("--snippets") {
                         let paper = picker.model.paper

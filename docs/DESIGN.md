@@ -121,8 +121,9 @@ panel merge it; a page that needs wider labels overrides `RowLabel` only.
 ## Checking
 
 - `--layout-check` (English and Russian): no settings page or the sidebar scrolls.
-- `--clip-picker` prints each list's scroll and whether it is on whole pixels of its screen
-  (exit 1 if not); `--layers out.png` draws the sheet from its live layers, fractions and all.
+- `--clip-picker` prints each list's scroll, whether it is on whole pixels of its screen and how
+  much of its top is hidden (exit 1 unless whole pixels and nothing hidden; `ClipPickerOpeningTests`
+  checks the same offscreen, after the unfold); `--layers out.png` draws the sheet from its live layers, fractions and all.
 - `LEDGELINGS_APPEARANCE=light|dark` puts every window in that mode for a snapshot;
   `LEDGELINGS_NO_KEYCHAIN=1` keeps a new build from asking for the keychain.
 - `DesignTests` measures the Creature Actions buttons in their font against the room
