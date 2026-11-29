@@ -24,5 +24,10 @@ public static partial class WindowsStrings
             "Работают в любой программе. В окне выбора: набирай для поиска сразу по копиям и заготовкам, ↑↓ — выбор, Ctrl+1–9 — первые девять, Tab — между группами, Ctrl+P — закрепить, Delete — забыть копию, Esc — закрыть.",
         ["Paste them from any app with %@: type to search, Enter to paste."] = "Вставляй их из любой программы сочетанием %@: набери для поиска, Enter — вставить.",
         ["Protected: kept in Windows Credential Manager, shown as dots"] = "Защищённая: хранится в диспетчере учётных данных Windows, показывается точками",
+        // Paste several: the keys as Windows names them.
+        ["CTRL + K: TICK"] = "CTRL + K: ОТМЕТИТЬ",
+        ["CTRL + K: TICK  CTRL + ENTER: PASTE TICKED"] = "CTRL + K: ОТМЕТИТЬ  CTRL + ENTER: ВСТАВИТЬ ОТМЕЧЕННЫЕ",
+        ["In the picker, Ctrl+K ticks a row; Ctrl+Enter pastes the ticked ones as one text, in turn. In your own separator, \\n is a new line."] =
+            "Ctrl+K отмечает строку, Ctrl+Enter вставляет отмеченные одним текстом по очереди. В своём разделителе \\n — новая строка.",
     };
 }

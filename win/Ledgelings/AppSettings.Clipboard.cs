@@ -28,6 +28,9 @@ public sealed partial class AppSettings
     private IReadOnlyList<string> clipExcludedApps = Array.Empty<string>();
     private Shortcut clipHistoryShortcut, clipSnippetsShortcut;
     private string clipHelper = "", clipShortcutProblem = "";
+    private bool clipMultiSelect, clipClearTicks;
+    private Clipboard.JoinWith clipJoinWith;
+    private string clipJoinCustom = " | ";
 
     private void LoadClipboard()
     {
@@ -57,6 +60,10 @@ public sealed partial class AppSettings
         clipUnlockFor = Math.Clamp(store.Get<int?>("clipUnlockFor") ?? ClipUnlockForDefault, ClipUnlockForMin, ClipUnlockForMax);
         clipLockOnSleep = store.Get<bool?>("clipLockOnSleep") ?? false;
         clipUnlockedAt = store.Get<double?>("clipUnlockedAt");
+        clipMultiSelect = store.Get<bool?>("clipMultiSelect") ?? true;
+        clipJoinWith = Clipboard.JoinWithNamed(store.Get<string>("clipJoinWith"));
+        clipJoinCustom = store.Get<string>("clipJoinCustom") ?? " | ";
+        clipClearTicks = store.Get<bool?>("clipClearTicks") ?? true;
     }
 
     /// <summary>The clipboard manager. Off: nothing is watched, no clipboard shortcut is taken.</summary>
@@ -104,6 +111,19 @@ public sealed partial class AppSettings
     public string ClipHelper { get => clipHelper; set => Put(ref clipHelper, value, "clipHelper"); }
     /// <summary>It says a short line of its own as the sheet unfolds (with talk on).</summary>
     public bool ClipHelperTalks { get => clipHelperTalks; set => Put(ref clipHelperTalks, value, "clipHelperTalks"); }
+
+    /// <summary>Rows of the picker can be ticked (Ctrl+K) and pasted together as one text (Ctrl+Enter).</summary>
+    public bool ClipMultiSelect { get => clipMultiSelect; set => Put(ref clipMultiSelect, value, "clipMultiSelect"); }
+    /// <summary>What goes between the ticked entries; saved by the Mac's names.</summary>
+    public Clipboard.JoinWith ClipJoinWith
+    {
+        get => clipJoinWith;
+        set { if (clipJoinWith == value) return; clipJoinWith = value; store.Set("clipJoinWith", value.SavedName()); Raise(nameof(ClipJoinWith)); }
+    }
+    /// <summary>The owner's own separator, for Custom; \n and \t in it are a new line and a tab.</summary>
+    public string ClipJoinCustom { get => clipJoinCustom; set => Put(ref clipJoinCustom, value, "clipJoinCustom"); }
+    /// <summary>The ticks go once the ticked ones are pasted; off, they stay for the next paste.</summary>
+    public bool ClipClearTicks { get => clipClearTicks; set => Put(ref clipClearTicks, value, "clipClearTicks"); }
 
     /// <summary>Seconds one Windows Hello check unlocks protected snippets for; 0 asks before every one.</summary>
     public int ClipUnlockFor { get => clipUnlockFor; set => Put(ref clipUnlockFor, Math.Clamp(value, ClipUnlockForMin, ClipUnlockForMax), "clipUnlockFor"); }

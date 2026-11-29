@@ -215,7 +215,7 @@ a sheet of pixel paper, you type to search copies and snippets at once, ⏎ past
 app you were in, and the sheet collapses into your text cursor. ⌘1–9, ⇥, ⌘P to pin: no
 mouse needed. Tick several rows (**Command + K**, or their boxes), each wearing its number
 in turn, and **Command + Return** pastes them as one text in that order, a new line between
-them (or a space, a comma, nothing, your own). A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
+them (or a space, a comma, nothing, your own); on Windows, Ctrl + K and Ctrl + Enter. A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
 pasted after one **Touch ID** (or password) check that lasts 30 days unless you choose otherwise; a copy of those words in the history is shown only as
 `PWD:{Name}: [N] chars` on a faint tint. Clipy's snippets import in one go. Nothing
 copied ever leaves the computer. Settings › Tools › Clipboard. On Windows

@@ -9,6 +9,21 @@ namespace Ledgelings.Tests;
 public class ClipboardSettingsTests
 {
     [Fact]
+    public void PastingSeveralHasItsSettingsAndTheySurviveARelaunch()
+    {
+        var store = new MemorySettingsStore();
+        var secrets = new MemorySecretStore();
+        var s = new AppSettings(store, secrets);
+        Assert.True(s.ClipMultiSelect && s.ClipJoinWith == Clipboard.JoinWith.NewLine && s.ClipJoinCustom == " | " && s.ClipClearTicks);
+        s.ClipMultiSelect = false; s.ClipJoinWith = Clipboard.JoinWith.Custom; s.ClipJoinCustom = "\\n--\\n"; s.ClipClearTicks = false;
+        var again = new AppSettings(store, secrets);
+        Assert.True(!again.ClipMultiSelect && again.ClipJoinWith == Clipboard.JoinWith.Custom && again.ClipJoinCustom == "\\n--\\n" && !again.ClipClearTicks);
+        Assert.Equal("custom", store.Get<string>("clipJoinWith"));                         // saved by the Mac's name
+        store.Set("clipJoinWith", "sideways");
+        Assert.Equal(Clipboard.JoinWith.NewLine, new AppSettings(store, secrets).ClipJoinWith);   // one not known is a new line
+    }
+
+    [Fact]
     public void TheDefaultsAndAChangeSurviveARelaunch()
     {
         var store = new MemorySettingsStore();

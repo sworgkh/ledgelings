@@ -1587,6 +1587,18 @@
                 <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Enter pastes, Alt+Enter the other way (plain or formatted). A creature brings the sheet and holds its corner; it collapses into the text cursor and the creature leaps back. The paste never waits."/>
               </StackPanel>
             </GroupBox>
+            <GroupBox ui:Tr.Header="Paste several">
+              <StackPanel>
+                <CheckBox ui:Tr.Content="Tick several and paste them as one" IsChecked="{Binding ClipMultiSelect, Mode=TwoWay}"/>
+                <DockPanel Margin="0,6,0,4" IsEnabled="{Binding ClipMultiSelect}">
+                  <TextBlock ui:Tr.Text="Between them" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="ClipJoinWithBox" DisplayMemberPath="Title" SelectedValuePath="Way" SelectionChanged="ClipJoinWith_Changed" Width="160" HorizontalAlignment="Left"/>
+                  <TextBox x:Name="ClipJoinCustomBox" Text="{Binding ClipJoinCustom, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="8,0,0,0" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Untick them once pasted" IsChecked="{Binding ClipClearTicks, Mode=TwoWay}" IsEnabled="{Binding ClipMultiSelect}"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="In the picker, Ctrl+K ticks a row; Ctrl+Enter pastes the ticked ones as one text, in turn. In your own separator, \n is a new line."/>
+              </StackPanel>
+            </GroupBox>
             <GroupBox ui:Tr.Header="Shortcuts">
               <StackPanel>
                 <DockPanel Margin="0,2">
