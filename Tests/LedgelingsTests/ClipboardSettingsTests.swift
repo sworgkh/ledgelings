@@ -335,4 +335,38 @@ import Testing
         model.multiOn = false
         #expect(!picker.key(40, command), "off: Command + K is not the picker's")
     }
+
+    /// Two protected snippets pasted within a second: the second paste once saved the first secret as "what was
+    /// there before", and its put-back left that secret on the clipboard for good.
+    @Test func twoSecretsPastedWithinASecondLeaveTheOriginalClipboardAndNoSecret() async throws {
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        defer { defaults.removePersistentDomain(forName: name) }
+        let book = ClipBook(directory: dir, secrets: Secrets())
+        let a = book.addSnippet(title: "Bank", text: "secret-A-1111", protected: true)
+        let b = book.addSnippet(title: "Wi-Fi", text: "secret-B-2222", protected: true)
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.clearContents()
+        board.setString("the owner's own copy", forType: .string)
+        let picker = ClipPickerController(settings: AppSettings(defaults: defaults, keychain: Secrets()), book: book, watcher: { nil }, editSnippets: {})
+        picker.pasteboard = board
+        picker.pressKeys = false
+        picker.askOwner = false
+        func row(_ id: UUID) -> ClipPickerModel.Row {
+            ClipPickerModel.Row(id: id, group: .snippets, text: Clipboard.mask, detail: "", title: book.snippets.snippet(id)?.title, pinned: false, protected: true)
+        }
+        picker.choose(row(a))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(board.string(forType: .string) == "secret-A-1111")
+        picker.choose(row(b))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(board.string(forType: .string) == "secret-B-2222" && board.types?.contains(ClipPaster.concealed) == true)
+        try await Task.sleep(for: .seconds(ClipPickerController.putBackDelay + 1))
+        #expect(board.string(forType: .string) == "the owner's own copy", "the clipboard from before the first secret")
+        #expect(board.types?.contains(ClipPaster.concealed) != true, "and no secret left on it")
+        #expect(picker.putBack == nil)
+    }
 }

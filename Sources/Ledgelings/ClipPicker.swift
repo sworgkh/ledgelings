@@ -22,6 +22,13 @@ final class ClipPickerController {
     static let size = CGSize(width: 600, height: 484)
     /// Milliseconds between the panel going and ⌘V: the app in front needs its keyboard back first.
     static let pasteDelay = 40
+    /// Seconds a pasted secret stays on the pasteboard before what was there comes back.
+    static let putBackDelay = 1.0
+    /// The pasteboard pastes go through: the general one, a private one in tests.
+    var pasteboard = NSPasteboard.general
+    /// A secret's put-back still waiting: the pasteboard from before it, and the paste it belongs to.
+    private(set) var putBack: (before: [[NSPasteboard.PasteboardType: Data]], turn: Int)?
+    private var putBackTurn = 0
 
     private let settings: AppSettings
     private let book: ClipBook
@@ -387,8 +394,14 @@ final class ClipPickerController {
     }
 
     private func paste(_ item: ClipPaster.Item, plain: Bool, label: String) {
-        let before = item.secret ? ClipPaster.saved() : []
-        ClipPaster.put(item, plain: plain)
+        // A secret pasted while the last one's put-back still waits: what was there before is the pasteboard from
+        // before the first of them, never the earlier secret, and only the latest put-back runs. Anything else
+        // pasted replaces the secret on the pasteboard, so the waiting put-back is dropped.
+        let before = item.secret ? (putBack?.before ?? ClipPaster.saved(pasteboard)) : []
+        putBackTurn += 1
+        putBack = item.secret ? (before, putBackTurn) : nil
+        let turn = putBackTurn
+        ClipPaster.put(item, plain: plain, on: pasteboard)
         watcher()?.ownWrite()
         let started = Date()
         collapse()
@@ -407,8 +420,10 @@ final class ClipPickerController {
                           item.secret ? ", concealed" : ""))
             guard item.secret else { return }
             // The secret leaves the pasteboard again, and what was there before comes back.
-            try? await Task.sleep(for: .seconds(1))
-            ClipPaster.restore(before)
+            try? await Task.sleep(for: .seconds(Self.putBackDelay))
+            guard putBack?.turn == turn else { trace?("put-back handed to the next paste"); return }
+            putBack = nil
+            ClipPaster.restore(before, on: pasteboard)
             watcher()?.ownWrite()
             trace?("pasteboard put back")
         }
