@@ -25,7 +25,7 @@ struct SharpListTests {
             .padding(Pixel.px * 2)
             .snapsScrollToPixels()
         }
-        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 300, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: OffScreen.frame(width: 300, height: 300), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         let hosting = NSHostingView(rootView: list)
         hosting.frame = CGRect(x: 0, y: 0, width: 300, height: 300)

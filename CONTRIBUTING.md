@@ -39,6 +39,22 @@ Inside a [dev3](https://dev3.h0x91b.com) task, `.dev3/config.json` makes
 `dev3 dev-server start` run `swift run Ledgelings` from the task's worktree, so a
 dev build walks beside the installed one.
 
+### Tests never show on the screen
+
+`swift test` runs while the owner works: no test may put a window on a monitor or take the
+keyboard. The app's tests load a guard (`Tests/OffScreenGuard`) that watches every window: one
+about to show on a real monitor is made see-through first (alpha 0: it still lays out and draws
+into its backing store, so snapshots work) and the test that opened it fails, by name; activating
+the app is left undone and fails the same way. A test that opens a window does one of two things
+(`Tests/LedgelingsTests/OffScreen.swift`):
+
+- opens it at `OffScreen.frame(width:height:)`, far outside every monitor, where it draws as usual;
+- or, when the app picks the place (a sheet centred on the screen, a window put back where it was
+  left), runs in `@Test(.offScreen)` / `@Suite(.offScreen)` or `OffScreen.run { }`: the window
+  keeps its place, see-through, and that is expected.
+
+A colony in a test draws to a pretend monitor (`stage:` / `stages:`), never a real one.
+
 ### Windows
 
 Requires the .NET 10 SDK. The solution is `win/Ledgelings.slnx`.

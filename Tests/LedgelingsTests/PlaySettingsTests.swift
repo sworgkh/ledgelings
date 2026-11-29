@@ -282,7 +282,8 @@ import Testing
         #expect(ActionsSwitch.play.title(in: s) == "PLAY ON" && ActionsSwitch.play.said(in: s) == "They play now and then.")
     }
 
-    @Test func theSheetOpensOnTheActivitiesPageAndGoesBack() {
+    /// The sheet opens mid-screen: kept see-through (OffScreen.swift).
+    @Test(.offScreen) func theSheetOpensOnTheActivitiesPageAndGoesBack() {
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         defer { defaults.removePersistentDomain(forName: name) }

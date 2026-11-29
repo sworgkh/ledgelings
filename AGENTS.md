@@ -260,6 +260,8 @@ with `scripts/make-app.sh`, installed and seen working.
   form) and quits; `--kit-import <picture>` imports one picture with the saved form, as
   Import… does, and prints the name, colour and idle pose it read (it adds the species).
 - `swift build` does not update `build/Ledgelings.app`; run `scripts/make-app.sh`.
+- Tests never show on the owner's screen: a test that opens a window opens it at `OffScreen.frame(…)`
+  or runs in `.offScreen` (CONTRIBUTING.md, "Tests never show on the screen"); the guard fails any other.
 - The app's preferences are shared with the owner's running copy. Back them up
   (`defaults export com.alterman.ledgelings file.plist`) before a test changes
   them, and restore with `defaults import` **plus** deleting any key the test added:
