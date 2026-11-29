@@ -38,7 +38,8 @@ import Testing
         #expect(ActionsTile.sleep.title(in: s) == "WAKE THEM UP" && ActionsTile.sleep.detail(in: s) == "dawn in 1:15")
     }
 
-    @MainActor @Test func theShortcutBringsTheSheetUpAndPressedAgainPutsItAway() {
+    // The sheet opens mid-screen where the cursor is: kept see-through (OffScreen.swift).
+    @MainActor @Test(.offScreen) func theShortcutBringsTheSheetUpAndPressedAgainPutsItAway() {
         let defaults = UserDefaults(suiteName: "ledgelings-actions-tests")!
         defer { defaults.removePersistentDomain(forName: "ledgelings-actions-tests") }
         let sheet = ActionsController(settings: AppSettings(defaults: defaults, keychain: Keychain(service: "ledgelings-tests")), colony: { nil }, addReminder: {})
@@ -49,7 +50,7 @@ import Testing
         #expect(!sheet.isUp)
     }
 
-    @MainActor @Test func openingTheAppAgainShowsTheSheetUnlessToldOtherwise() {
+    @MainActor @Test(.offScreen) func openingTheAppAgainShowsTheSheetUnlessToldOtherwise() {
         let defaults = UserDefaults(suiteName: "ledgelings-actions-tests")!
         defer { defaults.removePersistentDomain(forName: "ledgelings-actions-tests") }
         let settings = AppSettings(defaults: defaults, keychain: Keychain(service: "ledgelings-tests"))

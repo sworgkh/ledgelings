@@ -13,6 +13,8 @@ let package = Package(
             resources: [.copy("Resources/sprites")]
         ),
         .testTarget(name: "LedgelingsCoreTests", dependencies: ["LedgelingsCore"]),
-        .testTarget(name: "LedgelingsTests", dependencies: ["Ledgelings"]),
+        // Loaded with the app's tests: no window a test opens shows on a real monitor (OffScreen.swift).
+        .target(name: "OffScreenGuard", path: "Tests/OffScreenGuard"),
+        .testTarget(name: "LedgelingsTests", dependencies: ["Ledgelings", "OffScreenGuard"]),
     ]
 )
