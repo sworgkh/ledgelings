@@ -347,6 +347,7 @@ struct ChatView: View {
                     }
                 }
                 .padding(.vertical, 2)
+                .snapsScrollToPixels()
             }
         }
         .zIndex(5)
@@ -373,6 +374,7 @@ struct ChatView: View {
                 }
                 .font(Pixel.Font.reading)
                 .padding(10)
+                .snapsScrollToPixels()
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             // The newest line stays in sight, also in a still drawn offscreen.

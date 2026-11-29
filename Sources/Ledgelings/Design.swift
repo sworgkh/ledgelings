@@ -329,3 +329,69 @@ struct PixelTag: ViewModifier {
             .zIndex(hovering ? 10 : 0)
     }
 }
+
+// MARK: - Sharp lists
+
+/// SwiftUI's `ScrollView` stops between two screen pixels (0.2 px across, 7.8 px down, a different
+/// fraction each time: it scrolls with `NSClipView.scroll(to:)`, which AppKit does not round), and
+/// everything in it is then shown that fraction off: soft text, plainly so on a 1× monitor (the
+/// clipboard picker's rows, 0.74.2). This keeps the scroll on whole pixels of the screen it is on.
+/// Put it on the scroll view's content (`.snapsScrollToPixels()`), where it finds the scroll view.
+struct PixelScrollSnap: NSViewRepresentable {
+    func makeNSView(context: Context) -> SnapView { SnapView() }
+    func updateNSView(_ view: SnapView, context: Context) { view.snapAtRest() }
+
+    final class SnapView: NSView {
+        private weak var clip: NSClipView?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let clip { NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: clip) }
+            clip = nil
+            guard window != nil, let clip = enclosingScrollView?.contentView else { return }
+            self.clip = clip
+            clip.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: clip)
+            snapAtRest()
+        }
+
+        /// Dragged to a screen of another scale: a whole pixel there may be half of one here.
+        override func viewDidChangeBackingProperties() {
+            super.viewDidChangeBackingProperties()
+            snapAtRest()
+        }
+
+        /// SwiftUI moves the scroll several times while a lazy list lays itself out, each from where it
+        /// thinks the last one left it; snapping in between makes it overshoot. So the snap waits for rest.
+        @objc private func scrolled(_ note: Notification) { snapAtRest() }
+
+        func snapAtRest() {
+            pending?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.snap() }
+            pending = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.rest, execute: work)
+        }
+        private var pending: DispatchWorkItem?
+        /// Seconds without a scroll before it is snapped: past a frame of momentum, too short to see.
+        static let rest = 0.08
+
+        /// Moves the scroll to the nearest whole pixel, if it is not on one.
+        func snap() {
+            guard let clip, let origin = Self.snapped(clip.bounds.origin, scale: clip.window?.backingScaleFactor ?? 1) else { return }
+            clip.setBoundsOrigin(origin)
+        }
+
+        /// `origin` on the pixel grid of a screen of `scale`, or nil when it is already there.
+        static func snapped(_ origin: CGPoint, scale: CGFloat) -> CGPoint? {
+            let x = (origin.x * scale).rounded() / scale, y = (origin.y * scale).rounded() / scale
+            return abs(x - origin.x) < 0.001 && abs(y - origin.y) < 0.001 ? nil : CGPoint(x: x, y: y)
+        }
+    }
+}
+
+extension View {
+    /// The scroll view this content is in stays on whole screen pixels (`PixelScrollSnap`).
+    func snapsScrollToPixels() -> some View { background(PixelScrollSnap()) }
+}

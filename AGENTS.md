@@ -91,6 +91,8 @@ a font size per file. [docs/DESIGN.md](docs/DESIGN.md) is the look, and
 - Pixel paper: `PaperTitle`, `PaperHints`, `PaperEmpty`, `PixelBox`, `PixelButtonStyle`,
   `PixelTag`, and the `Pixel.Font` sizes. No `.system(size:)` of its own, no
   `minimumScaleFactor`, nothing below `Pixel.Font.hint`.
+- A `ScrollView` puts `.snapsScrollToPixels()` on its content, or it stops between two
+  screen pixels and its text comes out soft on a 1× monitor (`SharpListTests`).
 - No gap outside the spacing scale (4, 8, 12, 16, 24).
 - Words never wrap or truncate on a button, in English or Russian: shorten them, or
   use a picture with a tag (§4). `DesignTests` measures the pixel buttons.
@@ -115,7 +117,12 @@ with `scripts/make-app.sh`, installed and seen working.
   (Bonds, Costs and Chats are lists and may). Run it with `-language en` and `-language ru`.
 - `--menu` prints the menu bar menu as it would open now, one item a line (`---` a separator).
 - `--clip-picker [snippets] --snapshot out.png` writes the clipboard picker over the real
-  history; `--snippets --snapshot out.png` the Snippets editor.
+  history; `--snippets --snapshot out.png` the Snippets editor. Both print each list's scroll
+  (`pixel list 546×286 scrolled to (0.00, 1.00) on DELL U2415 at 1×: whole pixels`), exit 1 if it
+  lies between two pixels; `--layers out.png` draws the picker from its live layers, each where the
+  window server puts it (the `--snapshot` draws afresh and never shows a fraction). The picker opens on
+  the screen of the text cursor or the pointer. `LEDGELINGS_PIXEL_TRACE=<seconds>` prints, that long
+  after launch, every view and layer of every window that lands between two pixels or at another scale.
 - For snapshots: `LEDGELINGS_APPEARANCE=light|dark` draws every window in that mode;
   `LEDGELINGS_NO_KEYCHAIN=1` reads no secret, so a new build never waits on the keychain
   prompt; `-language ru` (and any other saved key, `-brainProvider script`) overrides a

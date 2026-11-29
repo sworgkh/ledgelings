@@ -85,7 +85,9 @@ A picture button names its action and key in a `PixelTag` on hover.
 button), its content, then `PaperHints`, the keys, at the bottom. A list on paper
 sits in a well; its rows keep their trailing pictures in fixed slots so they line
 up, and a chosen row's orange box stays inside the well. An empty list says what
-to do (`PaperEmpty`).
+to do (`PaperEmpty`). Every `ScrollView` on paper carries `.snapsScrollToPixels()` on its
+content: SwiftUI stops a scroll between two screen pixels, and its rows then come out soft,
+plainly so on a 1× monitor (the clipboard picker, 0.74.2).
 
 ## Window sizes
 
@@ -119,6 +121,8 @@ panel merge it; a page that needs wider labels overrides `RowLabel` only.
 ## Checking
 
 - `--layout-check` (English and Russian): no settings page or the sidebar scrolls.
+- `--clip-picker` prints each list's scroll and whether it is on whole pixels of its screen
+  (exit 1 if not); `--layers out.png` draws the sheet from its live layers, fractions and all.
 - `LEDGELINGS_APPEARANCE=light|dark` puts every window in that mode for a snapshot;
   `LEDGELINGS_NO_KEYCHAIN=1` keeps a new build from asking for the keychain.
 - `DesignTests` measures the Creature Actions buttons in their font against the room

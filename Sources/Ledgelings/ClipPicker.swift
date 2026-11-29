@@ -40,6 +40,8 @@ final class ClipPickerController {
     private let editSnippets: () -> Void
     let model = ClipPickerModel()
     private var panel: ClipPanel?
+    /// The panel's root view while up, for `PixelTrace`.
+    var panelView: NSView? { panel?.contentView }
     private var monitor: Any?
     /// The app in front when the picker was called, which gets the paste.
     private var previous: NSRunningApplication?
@@ -814,6 +816,7 @@ struct ClipPickerView: View {
                     }
                 }
                 .padding(Pixel.px * 2)
+                .snapsScrollToPixels()
             }
             .scrollIndicators(.never)
             // In a well, so a row, chosen or long, never reaches the paper's edge.
