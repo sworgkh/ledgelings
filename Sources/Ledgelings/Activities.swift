@@ -5,13 +5,13 @@ import LedgelingsCore
 /// Everything big that runs on the screen for a while and must stop the moment
 /// the owner needs the computer: a dive, a surf, a game. Each registers how to
 /// tell it is running and how to stop it; Stop activity (⌃⌥Q, the menu, the
-/// Stop button in the top-right corner) calls `stopAll()`. Nothing else does: a
+/// Stop button in the bottom-right corner) calls `stopAll()`. Nothing else does: a
 /// click or a key in another app goes on to that app and the activity runs on.
 @MainActor
 final class Activities {
     enum Kind: String, CaseIterable {
         case surf, dive, game
-        /// The weather, the season's light particles and the fireflies (Settings › Weather & Sky).
+        /// Snow and the winter snow (Settings › Snow).
         case weather
     }
 

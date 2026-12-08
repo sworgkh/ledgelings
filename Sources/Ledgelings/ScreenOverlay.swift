@@ -175,7 +175,6 @@ final class ScreenOverlay {
     private var bubbles: [Int: (plate: CALayer, text: CATextLayer, for: String, shown: Int)] = [:]
     private var sparkLayers: [CALayer] = []
     private var looseLayers: [(body: CALayer, back: CALayer, front: CALayer)] = []
-    private var ambientLayers: [CALayer] = []
     /// The weather's picture, made the first time there is weather on this monitor.
     private var weatherLayer: CALayer?
     private lazy var house: CALayer = {
@@ -277,10 +276,9 @@ final class ScreenOverlay {
                 plane: PlaneSnapshot? = nil, planeCell: CGSize = .zero, reminder: ReminderSnapshot? = nil,
                 tea: TeaTableSnapshot? = nil, teaCell: CGSize = .zero, garden: [PlantedSnapshot] = [],
                 beds: [PlantedSnapshot] = [], bedCell: CGSize = .zero, props: [PropSnapshot] = [], propCell: CGSize = .zero,
-                water: [WaterSnapshot] = [], loose: [LooseEffect] = [], ambient: [AmbientTile] = [], weather: [WeatherPicture] = []) {
+                water: [WaterSnapshot] = [], loose: [LooseEffect] = [], weather: [WeatherPicture] = []) {
         renderWater(water)
         renderWeather(weather)
-        renderAmbient(ambient)
         renderLooseEffects(loose)
         renderFlight(inFlight, flowerCell: flowerCell)
         renderStanding(garden, cell: flowerCell, pool: &flowerBeds)
@@ -427,34 +425,6 @@ final class ScreenOverlay {
         layer.bounds = CGRect(origin: .zero, size: here.frame.size)
         layer.position = CGPoint(x: here.frame.minX - origin.x, y: here.frame.minY - origin.y)
         if layer.opacity != here.opacity { layer.opacity = here.opacity }
-    }
-
-
-    /// The ambient particles along the bottom edge, behind the creatures.
-    func renderAmbient(_ tiles: [AmbientTile]) {
-        let origin = display.frame.origin
-        while ambientLayers.count < tiles.count {
-            let layer = CALayer()
-            layer.magnificationFilter = .nearest
-            layer.minificationFilter = .nearest
-            layer.contentsGravity = .resize
-            layer.actions = Self.noAnimations
-            layer.anchorPoint = .zero
-            layer.zPosition = -2
-            root.addSublayer(layer)
-            ambientLayers.append(layer)
-        }
-        for (k, layer) in ambientLayers.enumerated() {
-            guard k < tiles.count, display.frame.intersects(CGRect(origin: tiles[k].bottomLeft, size: tiles[k].size)) else {
-                if !layer.isHidden { layer.isHidden = true; layer.contents = nil }
-                continue
-            }
-            let t = tiles[k]
-            layer.isHidden = t.image == nil
-            if (layer.contents as AnyObject?) !== t.image { layer.contents = t.image }
-            layer.bounds = CGRect(origin: .zero, size: t.size)
-            layer.position = CGPoint(x: t.bottomLeft.x - origin.x, y: t.bottomLeft.y - origin.y)
-        }
     }
 
     /// Plain square layers, one per star; the pool grows to the biggest burst and stays.

@@ -56,7 +56,7 @@ public enum Effects {
 
     /// The features a moment belongs to, which is how the settings page groups them.
     public enum Feature: String, CaseIterable, Sendable {
-        case screens, movingAbout, cursorGrab, ballGames, bonds, spriteKit, creatures, garden, beds, night, seasons
+        case screens, movingAbout, cursorGrab, ballGames, bonds, spriteKit, creatures, garden, beds, seasons
         case reminders, calendar, dictation, translate, clipboard, costs
 
         public var title: String {
@@ -70,7 +70,6 @@ public enum Effects {
             case .creatures: tr("Creatures")
             case .garden: tr("Garden")
             case .beds: tr("Beds")
-            case .night: tr("Night")
             case .seasons: tr("Seasons")
             case .reminders: tr("Reminders")
             case .calendar: tr("Calendar")
@@ -85,7 +84,7 @@ public enum Effects {
     /// A moment in a feature the app already has, marked by an effect on the creature it happens to.
     public enum Moment: String, CaseIterable, Codable, Sendable {
         case leaveScreen, arriveScreen, hardLanding, dizzy, goal, friends, newArrival, poof, bloom, asleep
-        case night, winter, autumn, spring, heyLook, clockTicking, listening, translating, copied, moneySpent
+        case winter, heyLook, clockTicking, listening, translating, copied, moneySpent
 
         public var feature: Feature {
             switch self {
@@ -98,8 +97,7 @@ public enum Effects {
             case .poof: .creatures
             case .bloom: .garden
             case .asleep: .beds
-            case .night: .night
-            case .winter, .autumn, .spring: .seasons
+            case .winter: .seasons
             case .heyLook: .reminders
             case .clockTicking: .calendar
             case .listening: .dictation
@@ -122,10 +120,7 @@ public enum Effects {
             case .poof: "spawn/poof"
             case .bloom: "nature/healing-bloom"
             case .asleep: "status/sleep"
-            case .night: "weather/fireflies"
             case .winter: "weather/snow"
-            case .autumn: "weather/falling-leaves"
-            case .spring: "weather/cherry-blossoms"
             case .heyLook: "ui/exclamation"
             // The dial the owner picked from the pictures, ticking round; the magic circle is Translate's.
             case .clockTicking: "status/slowed"
@@ -148,10 +143,7 @@ public enum Effects {
             case .poof: tr("Poof, gone")
             case .bloom: tr("A flower comes up")
             case .asleep: tr("Fast asleep")
-            case .night: tr("Night falls")
             case .winter: tr("Winter")
-            case .autumn: tr("Autumn")
-            case .spring: tr("Spring")
             case .heyLook: tr("Hey, look!")
             case .clockTicking: tr("Clock ticking")
             case .listening: tr("Listening")
@@ -173,10 +165,7 @@ public enum Effects {
             case .poof: tr("A poof when a creature is removed")
             case .bloom: tr("Leaves and sparkles when a flower is planted")
             case .asleep: tr("Floating Zs and a nightcap, in place of the plain Zs")
-            case .night: tr("Fireflies along the bottom of the screen after dark")
             case .winter: tr("Snow drifting down, December to February")
-            case .autumn: tr("Leaves falling, September to November")
-            case .spring: tr("Petals drifting, March to May")
             case .heyLook: tr("An exclamation mark when a reminder is due")
             case .clockTicking: tr("A ticking clock five minutes before a meeting in your calendar")
             case .listening: tr("Charging up while you dictate")
@@ -187,13 +176,13 @@ public enum Effects {
         }
 
         /// Plays over the screen's bottom edge for a while rather than on one creature.
-        public var ambient: Bool { self == .night || self == .winter || self == .autumn || self == .spring }
+        public var ambient: Bool { self == .winter }
         /// Plays for as long as something lasts (asleep, listening, translating), not once.
         public var held: Bool { self == .asleep || self == .listening || self == .translating }
         /// Busy enough that Reduce motion turns it off.
         public var busy: Bool {
             switch self {
-            case .leaveScreen, .arriveScreen, .goal, .friends, .newArrival, .poof, .night, .winter, .autumn, .spring,
+            case .leaveScreen, .arriveScreen, .goal, .friends, .newArrival, .poof, .winter,
                  .listening, .translating, .copied, .moneySpent: true
             case .hardLanding, .dizzy, .bloom, .asleep, .heyLook, .clockTicking: false
             }
@@ -209,7 +198,7 @@ public enum Effects {
             case .bloom: 20
             case .clockTicking: 120
             case .copied: 8
-            case .asleep, .listening, .translating, .night, .winter, .autumn, .spring: 0
+            case .asleep, .listening, .translating, .winter: 0
             }
         }
         /// The settings key of its switch.
@@ -314,15 +303,8 @@ public enum Effects {
             default: .autumn
             }
         }
-        /// Its moment, if it has one: summer has none.
-        public var moment: Moment? {
-            switch self {
-            case .winter: .winter
-            case .spring: .spring
-            case .autumn: .autumn
-            case .summer: nil
-            }
-        }
+        /// Its moment, if it has one: only winter has (its light snow).
+        public var moment: Moment? { self == .winter ? .winter : nil }
     }
 
     /// The week round Halloween: 25 October to 1 November.
@@ -403,10 +385,8 @@ public enum Effects {
         }
     }
 
-    /// The ambient moment (fireflies or the season's particles) to show at `date`, or nil: fireflies after
-    /// dark come before the season.
-    public static func ambient(at date: Date, isNight: Bool, switches: Switches, calendar: Calendar = .current) -> Moment? {
-        if isNight && switches.allows(.night) { return .night }
+    /// The ambient moment (the winter's light snow) to show at `date`, or nil.
+    public static func ambient(at date: Date, switches: Switches, calendar: Calendar = .current) -> Moment? {
         if let m = Season.of(date, calendar: calendar).moment, switches.allows(m) { return m }
         return nil
     }

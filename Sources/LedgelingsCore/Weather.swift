@@ -1,43 +1,29 @@
 import CoreGraphics
 import Foundation
 
-/// Weather on a quiet screen (SPEC §7.20): snow that piles up, rain under umbrellas, wind that pushes. This is
-/// the part with no screen in it: when the screen counts as quiet, which weather comes in which season, how a
-/// spell of it comes and eases off, the snow piles, who shares an umbrella, the umbrella filling on the menu bar,
-/// and what the wind does to a creature. The falling particles are `Weather.Sky`, drawn with the shared
+/// Weather on a quiet screen (SPEC §7.20): snow that piles up. This is the part with no screen in it: when the
+/// screen counts as quiet, how likely snow is in each season, how a spell of it comes and eases off, and the
+/// snow piles. The falling particles are `Weather.Sky`, drawn with the shared
 /// `FXParticles`; the colony (`Colony+Weather`) puts it all on the screen.
 public enum Weather {
     // MARK: The kinds
 
+    /// The kinds of weather: only snow (rain, wind and storms were taken out in 0.75.0).
     public enum Kind: String, CaseIterable, Codable, Sendable {
-        case snow, rain, wind, storm
+        case snow
 
         /// Its English name, untranslated, for the printed steps (`weather snow starts`).
         public var name: String { rawValue }
 
-        public var title: String {
-            switch self {
-            case .snow: tr("Snow")
-            case .rain: tr("Rain")
-            case .wind: tr("Wind")
-            case .storm: tr("Storm")
-            }
-        }
+        public var title: String { tr("Snow") }
         /// What it does, for its row and its menu item's tooltip.
         public var detail: String {
-            switch self {
-            case .snow: tr("Flakes drift down and pile up on the bottom edge and the tops of windows; the creatures wade, shiver, build snowmen and throw snowballs")
-            case .rain: tr("Rain with splashes and puddles; the creatures open umbrellas and huddle under one when they stand close")
-            case .wind: tr("Gusts from one side blow leaves across; the creatures lean in, and a strong gust pushes the light ones")
-            case .storm: tr("Rain and wind together: umbrellas turn inside out")
-            }
+            tr("Flakes drift down and pile up on the bottom edge and the tops of windows; the creatures wade, shiver, build snowmen and throw snowballs")
         }
-        public var snows: Bool { self == .snow }
-        public var rains: Bool { self == .rain || self == .storm }
-        public var blows: Bool { self == .wind || self == .storm }
+        public var snows: Bool { true }
     }
 
-    /// How deep, how heavy, how strong.
+    /// How deep the snow lies.
     public enum Level: String, CaseIterable, Codable, Sendable {
         case low, medium, high
         public var title: String {
@@ -101,11 +87,8 @@ public enum Weather {
 
     /// Every weather setting at once, as the settings hold them.
     public struct Switches: Equatable, Sendable {
+        /// Snow comes on a quiet screen (Settings › Snow, "Snow on a quiet screen").
         public var enabled = true
-        public var snow = true
-        public var rain = true
-        public var wind = true
-        public var storm = true
         public var quietMinutes = 5.0
         public var frequency: Frequency = .sometimes
         public var lastsMinutes = 3.0
@@ -117,47 +100,19 @@ public enum Weather {
         /// Snow lies along the bottom (and on window tops): off, it falls and is gone.
         public var snowPiles = true
         public var snowDepth: Level = .medium
-        /// Drops on a monitor at once.
-        public var rainCount = defaultRainCount
-        public var rainSpeed = 1.0
-        public var puddles = true
-        public var umbrellas = true
-        /// Creatures closer than this (points, along the edge) share one umbrella; 0: everyone has its own.
-        public var shareDistance = 40.0
-        /// The umbrella of a creature on the top edge fills with rain, tips and falls.
-        public var menuBarUmbrella = true
-        public var windStrength: Level = .medium
-        /// Seconds from one gust to the next.
-        public var gustSeconds = 9.0
-        /// A strong gust pushes the light ones along, and can blow one off the top edge.
-        public var windPushes = true
         public var followSeason = true
         public var windowTops = true
-        /// Reduce motion as it stands now, the system's setting already read: half the particles, no pushing.
+        /// Reduce motion as it stands now, the system's setting already read: half the flakes.
         public var reduceMotion = false
         public init() {}
 
-        /// Whether `kind` may come on its own: everything it needs is switched on (a storm needs rain and wind).
-        public func allows(_ kind: Kind) -> Bool {
-            guard enabled else { return false }
-            switch kind {
-            case .snow: return snow
-            case .rain: return rain
-            case .wind: return wind
-            case .storm: return storm && rain && wind
-            }
-        }
-
-        /// How heavy the rain is against the default, for the umbrella filling on the top edge.
-        public var rainWeight: Double { Swift.max(0.2, rainCount / defaultRainCount) }
+        /// Whether `kind` may come on its own: switched on.
+        public func allows(_ kind: Kind) -> Bool { enabled }
     }
 
-    /// Very sparse by default: a few flakes, a few dozen drops and a handful of leaves on a whole monitor at once.
-    public static let defaultSnowCount = 24.0, defaultRainCount = 40.0
-    public static let snowCountRange = 2.0...300.0, rainCountRange = 2.0...400.0, speedRange = 0.5...2.0
-    public static let gustRange = 3.0...30.0
-    /// Leaves or dust on the wind on a monitor at once, at medium strength.
-    public static let windLeaves = 8.0
+    /// Very sparse by default: a couple of dozen flakes on a whole monitor at once.
+    public static let defaultSnowCount = 24.0
+    public static let snowCountRange = 2.0...300.0, speedRange = 0.5...2.0
     /// The monitor width the counts are for, in art pixels (a 1512-point laptop screen at two points a pixel).
     public static let referenceWidth = 756.0
 
@@ -217,35 +172,21 @@ public enum Weather {
 
     // MARK: Which weather
 
-    /// How likely each weather is in `season`: snow mostly in winter, rain any time, wind in autumn. With the
-    /// season not followed, each allowed weather is as likely as any other.
-    public static func weights(_ season: Effects.Season, switches: Switches) -> [Kind: Double] {
-        let base: [Kind: Double]
-        if !switches.followSeason {
-            base = [.snow: 1, .rain: 1, .wind: 1, .storm: 1]
-        } else {
-            switch season {
-            case .winter: base = [.snow: 6, .rain: 1, .wind: 1.5, .storm: 0.5]
-            case .spring: base = [.snow: 0.3, .rain: 4, .wind: 1.5, .storm: 1]
-            case .summer: base = [.snow: 0, .rain: 4, .wind: 1, .storm: 2]
-            case .autumn: base = [.snow: 0.3, .rain: 3, .wind: 4, .storm: 2]
-            }
+    /// How likely snow is in `season`, as a share of the chance it has in winter: snow is a winter thing, a
+    /// little in late autumn and early spring, never in summer. With the season not followed it is always 1.
+    public static func seasonShare(_ season: Effects.Season, followSeason: Bool) -> Double {
+        guard followSeason else { return 1 }
+        switch season {
+        case .winter: return 1
+        case .spring, .autumn: return 0.05
+        case .summer: return 0
         }
-        return base.filter { switches.allows($0.key) && $0.value > 0 }
     }
 
-    /// One weather drawn from the weights with `roll` in 0..<1, or nil when none is allowed.
+    /// The weather that comes, with `roll` in 0..<1: snow, as likely as the season says, or nil.
     public static func pick(_ season: Effects.Season, switches: Switches, roll: Double) -> Kind? {
-        let w = weights(season, switches: switches)
-        let total = w.values.reduce(0, +)
-        guard total > 0 else { return nil }
-        var left = roll * total
-        for kind in Kind.allCases {
-            guard let v = w[kind] else { continue }
-            if left < v { return kind }
-            left -= v
-        }
-        return Kind.allCases.last { w[$0] != nil }
+        guard switches.allows(.snow) else { return nil }
+        return roll < seasonShare(season, followSeason: switches.followSeason) ? .snow : nil
     }
 
     /// The chance per check, every `step` seconds of quiet, that weather comes: about once every `everyMinutes`.
@@ -367,156 +308,15 @@ public enum Weather {
         guard cap > 0 else { return 1 }
         return 1 - 0.5 * Swift.min(1, Swift.max(0, depth / cap))
     }
-
-    // MARK: Umbrellas
-
-    /// A creature where the rain can fall on it: which edge it stands on (creatures on different edges never
-    /// share) and where along it, in points.
-    public struct Standing: Equatable, Sendable {
-        public var index: Int
-        public var edge: Int
-        public var along: Double
-        public init(index: Int, edge: Int, along: Double) {
-            self.index = index
-            self.edge = edge
-            self.along = along
-        }
-    }
-
-    /// The most under one umbrella.
-    public static let mostUnderOne = 3
-
-    /// Who shares an umbrella: creatures on the same edge each within `distance` of the next, at most three to
-    /// one; everyone else has its own. Each group is in order along its edge; the one in the middle holds it.
-    public static func umbrellaGroups(_ standing: [Standing], distance: Double) -> [[Int]] {
-        var groups: [[Int]] = []
-        for edge in Set(standing.map(\.edge)).sorted() {
-            let row = standing.filter { $0.edge == edge }.sorted { ($0.along, $0.index) < ($1.along, $1.index) }
-            var current: [Standing] = []
-            for s in row {
-                if let last = current.last, distance > 0, s.along - last.along <= distance, current.count < mostUnderOne {
-                    current.append(s)
-                } else {
-                    if !current.isEmpty { groups.append(current.map(\.index)) }
-                    current = [s]
-                }
-            }
-            if !current.isEmpty { groups.append(current.map(\.index)) }
-        }
-        return groups
-    }
-    /// The one holding a group's umbrella: the middle one.
-    public static func holder(of group: [Int]) -> Int { group[group.count / 2] }
-    /// An umbrella's canopy for `count` creatures under it, in the creatures' own pixels: a little wider than one
-    /// body (22 pixels), and a body wider for each one more.
-    public static func umbrellaWidth(for count: Int) -> Int { 27 + 22 * Swift.max(0, count - 1) }
-
-    /// The umbrella of a creature hanging from the top edge: upside down, it is a bowl, and the rain fills it.
-    public struct Bowl: Equatable, Sendable {
-        public enum State: Equatable, Sendable { case holding, tipping(Double), fallen }
-        public private(set) var water = 0.0
-        public private(set) var state: State = .holding
-        public init() {}
-        /// Seconds of the default rain to fill it.
-        public static let fillSeconds = 20.0
-        /// Seconds it takes to tip over once full.
-        public static let tipSeconds = 1.2
-
-        public enum Event: Equatable, Sendable { case full, spills }
-
-        /// Rain at `intensity` (0...1), `weight` times the default amount: it fills; full, it tips; tipped, it spills
-        /// and falls.
-        public mutating func update(_ dt: Double, intensity: Double, weight: Double) -> Event? {
-            switch state {
-            case .holding:
-                water = Swift.min(1, water + dt * intensity * weight / Self.fillSeconds)
-                if water >= 1 { state = .tipping(0); return .full }
-            case .tipping(let t):
-                let n = t + dt
-                if n >= Self.tipSeconds { state = .fallen; water = 0; return .spills }
-                state = .tipping(n)
-            case .fallen: break
-            }
-            return nil
-        }
-        /// How far it has tipped, 0...1.
-        public var tip: Double {
-            switch state {
-            case .holding: 0
-            case .tipping(let t): Swift.min(1, t / Self.tipSeconds)
-            case .fallen: 1
-            }
-        }
-    }
-
-    /// Seconds a puddle takes to dry once the rain has stopped, at its deepest.
-    public static let drySeconds = 90.0
-
-    // MARK: Wind
-
-    /// The wind of one spell: from the left (+1, blowing rightwards) or the right (-1), with gusts.
-    public struct Wind: Equatable, Sendable {
-        public let from: Double
-        public let strength: Level
-        /// Seconds between gusts.
-        public let gustEvery: Double
-        /// How long one lasts.
-        public static let gustLasts = 2.5
-        public init(fromLeft: Bool, strength: Level, gustEvery: Double = 9) {
-            from = fromLeft ? 1 : -1
-            self.strength = strength
-            self.gustEvery = Swift.max(Self.gustLasts + 0.5, gustEvery)
-        }
-        /// How hard it blows at `time` seconds into the spell, 0...1: a steady breeze and a gust every so often.
-        public func force(at time: Double) -> Double {
-            let phase = time.truncatingRemainder(dividingBy: gustEvery)
-            let gust = phase < Self.gustLasts ? sin(.pi * phase / Self.gustLasts) : 0
-            return 0.3 + 0.7 * gust * gust
-        }
-        /// A gust at its peak now (a strong gust pushes): within a quarter second of the middle of one.
-        public func peaks(at time: Double, dt: Double) -> Bool {
-            let mid = Self.gustLasts / 2
-            let a = (time - dt).truncatingRemainder(dividingBy: gustEvery), b = time.truncatingRemainder(dividingBy: gustEvery)
-            return a < mid && b >= mid
-        }
-        /// Sideways speed it gives the particles, in art pixels a second.
-        public func drift(at time: Double, intensity: Double) -> Double { from * force(at: time) * 70 * strength.factor * intensity }
-        /// How far the creatures lean into it, in radians.
-        public func lean(at time: Double, intensity: Double) -> Double { -from * force(at: time) * 0.18 * strength.factor * intensity }
-    }
-
-    /// Times its pace a creature walks: slower into the wind, faster with it. `walking` is +1 rightwards.
-    public static func windPace(walking: Double, wind: Wind, force: Double) -> Double {
-        let f = force * wind.strength.factor
-        return walking * wind.from > 0 ? 1 + 0.3 * f : 1 - 0.4 * Swift.min(1, f)
-    }
-
-    /// Points a gust at `force` pushes a creature of `size` (1 is an ordinary one) along the wind: the light
-    /// ones a few points, the heavy ones hardly at all.
-    public static func push(size: Double, force: Double, strength: Level) -> Double {
-        guard size > 0 else { return 0 }
-        let p = 6 * force * strength.factor / (size * size)
-        return p < 0.75 ? 0 : p.rounded()
-    }
-
-    /// A gust this strong blows a creature of `size` off the top edge: a light one, in a strong wind.
-    public static func blowsOff(size: Double, force: Double, strength: Level) -> Bool {
-        force * strength.factor / size >= 1.25
-    }
-
-    /// Whether a gust turns an umbrella inside out: rain and wind together, a strong enough gust, and `roll`.
-    public static func turnsInsideOut(force: Double, strength: Level, roll: Double) -> Bool {
-        force * strength.factor >= 0.9 && roll < 0.4
-    }
 }
 
 // MARK: Words
 
 extension Weather {
     /// The kinds of line, as the tables name them.
-    public static let lineKinds = ["snow", "cold", "snowman", "throw", "hit", "rain", "share", "soaked", "wind", "insideOut", "blown"]
+    public static let lineKinds = ["snow", "cold", "snowman", "throw", "hit"]
 
-    /// The line `name` says for `kind`; `friend` fills a snowball's or a shared umbrella's `{friend}`.
+    /// The line `name` says for `kind`; `friend` fills a snowball's `{friend}`.
     public static func line(by name: String, _ kind: String, friend: String = "", using rng: inout some RandomNumberGenerator) -> String {
         let pool = lineSets()[name]?[kind] ?? anyoneSets()[kind] ?? []
         let line = pool.randomElement(using: &rng) ?? ""

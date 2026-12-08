@@ -6,7 +6,6 @@ import LedgelingsCore
 final class WeatherState {
     var switches = Weather.Switches()
     var spell: Weather.Spell?
-    var wind: Weather.Wind?
     /// The sky of each home monitor, its frame and its last picture, in the order of `homeDisplays`.
     var skies: [(display: CGRect, sky: Weather.Sky, frame: FXFrame, image: CGImage?)] = []
     var nextDraw = 0.0
@@ -23,32 +22,19 @@ final class WeatherState {
     var windowsFresh = false
     var microphone = false
     var nextMicrophone = 0.0
-    /// Each creature's own walking pace, kept while the weather slows or speeds it.
+    /// Each creature's own walking pace, kept while the snow slows it.
     var pace: [Int: CGFloat] = [:]
     /// Where each walker last left a footprint, by creature.
     var printedAt: [Int: CGFloat] = [:]
-    /// The umbrellas: who shares with whom, and each holder's colour.
-    var groups: [[Int]] = []
-    var nextGroups = 0.0
     var said: Set<String> = []
-    /// The umbrellas of creatures hanging from the top edge, filling with rain.
-    var bowls: [Int: Weather.Bowl] = [:]
-    /// Umbrellas falling or fallen: where, how fast, its turn, and its picture.
-    var dropped: [(at: CGPoint, vy: CGFloat, rotation: Double, spin: Double, image: CGImage?, scale: CGFloat, landed: Bool)] = []
-    /// Creatures dripping wet until then.
-    var wetUntil: [Int: Double] = [:]
-    /// Umbrellas blown inside out until then.
-    var insideOutUntil: [Int: Double] = [:]
     var snowmen: [(at: CGPoint, sky: Int, column: Int)] = []
     var snowballs: [(from: CGPoint, by: Int, to: Int, age: Double)] = []
     var nextDeed = 0.0
     var lastLine = -1e9
     var time = 0.0
-    var umbrellaImages: [String: CGImage] = [:]
     lazy var snowmanImage: CGImage? = WeatherState.image(Weather.snowman())
     lazy var snowballImage: CGImage? = WeatherState.image(Weather.snowball())
-    lazy var dripImage: CGImage? = WeatherState.image(Weather.drip())
-    /// The season's light particles falling now (Settings › Weather & Sky): which, how much, and until when.
+    /// The winter's light snow falling now (Settings › Snow): how much, and until when.
     var light: LightState?
     /// Stopped (Stop activity, Stop Weather, the Stop button) at this time: everything fades out over
     /// `Weather.Spell.stopFade` and is gone, piles and all.
@@ -71,10 +57,9 @@ final class WeatherState {
     }
 }
 
-/// The season's light particles while they are out: they come in over a few seconds, and go the same way.
+/// The winter's light snow while it is out: it comes in over a few seconds, and goes the same way.
 struct LightState {
     var moment: Effects.Moment
-    var kind: Weather.Light.Kind
     var byHand: Bool
     /// Shown by hand until then.
     var until: Double?
@@ -83,10 +68,9 @@ struct LightState {
     static let fade = 3.0
 }
 
-/// Weather on a quiet screen (SPEC §7.20): it comes when nobody has typed or moved the cursor for a while,
-/// falls over the creatures' monitors, piles up, and eases off when the owner comes back. The creatures wade,
-/// shiver, build snowmen, throw snowballs, open umbrellas, get soaked on the menu bar and are pushed by the wind.
-/// Everything is drawn on the click-through overlay.
+/// Snow on a quiet screen (SPEC §7.20): it comes when nobody has typed or moved the cursor for a while, falls
+/// over the creatures' monitors, piles up, and eases off when the owner comes back. The creatures wade, shiver,
+/// build snowmen and throw snowballs. Everything is drawn on the click-through overlay.
 extension Colony {
     /// Screen points per art pixel of the sky.
     static let skyScale: CGFloat = 2
@@ -95,70 +79,42 @@ extension Colony {
 
     var weatherShowing: Bool { weather.spell != nil }
 
-    /// Anything of the weather or the sky on screen that Stop would clear: a spell, the season's particles, the
-    /// fireflies, snow still lying. Not while it is already fading out.
+    /// Anything of the snow on screen that Stop would clear: a spell, the winter's light snow, snow still lying.
+    /// Not while it is already fading out.
     var weatherRunning: Bool {
         guard weather.stoppingSince == nil else { return false }
-        let flies = fx.ambient.map { a in a.moment == .night && !a.tiles.allSatisfy(\.instance.stopping) } ?? false
-        return weather.spell != nil || weather.light != nil || !weather.skies.isEmpty || flies
+        return weather.spell != nil || weather.light != nil || !weather.skies.isEmpty
     }
 
-    /// Stop: the weather, the season's particles and the fireflies fade out over about a second, and the piles
-    /// and puddles go with them. Nothing is switched off: the next weather comes when the screen is next quiet,
-    /// the season's particles at their next time out.
+    /// Stop: the snow and the winter's light snow fade out over about a second, and the piles go with them.
+    /// Nothing is switched off: the next snow comes when the screen is next quiet, the light snow at its next
+    /// time out.
     func stopWeather(why: String = "stop") {
         guard weatherRunning else { return }
         weather.stoppingSince = elapsed
         if weather.spell != nil { weather.endedAt = elapsed }
         weather.spell?.ease()
         weather.light = nil
-        if let a = fx.ambient, a.moment == .night || a.moment.ambient { a.tiles.forEach { $0.instance.stop() } }
         fx.stoppedPeriod = Effects.ambientPeriod(at: elapsed, seconds: settings.effectsAmbientSeconds, everyMinutes: settings.effectsAmbientEveryMinutes)
         weather.trace?("weather stopped (\(why)): fading out")
     }
 
-    /// The fireflies' night: the creatures' own, or from the chosen hour on the Mac's clock until six.
-    var fireflyNight: Bool {
-        let from = settings.skyFirefliesFrom
-        if from == AppSettings.skyNightFollowsColony { return isNight }
-        let hour = Calendar.current.component(.hour, from: now())
-        return hour >= from || hour < 6
-    }
+    // MARK: The winter's light snow
 
-    // MARK: The season's light particles
-
-    /// The season's particles start falling from the top: by hand for half a minute (a preview), or on their own
-    /// until the season or their time out ends.
+    /// The winter's light snow starts falling from the top: by hand for half a minute (a preview), or on its own
+    /// until the season or its time out ends.
     @discardableResult
     func startLight(_ moment: Effects.Moment, byHand: Bool) -> Bool {
-        guard let kind = Self.lightKind(moment) else { return false }
+        guard moment == .winter else { return false }
         weather.stoppingSince = nil
-        weather.light = LightState(moment: moment, kind: kind, byHand: byHand, until: byHand ? elapsed + 30 : nil)
+        weather.light = LightState(moment: moment, byHand: byHand, until: byHand ? elapsed + 30 : nil)
         layOutSkies()
-        weather.trace?("sky \(kind.rawValue) starts falling from the top")
+        weather.trace?("sky snow starts falling from the top")
         fx.trace?(String(format: "fx %.2f moment %@ from the top", elapsed, moment.rawValue))
         return true
     }
 
-    static func lightKind(_ moment: Effects.Moment) -> Weather.Light.Kind? {
-        switch moment {
-        case .winter: .snow
-        case .autumn: .leaves
-        case .spring: .petals
-        default: nil
-        }
-    }
-
-    /// How many of the season's particles on a monitor at once.
-    private func lightCount(_ kind: Weather.Light.Kind) -> Double {
-        switch kind {
-        case .snow: settings.skyWinterCount
-        case .leaves: settings.skyAutumnCount
-        case .petals: settings.skySpringCount
-        }
-    }
-
-    /// Let the season's particles go: no more fall, those in the air finish falling.
+    /// Let the light snow go: no more falls, the flakes in the air finish falling.
     func easeLight() {
         guard weather.light?.easing == false else { return }
         weather.light?.easing = true
@@ -174,26 +130,18 @@ extension Colony {
         guard byHand || weather.switches.allows(kind) else { return false }
         if weather.stoppingSince != nil { resetWeather() }
         weather.spell = Weather.Spell(kind: kind, lasts: weather.switches.lastsMinutes * 60, byHand: byHand)
-        weather.wind = kind.blows ? Weather.Wind(fromLeft: Bool.random(using: &rng), strength: weather.switches.windStrength,
-                                                 gustEvery: weather.switches.gustSeconds) : nil
         weather.time = 0
         weather.said = []
-        weather.groups = []
-        weather.bowls = [:]
-        weather.insideOutUntil = [:]
         weather.nextDeed = elapsed + 12
         layOutSkies()
         weather.trace?("weather \(kind.name) starts")
-        // The light season particles give way to the heavier weather.
-        if let a = fx.ambient, a.tiles.first?.byHand != true { a.tiles.forEach { $0.instance.stop() } }
+        // The light snow gives way to the heavier.
         if weather.light?.byHand == false { weather.light = nil }
-        if kind.snows { weatherLine("snow", by: weatherSpeaker()) }
-        if kind.rains { weatherLine("rain", by: weatherSpeaker()) }
-        if kind == .wind { weatherLine("wind", by: weatherSpeaker()) }
+        weatherLine("snow", by: weatherSpeaker())
         return true
     }
 
-    /// Clear: whatever falls eases off; the snow on the ground melts slowly.
+    /// Clear: the snow eases off; what lies on the ground melts slowly.
     func clearWeather() {
         guard weather.spell != nil else { return }
         weather.spell?.ease()
@@ -203,17 +151,12 @@ extension Colony {
     /// Everything gone at once (the film between kinds, a test).
     func resetWeather() {
         weather.spell = nil
-        weather.wind = nil
         weather.light = nil
         weather.stoppingSince = nil
         restorePaces()
         weather.skies = []
-        weather.dropped = []
         weather.snowmen = []
         weather.snowballs = []
-        weather.bowls = [:]
-        weather.wetUntil = [:]
-        weather.groups = []
     }
 
     func refreshWeatherSwitches() {
@@ -245,7 +188,7 @@ extension Colony {
             watchTheScreen()
             guard elapsed - since >= Weather.Spell.stopFade else { return }
             resetWeather()
-            weather.trace?("weather stopped: water, snow and particles gone")
+            weather.trace?("weather stopped: snow and flakes gone")
             return
         }
         let s = weather.switches
@@ -263,7 +206,6 @@ extension Colony {
             weather.spell = spell
             if spell.isOver {
                 weather.spell = nil
-                weather.wind = nil
                 weather.endedAt = elapsed
                 restorePaces()
                 weather.trace?("weather \(spell.kind.name) over")
@@ -274,15 +216,14 @@ extension Colony {
         layOutSkies()
         updateSkies(dt: dt)
         updateWeatherCreatures(dt: dt)
-        if weather.spell == nil, weather.light == nil, weather.skies.allSatisfy({ $0.sky.isEmpty }), weather.dropped.isEmpty {
+        if weather.spell == nil, weather.light == nil, weather.skies.allSatisfy({ $0.sky.isEmpty }) {
             weather.skies = []
             weather.snowmen = []
-            weather.wetUntil = [:]
             weather.trace?("weather all melted")
         }
     }
 
-    /// The season's particles come in and go over a few seconds; shown by hand, they go when their time is up.
+    /// The light snow comes in and goes over a few seconds; shown by hand, it goes when its time is up.
     private func updateLight(dt: Double) {
         guard var l = weather.light else { return }
         if let until = l.until, elapsed >= until { l.easing = true }
@@ -325,17 +266,14 @@ extension Colony {
 
     private func updateSkies(dt: Double) {
         let s = weather.switches, spell = weather.spell
-        let drift = spell.flatMap { sp in weather.wind?.drift(at: weather.time, intensity: sp.intensity) } ?? 0
-        let leafy = Effects.Season.of(now()) == .autumn
-        let light = weather.light.map { Weather.Light(kind: $0.kind, count: lightCount($0.kind), intensity: $0.easing ? 0 : $0.intensity) }
+        let light = weather.light.map { Weather.Light(count: settings.skyWinterCount, intensity: $0.easing ? 0 : $0.intensity) }
         for k in weather.skies.indices {
             let entry = weather.skies[k]
-            entry.sky.leafy = leafy
             if s.windowTops && weather.windowsFresh {
                 entry.sky.setLedges(WeatherWatch.ledges(weather.windows, on: entry.display, scale: Self.skyScale, topInset: topInset(of: entry.display)),
                                     depth: s.snowDepth)
             }
-            entry.sky.update(dt, kind: spell?.kind, intensity: spell?.intensity ?? 0, drift: drift, switches: s, light: light)
+            entry.sky.update(dt, kind: spell?.kind, intensity: spell?.intensity ?? 0, switches: s, light: light)
         }
         weather.windowsFresh = false
     }
@@ -350,25 +288,22 @@ extension Colony {
 
     // MARK: The creatures in it
 
-    /// On the floor (the bottom edge), or hanging from the top edge, or neither (a wall).
-    private func side(of i: Int) -> (floor: Bool, ceiling: Bool) {
+    /// On the floor (the bottom edge), where the snow lies.
+    private func onFloor(_ i: Int) -> Bool {
         let c = creatures[i]
-        guard !c.isPlaying, !c.isHeld, !c.isJumping else { return (false, false) }
-        let up = c.loop.inward(ofSegment: c.segment).dy
-        return (up > 0.9, up < -0.9)
+        guard !c.isPlaying, !c.isHeld, !c.isJumping else { return false }
+        return c.loop.inward(ofSegment: c.segment).dy > 0.9
     }
 
     private func outside(_ i: Int) -> Bool { !hideout.isInside(i) && !isMoving(i) }
 
     private func updateWeatherCreatures(dt: Double) {
-        let spell = weather.spell, s = weather.switches
+        let spell = weather.spell
         let intensity = spell?.intensity ?? 0
-        let kind = spell?.kind
-        let force = weather.wind?.force(at: weather.time) ?? 0
         for i in creatures.indices where outside(i) {
             let c = creatures[i]
-            let (floor, ceiling) = side(of: i)
-            // Wading and the wind: a slower or a faster pace.
+            let floor = onFloor(i)
+            // Wading: a slower pace in deep snow.
             if c.isAtLeisure {
                 let base = weather.pace[i] ?? c.config.walkSpeed
                 weather.pace[i] = base
@@ -376,10 +311,6 @@ extension Colony {
                 if floor, let at = sky(at: c.position) {
                     let d = weather.skies[at.index].sky.depth(at: at.column)
                     pace *= Weather.wading(depth: d.depth, cap: d.cap)
-                }
-                if let wind = weather.wind, floor || ceiling, intensity > 0 {
-                    let rightwards = Double(c.loop.direction(ofSegment: c.segment).dx) * (c.isMirrored ? -1 : 1)
-                    pace *= Weather.windPace(walking: rightwards, wind: wind, force: force * intensity)
                 }
                 creatures[i].config.walkSpeed = base * CGFloat(pace)
             }
@@ -392,12 +323,8 @@ extension Colony {
                 } else if weather.printedAt[i] == nil { weather.printedAt[i] = c.position.x }
             }
         }
-        if let kind, kind.rains, s.umbrellas { updateUmbrellas(dt: dt, intensity: intensity) } else if !weather.groups.isEmpty { weather.groups = [] }
-        if (kind?.rains != true && spell == nil) || !s.menuBarUmbrella, !weather.bowls.isEmpty { weather.bowls = [:] }
-        if let wind = weather.wind, let spell, !s.reduceMotion, wind.peaks(at: weather.time, dt: dt) { gust(wind, intensity: spell.intensity) }
-        updateDropped(dt: dt)
         updateSnowballs(dt: dt)
-        if kind == .snow, intensity > 0.6, elapsed >= weather.nextDeed { snowDeed() }
+        if spell != nil, intensity > 0.6, elapsed >= weather.nextDeed { snowDeed() }
         // Snowmen melt with the snow they stand in.
         weather.snowmen.removeAll { m in
             guard weather.skies.indices.contains(m.sky) else { return true }
@@ -411,197 +338,12 @@ extension Colony {
         weather.pace = [:]
     }
 
-    // MARK: Umbrellas
-
-    /// Who is out in the rain on the floor or the top edge, grouped by the sharing distance, every second.
-    private func updateUmbrellas(dt: Double, intensity: Double) {
-        if elapsed >= weather.nextGroups {
-            weather.nextGroups = elapsed + 1
-            var standing: [Weather.Standing] = []
-            for i in creatures.indices where outside(i) {
-                let (floor, ceiling) = side(of: i)
-                guard floor || ceiling else { continue }
-                let c = creatures[i]
-                // The same edge: the same loop's segment.
-                standing.append(Weather.Standing(index: i, edge: c.spot.loop * 1000 + c.segment, along: Double(c.position.x)))
-            }
-            let groups = Weather.umbrellaGroups(standing, distance: weather.switches.shareDistance)
-            if groups != weather.groups {
-                for g in groups where g.count > 1 && !weather.groups.contains(g) {
-                    let names = g.map { character(forCreature: $0).name }
-                    weather.trace?("rain " + names.joined(separator: " & ") + " share an umbrella")
-                    let holder = Weather.holder(of: g)
-                    if let guest = g.first(where: { $0 != holder }), !weather.said.contains("share\(g)") {
-                        weather.said.insert("share\(g)")
-                        weatherLine("share", by: guest, friend: holder)
-                    }
-                }
-                weather.groups = groups
-            }
-        }
-        // Those sharing keep close to whoever holds it.
-        for g in weather.groups where g.count > 1 {
-            let holder = Weather.holder(of: g)
-            for i in g where i != holder && creatures[i].isAtLeisure {
-                creatures[i].head(toward: creatures[holder].t, near: atlas.bodyHalfSize * CGFloat(sizes[i]) * 1.6)
-            }
-        }
-        // The top edge: the umbrella is a bowl, and it fills.
-        for g in weather.groups where weather.switches.menuBarUmbrella {
-            let holder = Weather.holder(of: g)
-            guard side(of: holder).ceiling else { weather.bowls.removeValue(forKey: holder); continue }
-            var bowl = weather.bowls[holder] ?? Weather.Bowl()
-            if bowl.state == .fallen { continue }
-            let event = bowl.update(dt, intensity: intensity, weight: weather.switches.rainWeight)
-            weather.bowls[holder] = bowl
-            let name = character(forCreature: holder).name
-            switch event {
-            case .full: weather.trace?("rain \(name) umbrella full, tips")
-            case .spills:
-                weather.trace?("rain \(name) umbrella full, falls")
-                spillBowl(of: holder, group: g)
-            case nil: break
-            }
-        }
-    }
-
-    /// The bowl tips: water everywhere, the creatures under it soaked, and the umbrella falls to the floor.
-    private func spillBowl(of holder: Int, group: [Int]) {
-        let p = umbrellaPlace(holder, group: group)
-        if let at = sky(at: p.position), weather.skies.indices.contains(at.index) {
-            let d = weather.skies[at.index].display
-            weather.skies[at.index].sky.spill(Double((p.position.x - d.minX) / Self.skyScale), Double((d.maxY - p.position.y) / Self.skyScale))
-        }
-        weather.dropped.append((p.position, 0, p.rotation, Double.random(in: -5...5, using: &rng), p.image, p.scale, false))
-        for i in group {
-            weather.wetUntil[i] = elapsed + 25
-            styleTrigger(.winter, on: i)
-        }
-        weatherLine("soaked", by: holder)
-    }
-
-    /// Umbrellas falling down the screen, and lying on the floor once down; gone when the weather is.
-    private func updateDropped(dt: Double) {
-        for k in weather.dropped.indices.reversed() {
-            var d = weather.dropped[k]
-            if !d.landed {
-                d.vy -= 900 * CGFloat(dt)
-                d.at.y += d.vy * CGFloat(dt)
-                d.rotation += d.spin * dt
-                let floorY = (homeFrames.first { $0.minX <= d.at.x && d.at.x <= $0.maxX }?.minY ?? 0) + 6 * d.scale
-                if d.at.y <= floorY {
-                    d.at.y = floorY
-                    d.landed = true
-                    d.rotation = .pi / 2 * (d.spin > 0 ? 1 : -1)
-                    if let at = sky(at: CGPoint(x: d.at.x, y: floorY)) {
-                        let disp = weather.skies[at.index].display
-                        weather.skies[at.index].sky.spill(Double((d.at.x - disp.minX) / Self.skyScale), Double((disp.maxY - floorY) / Self.skyScale) + Double(6 * d.scale / Self.skyScale))
-                    }
-                    weather.trace?("rain umbrella lands on the floor with a splash")
-                }
-            }
-            weather.dropped[k] = d
-        }
-        if weather.spell == nil { weather.dropped.removeAll() }
-    }
-
-    /// Where `holder`'s umbrella goes: over its head along its edge's inward line, a little bigger when shared.
-    private func umbrellaPlace(_ holder: Int, group: [Int]) -> PropSnapshot {
-        let width = Weather.umbrellaWidth(for: group.count)
-        let c = creatures[holder], scale = CGFloat(sizes[holder])
-        // Over the middle of everyone under it, along their edge.
-        var p = drawnPosition(of: holder)
-        let mates = group.filter { creatures.indices.contains($0) }
-        if mates.count > 1 { p.x = mates.map { drawnPosition(of: $0).x }.reduce(0, +) / CGFloat(mates.count) }
-        let colour = Weather.umbrellaColour(for: character(forCreature: holder).name)
-        let insideOut = (weather.insideOutUntil[holder] ?? 0) > elapsed
-        let water = weather.bowls[holder]?.water ?? 0
-        let key = "\(width) \(colour) \(insideOut) \(Int(water * 5))"
-        let image = weather.umbrellaImages[key] ?? {
-            var art = Weather.umbrella(width: width, colour: colour, insideOut: insideOut)
-            Self.fill(&art, water: water)
-            let made = WeatherState.image(art)
-            if weather.umbrellaImages.count > 64 { weather.umbrellaImages.removeAll() }
-            weather.umbrellaImages[key] = made
-            return made
-        }()
-        let inward = c.loop.inward(ofSegment: c.segment)
-        let height = CGFloat(Weather.umbrellaDome(width: max(12, width | 1)) + 10)
-        let up = (height / 2 - 2) * scale + atlas.bodyHalfSize * scale * 0.2
-        let tip = weather.bowls[holder]?.tip ?? 0
-        let lean = weatherLean(of: holder)
-        return PropSnapshot(image: image, position: CGPoint(x: p.x + inward.dx * up, y: p.y + inward.dy * up),
-                            rotation: c.rotation + lean + tip * .pi / 2, scale: scale,
-                            size: CGSize(width: CGFloat(max(12, width | 1)), height: height))
-    }
-
-    /// The rain collected in an upside-down umbrella: its top rows, which hang lowest, turn to water.
-    static func fill(_ art: inout Weather.Art, water: Double) {
-        guard water > 0.05 else { return }
-        let rows = Int((water * 4).rounded(.up))
-        let blue = FX.hex("#4f82d6"), light = FX.hex("#b4d4ff")
-        for y in 1...rows {
-            for x in 1..<(art.w - 1) where art.at(x, y) != 0 && art.at(x - 1, y) != 0 && art.at(x + 1, y) != 0 {
-                art.pixels[y * art.w + x] = y == rows ? light : blue
-            }
-        }
-    }
-
-    // MARK: Wind
-
-    /// How far a creature on the floor or the top edge leans into the wind, in radians.
-    func weatherLean(of i: Int) -> Double {
-        guard let wind = weather.wind, let spell = weather.spell, creatures.indices.contains(i), outside(i) else { return 0 }
-        let (floor, ceiling) = side(of: i)
-        guard floor || ceiling else { return 0 }
-        return wind.lean(at: weather.time, intensity: spell.intensity) * (ceiling ? -1 : 1)
-    }
-
-    /// A gust at its height: the light ones pushed, one on the top edge maybe blown off, umbrellas inside out.
-    private func gust(_ wind: Weather.Wind, intensity: Double) {
-        let force = wind.force(at: weather.time) * intensity
-        weather.trace?(String(format: "wind gust %.2f from the %@", force, wind.from > 0 ? "left" : "right"))
-        var blown = false
-        for i in creatures.indices where outside(i) && creatures[i].isAtLeisure {
-            let (floor, ceiling) = side(of: i)
-            guard floor || ceiling else { continue }
-            guard weather.switches.windPushes else { continue }
-            let size = sizes[i] / max(0.5, settings.minSize)        // the smallest on screen counts as 1
-            let c = creatures[i], name = character(forCreature: i).name
-            if ceiling, !blown, Weather.blowsOff(size: size, force: force, strength: wind.strength) {
-                blown = true
-                let below = homeFrames.first { $0.minX <= c.position.x && c.position.x <= $0.maxX }?.minY ?? 0
-                creatures[i].leap(to: c.world.nearest(to: CGPoint(x: c.position.x + CGFloat(wind.from) * 80, y: below)))
-                weather.trace?("wind blows \(name) off the top edge")
-                weatherLine("blown", by: i, force: true)
-                continue
-            }
-            let push = Weather.push(size: size, force: force, strength: wind.strength)
-            guard push > 0 else { continue }
-            let along = c.loop.direction(ofSegment: c.segment).dx
-            creatures[i].shove(by: CGFloat(push * wind.from) * along)
-            weather.trace?("wind gust pushes \(name) \(Int(push)) px")
-        }
-        if weather.spell?.kind.rains == true {
-            for g in weather.groups {
-                let holder = Weather.holder(of: g)
-                guard Weather.turnsInsideOut(force: force, strength: wind.strength, roll: Double.random(in: 0..<1, using: &rng)) else { continue }
-                weather.insideOutUntil[holder] = elapsed + 4
-                weather.trace?("storm \(character(forCreature: holder).name) umbrella inside out")
-                weatherLine("insideOut", by: holder)
-            }
-        } else if !weather.said.contains("gust\(Int(weather.time / 30))"), let i = weatherSpeaker() {
-            weather.said.insert("gust\(Int(weather.time / 30))")
-            weatherLine("wind", by: i)
-        }
-    }
-
     // MARK: Snow
 
     /// Now and then in deep enough snow: someone shivers, builds a snowman, or throws a snowball at a friend.
     private func snowDeed() {
         weather.nextDeed = elapsed + Double.random(in: 14...26, using: &rng)
-        let onFloor = creatures.indices.filter { outside($0) && side(of: $0).floor && creatures[$0].isAtLeisure && !creatures[$0].looksAsleep }
+        let onFloor = creatures.indices.filter { outside($0) && self.onFloor($0) && creatures[$0].isAtLeisure && !creatures[$0].looksAsleep }
         guard let i = onFloor.randomElement(using: &rng), let at = sky(at: creatures[i].position) else { return }
         let name = character(forCreature: i).name
         let roll = Double.random(in: 0..<1, using: &rng)
@@ -701,20 +443,10 @@ extension Colony {
         }
     }
 
-    /// The umbrellas, the falling ones, the snowmen, the snowballs in the air and the drips off the wet.
+    /// The snowmen and the snowballs in the air.
     func weatherProps() -> [PropSnapshot] {
         var props: [PropSnapshot] = []
         guard weather.stoppingSince == nil else { return props }
-        if weather.spell?.kind.rains == true, (weather.spell?.intensity ?? 0) > 0.15 {
-            for g in weather.groups where creatures.indices.contains(Weather.holder(of: g)) {
-                let holder = Weather.holder(of: g)
-                if weather.bowls[holder]?.state == .fallen { continue }
-                props.append(umbrellaPlace(holder, group: g))
-            }
-        }
-        for d in weather.dropped {
-            props.append(PropSnapshot(image: d.image, position: d.at, rotation: d.rotation, scale: d.scale, size: d.image.map { CGSize(width: $0.width, height: $0.height) }))
-        }
         for m in weather.snowmen where weather.skies.indices.contains(m.sky) {
             let sky = weather.skies[m.sky]
             let ground = CGFloat(sky.sky.depth(at: m.column).depth) * Self.skyScale
@@ -726,17 +458,6 @@ extension Colony {
             let x = b.from.x + (to.x - b.from.x) * k, y = b.from.y + (to.y - b.from.y) * k + sin(.pi * k) * 70
             props.append(PropSnapshot(image: weather.snowballImage, position: CGPoint(x: x, y: y), rotation: 0, scale: Self.skyScale,
                                       inFront: true, size: CGSize(width: 4, height: 4)))
-        }
-        for (i, until) in weather.wetUntil where until > elapsed && creatures.indices.contains(i) {
-            let p = drawnPosition(of: i), half = atlas.bodyHalfSize * CGFloat(sizes[i])
-            let inward = creatures[i].loop.inward(ofSegment: creatures[i].segment)
-            for k in 0..<3 {
-                let phase = (elapsed * 1.3 + Double(k) / 3).truncatingRemainder(dividingBy: 1)
-                let x = p.x + CGFloat(k - 1) * half * 0.7
-                let y = p.y - inward.dy * half - CGFloat(phase) * 24 * (inward.dy >= 0 ? 1 : -1)
-                props.append(PropSnapshot(image: weather.dripImage, position: CGPoint(x: x, y: y), rotation: 0, scale: Self.skyScale,
-                                          opacity: Float(1 - phase), inFront: true, size: CGSize(width: 1, height: 2)))
-            }
         }
         return props
     }

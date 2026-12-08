@@ -58,10 +58,9 @@ extension Strings {
         "Stop activity": "Остановить занятие",
         "Show the Stop button": "Показывать кнопку «Стоп»",
         "Press %@": "Нажмите %@",
-        "The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, the Stop button in the top-right corner says what to press, and a click on it stops it too; so does Stop activity in the menu.":
-            "Сочетание клавиш работает в любой программе и сразу заканчивает то, что идёт: погружение, сёрфинг, игру. Вода, рыбы и снаряжение исчезают за полсекунды. Щелчки и клавиши в других программах его не останавливают. Пока что-то идёт, кнопка «Стоп» в правом верхнем углу подсказывает, что нажать, и щелчок по ней тоже всё останавливает; как и «Остановить занятие» в меню.",
-        // The Stop button in the top-right corner
-        "Stop · %@": "Стоп · %@",
+        "The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, a small stop sign stands in the bottom-right corner: hovering it says what to press, and a click on it stops it too; so does Stop activity in the menu.":
+            "Сочетание клавиш работает в любой программе и сразу заканчивает то, что идёт: погружение, сёрфинг, игру. Вода, рыбы и снаряжение исчезают за полсекунды. Щелчки и клавиши в других программах его не останавливают. Пока что-то идёт, в правом нижнем углу стоит маленький знак «Стоп»: если навести на него, он подскажет, что нажать, а щелчок по нему тоже всё останавливает; как и «Остановить занятие» в меню.",
+        // The Stop button's tag, in the bottom-right corner
         "Stop the activity": "Остановить занятие",
         "Stop the activity (%@)": "Остановить занятие (%@)",
         "Under the water": "Под водой",

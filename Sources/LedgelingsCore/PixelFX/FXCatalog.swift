@@ -24,9 +24,6 @@ public enum FXCatalog {
         "ui/confetti": FXConfetti.self,
         "ui/exclamation": FXExclamation.self,
         "ui/level-up": FXLevelUp.self,
-        "weather/cherry-blossoms": FXBlossoms.self,
-        "weather/falling-leaves": FXFallingLeaves.self,
-        "weather/fireflies": FXFireflies.self,
         "weather/snow": FXSnow.self,
     ]
 }

@@ -2,14 +2,14 @@ import AppKit
 import QuartzCore
 import LedgelingsCore
 
-/// Each weather filmed offscreen (SPEC §7.20) with four creatures, two of them standing close and one hanging
-/// from the top edge, over a pretend window whose top the snow piles on. Every step is printed with its time
-/// (`weather 1.00 weather snow starts`, `weather 31.00 snow pile bottom 6 px`, `weather 12.40 rain Blocky & Boo
-/// share an umbrella`, `weather 24.10 rain Sprout umbrella full, falls`, `weather 8.20 wind gust pushes Sprout
-/// 4 px`), and stills are written beside the film (`…-snow-window.png`, `…-snow-bottom.png`, `…-rain-shared.png`,
-/// `…-rain-falling.png`, `…-wind.png`, `…-storm.png`). Exit 1 if a step that should happen did not.
+/// Snow filmed offscreen (SPEC §7.20) with four creatures, two of them friends standing close and one hanging
+/// from the top edge, over a pretend window whose top the snow piles on; then the winter's light snow, and Stop
+/// activity. Every step is printed with its time (`weather 1.00 weather snow starts`, `weather 31.00 snow pile
+/// bottom 6 px`), and stills are written beside the film (`…-snow-top.png`, `…-snow-window.png`,
+/// `…-snow-bottom.png`, `…-winter-top.png`, `…-winter-whole.png`, `…-stopping.png`). Exit 1 if a step that should
+/// happen did not.
 ///
-///     Ledgelings --weather-film build/weather.mp4 [snow|rain|wind|storm]
+///     Ledgelings --weather-film build/weather.mp4 [snow]
 @MainActor
 enum WeatherFilm {
     static func run(output: URL, only: Weather.Kind?) async throws {
@@ -76,7 +76,7 @@ enum WeatherFilm {
               let unit = names.firstIndex(of: "Unit 7"), let sprout = names.firstIndex(of: "Sprout") else {
             throw NSError(domain: "weather film", code: 1, userInfo: [NSLocalizedDescriptionKey: "not the four expected: \(names)"])
         }
-        // Blocky and Boo are friends (snowballs fly between friends); Sprout is the light one.
+        // Blocky and Boo are friends (snowballs fly between friends).
         colony.bonds.change { $0.note("Blocky", "Boo", Bonds.Moment(time: Date(), kind: .talk, who: "Blocky", detail: "a chat")) }
         colony.sizes[blocky] = 2; colony.sizes[boo] = 2; colony.sizes[unit] = 2; colony.sizes[sprout] = 1
         func put(_ i: Int, floor: Bool, at fraction: CGFloat, still: Bool = true) {
@@ -181,29 +181,6 @@ enum WeatherFilm {
                 log(String(format: "snow pile bottom %.0f px after it eased off (melting)", (colony.weather.skies.first?.sky.bottom.average ?? 0) * 2))
                 window.origin.x -= 140
                 placeWindow()
-            case .rain:
-                stills.append(("rain-shared", CGRect(x: 280, y: floorY, width: 420, height: 170), t + 10))
-                var fell = false
-                try await film(32) { now in
-                    count(now)
-                    if !fell, case .tipping? = colony.weather.bowls[sprout]?.state {
-                        fell = true
-                        stills.append(("rain-falling", CGRect(x: 80, y: 200, width: 520, height: 376), t + 1.75))
-                    }
-                }
-                expect("share an umbrella")
-                expect("umbrella full, falls")
-                expect("lands on the floor")
-            case .wind:
-                stills.append(("wind", CGRect(x: 150, y: floorY, width: 720, height: 220), t + 10.4))
-                try await film(24, count)
-                expect("wind gust")
-                expect("pushes")
-            case .storm:
-                stills.append(("storm", CGRect(x: 280, y: floorY, width: 420, height: 170), t + 10.5))
-                try await film(26, count)
-                expect("share an umbrella")
-                expect("wind gust")
             }
             expect("weather \(kind.name) starts")
             act { colony.clearWeather() }
@@ -211,11 +188,11 @@ enum WeatherFilm {
             expect("eases off")
         }
         if only == nil {
-            // The season's light particles: a few, falling from above the top edge the whole height.
-            for moment in [Effects.Moment.autumn, .spring, .winter] {
+            // The winter's light snow: a few flakes, falling from above the top edge the whole height.
+            for moment in [Effects.Moment.winter] {
                 act { colony.resetWeather() }
                 seen = []
-                act { colony.startAmbient(moment, preview: true) }
+                act { colony.startLight(moment, byHand: true) }
                 nextCount = t + 5
                 stills.append(("\(moment.rawValue)-top", topBand, t + 14))
                 stills.append(("\(moment.rawValue)-whole", CGRect(origin: .zero, size: Promo.size), t + 22))
