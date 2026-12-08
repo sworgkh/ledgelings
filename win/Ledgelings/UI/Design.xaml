@@ -1,5 +1,4 @@
-<!-- The shared look for the ordinary windows (docs/DESIGN.md), merged by the settings window and the
-     Weather & Sky panel: the same parts as the Mac's Design.swift. The pixel paper's sizes are in Design.cs. -->
+<!-- The shared look for the ordinary windows (docs/DESIGN.md), merged by the settings window: the same parts as the Mac's Design.swift. The pixel paper's sizes are in Design.cs. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">

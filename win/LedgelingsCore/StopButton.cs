@@ -1,34 +1,33 @@
 namespace Ledgelings.Core;
 
-/// <summary>The Stop button (SPEC §7.17): while a surf, a dive or a game runs, a plate in the top-right corner of the
-/// monitor it runs on, a stop sign and the words "Stop · Ctrl + Alt + Q". It is the only part of the overlay a click
-/// lands on; the click stops the activity, as the shortcut and the tray do. What it says and where it sits, worked
-/// out here; the colony draws it. The Mac's <c>StopButton</c>.</summary>
+/// <summary>The Stop button (SPEC §7.17): while a surf, a dive or a game runs, a small stop sign in the bottom-right
+/// corner of the monitor it runs on, nothing else on it. Hovering it shows its tag, "Stop the activity (Ctrl + Alt + Q)".
+/// It is the only part of the overlay a click lands on; the click stops the activity, as the shortcut and the tray do.
+/// What it says and where it sits, worked out here; the colony draws it. The Mac's <c>StopButton</c>.</summary>
 public static class StopButton
 {
-    /// <summary>The words on it: the key written out, so nobody has to guess. Only "Stop" while the shortcut is off.</summary>
-    public static string Label(string? spokenShortcut) =>
-        string.IsNullOrEmpty(spokenShortcut) ? L10n.Tr("Stop") : L10n.Tr("Stop · %@", spokenShortcut);
-
-    /// <summary>The tag hovering shows under it.</summary>
+    /// <summary>The tag hovering shows over it: what it does and its key, written out so nobody has to guess. Only what
+    /// it does while the shortcut is off.</summary>
     public static string Tag(string? spokenShortcut) =>
         string.IsNullOrEmpty(spokenShortcut) ? L10n.Tr("Stop the activity") : L10n.Tr("Stop the activity (%@)", spokenShortcut);
 
-    /// <summary>Points from the screen's right edge and from under the top's reserved band.</summary>
+    /// <summary>Points between it and whatever it keeps clear of: the screen's edges, the taskbar, a board.</summary>
     public const double Margin = 12;
 
     /// <summary>Where a button of <paramref name="width"/> × <paramref name="height"/> sits on a monitor whose frame is
-    /// <paramref name="screen"/> (y up): its top-right corner, <paramref name="topInset"/> below the top (a taskbar
-    /// along the top), and below anything in <paramref name="avoiding"/> it would cover there (the surfing score board).</summary>
-    public static Rect Frame(double width, double height, Rect screen, double topInset, IReadOnlyList<Rect>? avoiding = null)
+    /// <paramref name="screen"/> (y up): its bottom-right corner, above a taskbar along the bottom (<paramref name="bottomInset"/>)
+    /// and <paramref name="clearance"/> in from the bottom and the right edge (the tallest creature, so none walking along
+    /// the floor or up the wall stands on it), and above anything in <paramref name="avoiding"/> it would cover there (the
+    /// surfing score board).</summary>
+    public static Rect Frame(double width, double height, Rect screen, double bottomInset = 0, double clearance = 0, IReadOnlyList<Rect>? avoiding = null)
     {
-        var place = new Rect(screen.MaxX - Margin - width, screen.MaxY - topInset - Margin - height, width, height);
+        var place = new Rect(screen.MaxX - clearance - Margin - width, screen.MinY + Math.Max(bottomInset, clearance) + Margin, width, height);
         var those = avoiding ?? Array.Empty<Rect>();
-        // Each in the way pushes it down below itself; checked again, as moving down may meet another.
+        // Each in the way pushes it up above itself; checked again, as moving up may meet another.
         for (int n = 0; n < those.Count; n++)
         {
             if (those.FirstOrDefault(r => r.Intersects(place)) is not { Width: > 0 } hit) break;
-            place = place with { Y = hit.MinY - Margin - height };
+            place = place with { Y = hit.MaxY + Margin };
         }
         return place;
     }

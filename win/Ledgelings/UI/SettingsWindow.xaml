@@ -681,7 +681,7 @@
               <TextBlock x:Name="StopActivitySpoken" Foreground="Gray" Margin="0,4,0,0"/>
               <CheckBox ui:Tr.Content="Show the Stop button" IsChecked="{Binding StopButtonShown, Mode=TwoWay}" Margin="0,4,0,0"/>
               <TextBlock Text="{Binding StopActivityShortcutProblem}" Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,4,0,0"/>
-              <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, the Stop button in the top-right corner says what to press, and a click on it stops it too; so does Stop activity in the menu."/>
+              <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, a small stop sign stands in the bottom-right corner: hovering it says what to press, and a click on it stops it too; so does Stop activity in the menu."/>
             </StackPanel>
           </GroupBox>
           <GroupBox ui:Tr.Header="Under the water">
@@ -1430,7 +1430,7 @@
               <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Each marks a moment of a feature with an effect on the creature it happens to, at most every so often."/>
             </StackPanel>
           </GroupBox>
-          <TextBlock ui:Tr.Text="Fireflies and the season's leaves, petals and snow are on Weather &amp; Sky." Foreground="Gray" Margin="4,0,0,10" TextWrapping="Wrap"/>
+          <TextBlock ui:Tr.Text="The winter snow is on Settings › Snow." Foreground="Gray" Margin="4,0,0,10" TextWrapping="Wrap"/>
           <GroupBox ui:Tr.Header="The tools">
             <StackPanel>
               <ItemsControl x:Name="MomentToolList" ItemTemplate="{StaticResource EffectRowTemplate}"/>
@@ -1445,21 +1445,109 @@
         </StackPanel>
       </ScrollViewer>
     </TabItem>
-    <TabItem ui:Tr.Header="Weather &amp; Sky">
-      <!-- Every aspect has its own window (WeatherSkyPanel, too much for a page); the page opens it as it comes up. -->
-      <StackPanel Margin="12">
-        <GroupBox ui:Tr.Header="Weather &amp; Sky">
-          <StackPanel>
-            <CheckBox ui:Tr.Content="Weather on" IsChecked="{Binding WeatherEnabled, Mode=TwoWay}"/>
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-              <Button ui:Tr.Content="Open Weather &amp; Sky…" Click="WeatherOpen_Click" Padding="10,2" Margin="0,0,8,0" IsDefault="False"/>
-              <Button x:Name="WeatherStopNow" ui:Tr.Content="Stop now" Tag="stop" Click="WeatherPlay_Click" Padding="10,2" Margin="0,0,8,0"/>
-              <Button x:Name="WeatherPauseToday" Click="WeatherPause_Click" Padding="10,2"/>
-            </StackPanel>
-            <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Snow, rain, wind and storms, the season's leaves, petals and snow, and the fireflies: each with its own switches in the Weather &amp; Sky window, which also opens from the tray's Weather submenu."/>
+    <TabItem ui:Tr.Header="Snow">
+      <!-- Snow, the only weather since 0.75.0, the Mac's WeatherPageView: the whole thing and when it comes on the left,
+           the flakes and piles and the winter snow on the right. -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <GroupBox ui:Tr.Header="Snow">
+              <StackPanel>
+                <DockPanel Margin="0,2">
+                  <Button x:Name="WeatherPlaySnow" Style="{StaticResource RowAction}" DockPanel.Dock="Right" ui:Tr.Content="Play now" Tag="snow" Click="WeatherPlay_Click"/>
+                  <CheckBox x:Name="WeatherSnowBox" ui:Tr.Content="Snow on a quiet screen" IsChecked="{Binding WeatherEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="Reduce motion" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="WeatherReduceMotionBox" DisplayMemberPath="Title" SelectedValuePath="Index" SelectedValue="{Binding WeatherReduceMotionIndex, Mode=TwoWay}"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="The creatures talk about it" IsChecked="{Binding WeatherTalk, Mode=TwoWay}" Margin="0,2"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                  <Button x:Name="WeatherStopNow" ui:Tr.Content="Stop now" Tag="stop" Click="WeatherPlay_Click" Padding="10,2" Margin="0,0,8,0"/>
+                  <Button x:Name="WeatherPauseToday" Click="WeatherPause_Click" Padding="10,2"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Flakes fall from above the top edge, the whole height, a sparse few at a time. Stop activity (Ctrl + Alt + Q), the Stop button and Stop Snow in the tray fade it out in a second; nothing is switched off."/>
+              </StackPanel>
+            </GroupBox>
+            <GroupBox ui:Tr.Header="When snow comes">
+              <StackPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="How quiet the screen must be" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding WeatherQuietMinutes}" ui:Tr.Unit=" min"/>
+                  <Slider Minimum="1" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding WeatherQuietMinutes, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="How often" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="WeatherFrequencyBox" DisplayMemberPath="Title" SelectedValuePath="Index" SelectedValue="{Binding WeatherFrequencyIndex, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="How long it lasts" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding WeatherMinutes}" ui:Tr.Unit=" min"/>
+                  <Slider Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding WeatherMinutes, Mode=TwoWay}"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Follow the season" IsChecked="{Binding WeatherFollowSeason, Mode=TwoWay}" Margin="0,2"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Quiet: no typing, the cursor barely moving, nothing full screen, no game and no call (an app using the microphone). When you come back it eases off. Following the season, it snows in winter, now and then in late autumn and early spring, never in summer."/>
+              </StackPanel>
+            </GroupBox>
           </StackPanel>
-        </GroupBox>
-      </StackPanel>
+          <StackPanel Grid.Column="2">
+            <GroupBox ui:Tr.Header="Flakes and piles">
+              <StackPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="How many at once" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding WeatherSnowCount}"/>
+                  <Slider Minimum="2" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding WeatherSnowCount, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="Flake size" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="WeatherFlakeSizeBox" DisplayMemberPath="Title" SelectedValuePath="Index" SelectedValue="{Binding WeatherFlakeSizeIndex, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="Speed" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding WeatherSnowSpeed}" ui:Tr.Unit="×"/>
+                  <Slider Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding WeatherSnowSpeed, Mode=TwoWay}"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Piles up" IsChecked="{Binding WeatherSnowPiles, Mode=TwoWay}" Margin="0,2"/>
+                <DockPanel Margin="0,2" IsEnabled="{Binding WeatherSnowPiles}">
+                  <TextBlock ui:Tr.Text="How deep" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="WeatherSnowDepthBox" DisplayMemberPath="Title" SelectedValuePath="Index" SelectedValue="{Binding WeatherSnowDepthIndex, Mode=TwoWay}"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="On window tops too" IsChecked="{Binding WeatherWindowTops, Mode=TwoWay}" IsEnabled="{Binding WeatherSnowPiles}" Margin="0,2"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Flakes on a whole monitor at once. Piled up, they wade in it and build snowmen."/>
+              </StackPanel>
+            </GroupBox>
+            <GroupBox ui:Tr.Header="Winter snow">
+              <StackPanel>
+                <DockPanel Margin="0,2">
+                  <Button x:Name="WeatherPlayWinter" Style="{StaticResource RowAction}" DockPanel.Dock="Right" ui:Tr.Content="Play now" Tag="winter" Click="WeatherPlay_Click"/>
+                  <CheckBox ui:Tr.Content="Winter snow" IsChecked="{Binding SkyWinterSnow, Mode=TwoWay}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding SkyWinterSnow}">
+                  <TextBlock ui:Tr.Text="How many at once" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding SkyWinterCount}"/>
+                  <Slider Minimum="2" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SkyWinterCount, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding SkyWinterSnow}">
+                  <TextBlock ui:Tr.Text="Out for" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding EffectsAmbientSeconds}" ui:Tr.Unit=" s"/>
+                  <Slider Minimum="10" Maximum="600" TickFrequency="10" IsSnapToTickEnabled="True" Value="{Binding EffectsAmbientSeconds, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding SkyWinterSnow}">
+                  <TextBlock ui:Tr.Text="Once every" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding EffectsAmbientEveryMinutes}" ui:Tr.Unit=" min"/>
+                  <Slider Minimum="1" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding EffectsAmbientEveryMinutes, Mode=TwoWay}"/>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Apart from the snow above, December to February: a few flakes drift down from the top now and then, quiet screen or not, and pile nowhere."/>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
     </TabItem>
     <!-- The Tools group: things the creatures do for you, a page each in the sidebar. -->
     <TabItem ui:Tr.Header="Reminders">

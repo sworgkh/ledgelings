@@ -23,7 +23,10 @@ public class EffectsTests
         Assert.Equal("status/cursed", Style.Haunted.Effect());
         // Every feature has at least one moment, every moment its own effect.
         Assert.Equal(Features.ToHashSet(), Moments.Select(m => m.FeatureOf()).ToHashSet());
-        Assert.Equal(20, Moments.Select(m => m.Effect()).Distinct().Count());
+        Assert.Equal(17, Moments.Select(m => m.Effect()).Distinct().Count());
+        Assert.Equal(new[] { Moment.Winter }, Moments.Where(m => m.Ambient()));                // the one ambient moment left
+        Assert.True(Season.Summer.MomentOf() is null && Season.Autumn.MomentOf() is null && Season.Spring.MomentOf() is null);
+        Assert.Equal(Moment.Winter, Season.Winter.MomentOf());
         // The codes saved are the Mac's; the printed steps name a style in English whatever the language.
         Assert.Equal("effectStyle.firedUp", Style.FiredUp.Key());
         Assert.Equal("effectMoment.heyLook", Moment.HeyLook.Key());
@@ -100,7 +103,7 @@ public class EffectsTests
         var rules = new Rules(new Switches { Enabled = false });
         Assert.All(Moments, m => Assert.False(rules.TakeMoment(m, 0, 0)));
         Assert.All(Enum.GetValues<Trigger>(), t => Assert.Null(rules.TakeStyle(t, 0, 0, 0)));
-        Assert.Null(AmbientAt(D(2026, 1, 5), true, rules.Switches));
+        Assert.Null(AmbientAt(D(2026, 1, 5), rules.Switches));
     }
 
     [Fact]
@@ -109,7 +112,7 @@ public class EffectsTests
         var s = new Switches { ReduceMotion = true };
         Assert.False(s.Allows(Style.Charged) || s.Allows(Style.FiredUp));
         Assert.True(s.Allows(Style.Frost) && s.Allows(Style.Smitten) && s.Allows(Style.Haunted));
-        Assert.False(s.Allows(Moment.Goal) || s.Allows(Moment.Winter) || s.Allows(Moment.Night));
+        Assert.False(s.Allows(Moment.Goal) || s.Allows(Moment.Winter));
         Assert.True(s.Allows(Moment.Asleep) && s.Allows(Moment.HeyLook) && s.Allows(Moment.ClockTicking));
         // The setting follows the system unless chosen.
         Assert.True(ReduceMotion.System.IsOn(true));
@@ -138,16 +141,17 @@ public class EffectsTests
     }
 
     [Fact]
-    public void TheAmbientParticlesFollowTheSeasonAndTheNight()
+    public void TheWinterSnowComesOnlyInWinter()
     {
         var s = new Switches();
-        Assert.Equal(Moment.Winter, AmbientAt(D(2027, 1, 10), false, s));
-        Assert.Equal(Moment.Night, AmbientAt(D(2027, 1, 10), true, s));
-        Assert.Equal(Moment.Spring, AmbientAt(D(2027, 4, 10), false, s));
-        Assert.Equal(Moment.Autumn, AmbientAt(D(2027, 10, 10), false, s));
-        Assert.Null(AmbientAt(D(2027, 7, 10), false, s));
-        var off = s with { MomentsOn = Moments.Where(m => m != Moment.Night).ToHashSet() };
-        Assert.Equal(Moment.Winter, AmbientAt(D(2027, 1, 10), true, off));
+        Assert.Equal(Moment.Winter, AmbientAt(D(2027, 1, 10), s));
+        Assert.Null(AmbientAt(D(2027, 4, 10), s));
+        Assert.Null(AmbientAt(D(2027, 10, 10), s));
+        Assert.Null(AmbientAt(D(2027, 7, 10), s));
+        var off = s with { MomentsOn = Moments.Where(m => m != Moment.Winter).ToHashSet() };
+        Assert.Null(AmbientAt(D(2027, 1, 10), off));
+        // Fireflies, the autumn leaves and the spring petals went in 0.75.0.
+        Assert.DoesNotContain(Moments, m => m.Code() is "night" or "autumn" or "spring");
         // A minute out of every ten, the first ten minutes after launch.
         Assert.False(AmbientShowing(30, 60, 10));
         Assert.True(AmbientShowing(630, 60, 10));

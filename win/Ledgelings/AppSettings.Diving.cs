@@ -46,7 +46,7 @@ public sealed partial class AppSettings
         get => stopActivityShortcutProblem;
         set { if (stopActivityShortcutProblem == value) return; stopActivityShortcutProblem = value; Raise(nameof(StopActivityShortcutProblem)); }
     }
-    /// <summary>The Stop button in the top-right corner while an activity runs, with the shortcut written out.</summary>
+    /// <summary>The Stop button, a small stop sign in the bottom-right corner while an activity runs; its hover tag names the shortcut.</summary>
     public bool StopButtonShown { get => stopButtonShown; set => Put(ref stopButtonShown, value, "stopButtonShown"); }
     /// <summary>How much of the screen the water covers, from the bottom.</summary>
     public double DiveWaterShare { get => diveWaterShare; set { if (Put(ref diveWaterShare, Math.Clamp(value, DiveWaterShareMin, DiveWaterShareMax), "diveWaterShare")) Raise(nameof(DiveWaterPercent)); } }

@@ -4,19 +4,22 @@ using Ledgelings.Core;
 namespace Ledgelings;
 
 /// <summary>The button for one frame, in GLOBAL coordinates (y up): on overlay <c>Overlay</c>, its picture at
-/// <c>Scale</c> screen pixels per pixel, and its tag under it while the pointer rests on it.</summary>
+/// <c>Scale</c> screen pixels per pixel, and its tag over it while the pointer rests on it.</summary>
 public sealed record StopButtonSnapshot(int Overlay, Bitmap Image, Rect Frame, double Scale, Bitmap? Tag, Rect TagFrame);
 
-/// <summary>The Stop button (SPEC §7.17), drawn on the overlay while an activity runs (<see cref="Activities"/>): in the
-/// top-right corner of the monitor the activity is on, under a taskbar along the top and clear of a score board. The
-/// only part of the overlay a click lands on outside the creatures; the click stops the activity. Hovering it shows
-/// its tag under it, drawn in the overlay: a WPF ToolTip has no element to hang on in this layered window. The Mac's
+/// <summary>The Stop button (SPEC §7.17), drawn on the overlay while an activity runs (<see cref="Activities"/>): a
+/// small stop sign in the bottom-right corner of the monitor the activity is on, above a taskbar along the bottom,
+/// clear of the creatures walking along the floor and the wall, and clear of a score board. The only part of the
+/// overlay a click lands on outside the creatures; the click stops the activity. Hovering it shows its tag over it, drawn in the overlay: a WPF ToolTip has no element to hang on in this layered window. The Mac's
 /// <c>Colony+StopButton</c>.</summary>
 public sealed partial class Colony
 {
     /// <summary>Whether the pointer rests on the button.</summary>
     internal bool StopButtonHovered { get; private set; }
-    private (string Label, Bitmap? Plain, Bitmap? Hovered, Bitmap? Tag)? stopButtonImages;
+    private (string TagText, Bitmap? Plain, Bitmap? Hovered, Bitmap? Tag)? stopButtonImages;
+
+    /// <summary>Points the tallest creature stands: the button keeps this far in from the floor and the wall.</summary>
+    internal double StopButtonClearance => atlas.BodyHalfSize * 2 * (sizes.Count == 0 ? 1 : sizes.Max());
 
     /// <summary>The shortcut in words, or null while it is off.</summary>
     internal string? StopShortcutSpoken =>
@@ -26,12 +29,11 @@ public sealed partial class Colony
     internal StopButtonSnapshot? StopButtonNow()
     {
         if (!Settings.StopButtonShown || !Activities.Shared.IsRunning || overlays.Count == 0) return null;
-        var label = StopButton.Label(StopShortcutSpoken);
-        if (stopButtonImages?.Label != label)
+        var words = StopButton.Tag(StopShortcutSpoken);
+        if (stopButtonImages?.TagText != words)
         {
             if (stopButtonImages is { } old) { old.Plain?.Dispose(); old.Hovered?.Dispose(); old.Tag?.Dispose(); }
-            stopButtonImages = (label, StopButtonPainter.Button(label, hovered: false), StopButtonPainter.Button(label, hovered: true),
-                                StopButtonPainter.Tag(StopButton.Tag(StopShortcutSpoken)));
+            stopButtonImages = (words, StopButtonPainter.Button(hovered: false), StopButtonPainter.Button(hovered: true), StopButtonPainter.Tag(words));
         }
         if (stopButtonImages is not { Plain: Bitmap plain } images) return null;
         var k = ActivityOverlay();
@@ -42,11 +44,12 @@ public sealed partial class Colony
             double w = p.Size!.Value.Width * p.Scale, h = p.Size!.Value.Height * p.Scale;
             return new Rect(p.Position.X - w / 2, p.Position.Y - h / 2, w, h);
         }).ToList();
-        var frame = StopButton.Frame(plain.Width * scale, plain.Height * scale, monitor.Frame, monitor.TopInset, boards);
+        var frame = StopButton.Frame(plain.Width * scale, plain.Height * scale, monitor.Frame, monitor.BottomInset, StopButtonClearance, boards);
         var hovered = StopButtonHovered;
         Bitmap? tag = hovered ? images.Tag : null;
+        // Over the button, its right edge with the button's, as the screen's corner leaves no room beside it.
         var tagFrame = tag is null ? default
-            : new Rect(frame.MaxX - tag.Width * scale, frame.MinY - 6 - tag.Height * scale, tag.Width * scale, tag.Height * scale);
+            : new Rect(Math.Max(monitor.Frame.MinX, frame.MaxX - tag.Width * scale), frame.MaxY + 6, tag.Width * scale, tag.Height * scale);
         return new StopButtonSnapshot(k, hovered && images.Hovered is Bitmap lit ? lit : plain, frame, scale, tag, tagFrame);
     }
 
@@ -74,52 +77,40 @@ public sealed partial class Colony
     }
 }
 
-/// <summary>The Stop button and its tag drawn in pixels, in the game's style: a flat plate, a 1-pixel dark outline,
-/// a light line along the top and left, a shade line along the bottom and right; the stop sign beside the words.
-/// The Mac's <c>StopButtonPainter</c>, the same colours.</summary>
+/// <summary>The Stop button and its tag drawn in pixels, in the game's style. The button is the stop sign alone, no
+/// plate, a step lighter under the pointer; the tag is a flat plate with a 1-pixel dark outline, a light line along the
+/// top and left, a shade line along the bottom and right, and the words. The Mac's <c>StopButtonPainter</c>, the same
+/// colours.</summary>
 public static class StopButtonPainter
 {
-    /// <summary>The plate: the score board's dark blue, a step lighter under the pointer.</summary>
-    public static readonly Color Plate = Color.FromArgb(46, 50, 74), PlateHovered = Color.FromArgb(72, 78, 112);
+    /// <summary>The tag's plate: the score board's dark blue.</summary>
+    public static readonly Color Plate = Color.FromArgb(46, 50, 74);
     public static readonly Color Ink = Color.FromArgb(250, 240, 214);
     private static readonly Dictionary<char, Color> SignColours = new()
     {
         ['o'] = Color.FromArgb(70, 16, 20), ['l'] = Color.FromArgb(238, 110, 100), ['r'] = Color.FromArgb(204, 46, 40),
         ['s'] = Color.FromArgb(150, 30, 28), ['w'] = Color.FromArgb(255, 250, 240),
     };
-
-    public static Bitmap? Button(string label, bool hovered)
+    /// <summary>Under the pointer: the red brighter, the outline and the white as they were.</summary>
+    private static readonly Dictionary<char, Color> SignHovered = new()
     {
-        using var words = PixelText.Image(label, new PixelText.Style(Ink, null, 9));
-        if (words is null) return null;
+        ['o'] = Color.FromArgb(70, 16, 20), ['l'] = Color.FromArgb(250, 150, 140), ['r'] = Color.FromArgb(232, 72, 62),
+        ['s'] = Color.FromArgb(180, 44, 40), ['w'] = Color.FromArgb(255, 250, 240),
+    };
+
+    /// <summary>The stop sign, 12 pixels square, transparent round its stepped corners.</summary>
+    public static Bitmap Button(bool hovered)
+    {
         var sign = StopButton.Icon;
-        int signW = sign.Max(r => r.Length), signH = sign.Length, pad = 4, gap = 4;
-        int w = pad + signW + gap + words.Width + pad, h = Math.Max(signH, words.Height) + pad * 2;
-        var made = PlateOf(w, h, hovered ? PlateHovered : Plate);
-        for (int y = 0; y < signH; y++)
-            for (int x = 0; x < sign[y].Length; x++)
-                if (SignColours.TryGetValue(sign[y][x], out var c)) made.SetPixel(pad + x, (h - signH) / 2 + y, c);
-        int top = (h - words.Height) / 2;
-        for (int y = 0; y < words.Height; y++)
-            for (int x = 0; x < words.Width; x++)
-                if (words.GetPixel(x, y) is { A: > 0 } p) made.SetPixel(pad + signW + gap + x, top + y, p);
-        return made;
-    }
-
-    public static Bitmap? Tag(string text) => PixelText.Image(text, new PixelText.Style(Ink, Plate, 9));
-
-    private static Bitmap PlateOf(int w, int h, Color plate)
-    {
-        static Color Mix(Color c, int to, double share) => Color.FromArgb(
-            (int)(c.R + (to - c.R) * share), (int)(c.G + (to - c.G) * share), (int)(c.B + (to - c.B) * share));
+        int w = sign.Max(r => r.Length), h = sign.Length;
+        var colours = hovered ? SignHovered : SignColours;
         var made = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                var edge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-                made.SetPixel(x, y, edge ? Mix(plate, 0, 0.6) : x == 1 || y == 1 ? Mix(plate, 255, 0.25)
-                    : x == w - 2 || y == h - 2 ? Mix(plate, 0, 0.25) : plate);
-            }
+            for (int x = 0; x < sign[y].Length; x++)
+                if (colours.TryGetValue(sign[y][x], out var c)) made.SetPixel(x, y, c);
         return made;
     }
+
+    /// <summary>The tag: the words on the plate.</summary>
+    public static Bitmap? Tag(string text) => PixelText.Image(text, new PixelText.Style(Ink, Plate, 9));
 }

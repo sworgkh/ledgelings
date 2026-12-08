@@ -13,7 +13,8 @@ public sealed partial class AppSettings
         // On: the owner asked for windows that stay where they were put.
         rememberWindowPlaces = store.Get<bool?>("rememberWindowPlaces") ?? true;
         windowPlaces = (store.Get<Dictionary<string, List<double>>>("windowPlaces") ?? new())
-            .Where(p => p.Value is { Count: 2 }).ToDictionary(p => p.Key, p => p.Value);
+            // A window that is gone (the Weather & Sky window, before 0.75.0) keeps no place.
+            .Where(p => p.Value is { Count: 2 } && WindowPlaces.All.Any(w => w.Key() == p.Key)).ToDictionary(p => p.Key, p => p.Value);
     }
 
     public bool RememberWindowPlaces { get => rememberWindowPlaces; set => Put(ref rememberWindowPlaces, value, "rememberWindowPlaces"); }

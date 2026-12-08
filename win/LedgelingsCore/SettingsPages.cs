@@ -31,7 +31,7 @@ public static class SettingsPages
         SettingsPage.SavedTranslations => "Saved translations",
         SettingsPage.Twists => "Plot twists",
         SettingsPage.ChatWithYou => "Chat with you",
-        SettingsPage.Weather => "Weather & Sky",
+        SettingsPage.Weather => "Snow",
         _ => page.ToString(),
     };
 
@@ -65,6 +65,8 @@ public static class SettingsPages
         var lower = name.ToLowerInvariant();
         if (lower == "productivity") return SettingsPage.Reminders;
         if (lower == "toolsscreen") return SettingsPage.Tools;
+        // The page was Weather & Sky until 0.75.0: its name is still weather.
+        if (lower == "snow") return SettingsPage.Weather;
         return All.Cast<SettingsPage?>().FirstOrDefault(p => p.ToString()!.ToLowerInvariant() == lower);
     }
 

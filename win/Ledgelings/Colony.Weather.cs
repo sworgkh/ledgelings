@@ -17,19 +17,8 @@ internal sealed class WeatherState
         public Bitmap? Image;
     }
 
-    /// <summary>An umbrella falling or fallen: where, how fast, its turn, and its picture.</summary>
-    public sealed class Dropped
-    {
-        public Pt At;
-        public double Vy, Rotation, Spin, Scale;
-        public Bitmap? Image;
-        public Size Size;
-        public bool Landed;
-    }
-
     public Weather.Switches Switches = new();
     public Weather.Spell? Spell;
-    public Weather.Wind? Wind;
     public List<SkyEntry> Skies = new();
     public double NextDraw;
     /// <summary>The cursor's path, for "the cursor barely moved".</summary>
@@ -44,36 +33,24 @@ internal sealed class WeatherState
     public bool WindowsFresh;
     public bool Microphone;
     public double NextMicrophone;
-    /// <summary>Each creature's own walking pace, kept while the weather slows or speeds it.</summary>
+    /// <summary>Each creature's own walking pace, kept while the snow slows it.</summary>
     public Dictionary<int, double> Pace = new();
     /// <summary>Where each walker last left a footprint, by creature.</summary>
     public Dictionary<int, double> PrintedAt = new();
-    /// <summary>The umbrellas: who shares with whom.</summary>
-    public List<List<int>> Groups = new();
-    public double NextGroups;
     public HashSet<string> Said = new();
-    /// <summary>The umbrellas of creatures hanging from the top edge, filling with rain.</summary>
-    public Dictionary<int, Weather.Bowl> Bowls = new();
-    public List<Dropped> DroppedUmbrellas = new();
-    /// <summary>Creatures dripping wet until then.</summary>
-    public Dictionary<int, double> WetUntil = new();
-    /// <summary>Umbrellas blown inside out until then.</summary>
-    public Dictionary<int, double> InsideOutUntil = new();
     public List<(Pt At, int Sky, int Column)> Snowmen = new();
     public List<(Pt From, int By, int To, double Age)> Snowballs = new();
     public double NextDeed;
     public double LastLine = -1e9;
     public double Time;
-    public readonly Dictionary<string, Bitmap?> UmbrellaImages = new();
-    private Bitmap? snowman, snowball, drip;
+    private Bitmap? snowman, snowball;
     public Bitmap? SnowmanImage => snowman ??= Image(Weather.Snowman());
     public Bitmap? SnowballImage => snowball ??= Image(Weather.Snowball());
-    public Bitmap? DripImage => drip ??= Image(Weather.Drip());
     /// <summary><c>--weather</c>: every step, as it happens.</summary>
     public Action<string>? Trace;
     /// <summary>A test says where the windows are rather than Windows.</summary>
     public List<WeatherWatch.Window>? FakeWindows;
-    /// <summary>The season's light particles falling now (Settings › Weather &amp; Sky): which, how much, and until when.</summary>
+    /// <summary>The winter's light snow falling now (Settings › Snow): how much, and until when.</summary>
     public LightState? Light;
     /// <summary>Stopped (Stop activity, Stop Weather, the Stop button) at this time: everything fades out over
     /// <see cref="Weather.Spell.StopFade"/> and is gone, piles and all.</summary>
@@ -82,11 +59,10 @@ internal sealed class WeatherState
     public static Bitmap? Image(Weather.Art art) => EffectPlayer.Image(art.Rgba, art.W, art.H);
 }
 
-/// <summary>The season's light particles while they are out: they come in over a few seconds, and go the same way.</summary>
+/// <summary>The winter's light snow while it is out: it comes in over a few seconds, and goes the same way.</summary>
 internal sealed class LightState
 {
     public Effects.Moment Moment;
-    public Weather.LightKind Kind;
     public bool ByHand;
     /// <summary>Shown by hand until then.</summary>
     public double? Until;
@@ -100,10 +76,9 @@ internal sealed class LightState
 public sealed record WeatherPicture(Bitmap? Image, Rect Frame, float Opacity = 1);
 
 /// <summary>
-/// Weather on a quiet screen (SPEC §7.20), the Mac's <c>Colony+Weather</c>: it comes when nobody has typed or moved
+/// Snow on a quiet screen (SPEC §7.20), the Mac's <c>Colony+Weather</c>: it comes when nobody has typed or moved
 /// the cursor for a while, falls over the creatures' monitors, piles up, and eases off when the owner comes back.
-/// The creatures wade, shiver, build snowmen, throw snowballs, open umbrellas, get soaked on the top edge and are
-/// pushed by the wind. Everything is drawn on the click-through overlay. Windows has no calendar to read, so only
+/// The creatures wade, shiver, build snowmen and throw snowballs. Everything is drawn on the click-through overlay. Windows has no calendar to read, so only
 /// a microphone in use counts as a meeting.
 /// </summary>
 public sealed partial class Colony
@@ -121,25 +96,16 @@ public sealed partial class Colony
 
     public bool WeatherShowing => weather.Spell is not null;
 
-    /// <summary>Anything of the weather or the sky on screen that Stop would clear: a spell, the season's particles,
-    /// the fireflies, snow still lying. Not while it is already fading out.</summary>
-    public bool WeatherRunning
-    {
-        get
-        {
-            if (weather.StoppingSince is not null) return false;
-            var flies = fxAmbient is { } a && a.Moment == Effects.Moment.Night && !a.Tiles.All(t => t.Instance.Stopping);
-            return weather.Spell is not null || weather.Light is not null || weather.Skies.Count > 0 || flies;
-        }
-    }
-    /// <summary>The season's particles out now (a test, the tray).</summary>
-    public Weather.LightKind? LightNow => weather.Light?.Kind;
+    /// <summary>Anything of the snow on screen that Stop would clear: a spell, the winter's light snow, snow still
+    /// lying. Not while it is already fading out.</summary>
+    public bool WeatherRunning => weather.StoppingSince is null && (weather.Spell is not null || weather.Light is not null || weather.Skies.Count > 0);
+    /// <summary>The winter's light snow is out now (a test, the tray).</summary>
+    public bool LightNow => weather.Light is not null;
     public bool WeatherStopping => weather.StoppingSince is not null;
     internal IReadOnlyList<Weather.Sky> WeatherSkies => weather.Skies.Select(e => e.Sky).ToList();
 
-    /// <summary>Stop: the weather, the season's particles and the fireflies fade out over about a second, and the piles
-    /// and puddles go with them. Nothing is switched off: the next weather comes when the screen is next quiet, the
-    /// season's particles at their next time out.</summary>
+    /// <summary>Stop: the snow and the winter's light snow fade out over about a second, and the piles go with them.
+    /// Nothing is switched off: the next snow comes when the screen is next quiet, the light snow at its next time out.</summary>
     public void StopWeather(string why = "stop")
     {
         if (!WeatherRunning) return;
@@ -147,55 +113,26 @@ public sealed partial class Colony
         if (weather.Spell is not null) weather.EndedAt = Elapsed;
         weather.Spell?.Ease();
         weather.Light = null;
-        if (fxAmbient is { } a && a.Moment.Ambient()) a.Tiles.ForEach(t => t.Instance.Stop());
         fxStoppedPeriod = Effects.AmbientPeriod(Elapsed, Settings.EffectsAmbientSeconds, Settings.EffectsAmbientEveryMinutes);
         weather.Trace?.Invoke($"weather stopped ({why}): fading out");
     }
 
-    /// <summary>The fireflies' night: the creatures' own, or from the chosen hour on the clock until six.</summary>
-    private bool FireflyNight
-    {
-        get
-        {
-            var from = Settings.SkyFirefliesFrom;
-            if (from == AppSettings.SkyNightFollowsColony) return IsNight;
-            var hour = Now().LocalDateTime.Hour;
-            return hour >= from || hour < 6;
-        }
-    }
+    // MARK: The winter's light snow
 
-    // MARK: The season's light particles
-
-    /// <summary>The season's particles start falling from the top: by hand for half a minute (a preview), or on their
-    /// own until the season or their time out ends.</summary>
+    /// <summary>The winter's light snow starts falling from the top: by hand for half a minute (a preview), or on its
+    /// own until the season or its time out ends.</summary>
     public bool StartLight(Effects.Moment moment, bool byHand)
     {
-        if (LightKindOf(moment) is not { } kind) return false;
+        if (moment != Effects.Moment.Winter) return false;
         weather.StoppingSince = null;
-        weather.Light = new LightState { Moment = moment, Kind = kind, ByHand = byHand, Until = byHand ? Elapsed + 30 : null };
+        weather.Light = new LightState { Moment = moment, ByHand = byHand, Until = byHand ? Elapsed + 30 : null };
         LayOutSkies();
-        weather.Trace?.Invoke($"sky {kind.Code()} starts falling from the top");
+        weather.Trace?.Invoke("sky snow starts falling from the top");
         Trace?.Invoke($"fx {Elapsed:F2} moment {moment.Code()} from the top");
         return true;
     }
 
-    private static Weather.LightKind? LightKindOf(Effects.Moment moment) => moment switch
-    {
-        Effects.Moment.Winter => Weather.LightKind.Snow,
-        Effects.Moment.Autumn => Weather.LightKind.Leaves,
-        Effects.Moment.Spring => Weather.LightKind.Petals,
-        _ => null,
-    };
-
-    /// <summary>How many of the season's particles on a monitor at once.</summary>
-    private double LightCount(Weather.LightKind kind) => kind switch
-    {
-        Weather.LightKind.Snow => Settings.SkyWinterCount,
-        Weather.LightKind.Leaves => Settings.SkyAutumnCount,
-        _ => Settings.SkySpringCount,
-    };
-
-    /// <summary>Let the season's particles go: no more fall, those in the air finish falling.</summary>
+    /// <summary>Let the light snow go: no more falls, the flakes in the air finish falling.</summary>
     public void EaseLight()
     {
         if (weather.Light is not { Easing: false } l) return;
@@ -203,7 +140,7 @@ public sealed partial class Colony
         weather.Trace?.Invoke("sky eases off");
     }
 
-    /// <summary>The season's particles come in and go over a few seconds; shown by hand, they go when their time is up.</summary>
+    /// <summary>The light snow comes in and goes over a few seconds; shown by hand, it goes when its time is up.</summary>
     private void UpdateLight(double dt)
     {
         if (weather.Light is not { } l) return;
@@ -225,25 +162,18 @@ public sealed partial class Colony
         if (!byHand && !weather.Switches.Allows(kind)) return false;
         if (weather.StoppingSince is not null) ResetWeather();
         weather.Spell = new Weather.Spell(kind, weather.Switches.LastsMinutes * 60, byHand);
-        weather.Wind = kind.Blows() ? new Weather.Wind(rng.Coin(), weather.Switches.WindStrength, weather.Switches.GustSeconds) : null;
         weather.Time = 0;
         weather.Said = new();
-        weather.Groups = new();
-        weather.Bowls = new();
-        weather.InsideOutUntil = new();
         weather.NextDeed = Elapsed + 12;
         LayOutSkies();
         weather.Trace?.Invoke($"weather {kind.Name()} starts");
-        // The light season particles give way to the heavier weather.
-        if (fxAmbient is { } a && a.Tiles.FirstOrDefault()?.ByHand != true) a.Tiles.ForEach(t => t.Instance.Stop());
+        // The light snow gives way to the heavier.
         if (weather.Light is { ByHand: false }) weather.Light = null;
-        if (kind.Snows()) WeatherLine("snow", WeatherSpeaker());
-        if (kind.Rains()) WeatherLine("rain", WeatherSpeaker());
-        if (kind == Weather.Kind.Wind) WeatherLine("wind", WeatherSpeaker());
+        WeatherLine("snow", WeatherSpeaker());
         return true;
     }
 
-    /// <summary>Clear: whatever falls eases off; the snow on the ground melts slowly.</summary>
+    /// <summary>Clear: the snow eases off; what lies on the ground melts slowly.</summary>
     public void ClearWeather()
     {
         if (weather.Spell is null) return;
@@ -251,21 +181,20 @@ public sealed partial class Colony
         weather.Trace?.Invoke("weather eases off");
     }
 
-    /// <summary>A weather by name now, <c>clear</c> (ease off), <c>stop</c> (fade out at once), <c>pause</c> (for today)
-    /// or <c>resume</c>; a season's particles (<c>winter</c>, <c>autumn</c>, <c>spring</c>) or the fireflies
-    /// (<c>night</c>): from the tray, the Weather &amp; Sky page and Creature Actions.</summary>
+    /// <summary>Snow by name now (<c>snow</c>), <c>clear</c> (ease off), <c>stop</c> (fade out at once), <c>pause</c> (for
+    /// today) or <c>resume</c>; the winter's light snow (<c>winter</c>): from the tray, the Snow page and Creature Actions.</summary>
     public bool PlayWeather(string code)
     {
         switch (code)
         {
             case "clear": ClearWeather(); return true;
-            case "stop": StopWeather("Stop Weather"); return true;
+            case "stop": StopWeather("Stop Snow"); return true;
             case "pause": Settings.PauseWeather(true, Now().LocalDateTime); StopWeather("paused for today"); return true;
             case "resume": Settings.PauseWeather(false, Now().LocalDateTime); return true;
         }
         if (Weather.KindNamed(code) is { } kind) return StartWeather(kind);
         if (Effects.Moments.FirstOrDefault(m => m.Code() == code) is var moment && moment.Code() == code && moment.Ambient())
-            return StartAmbient(moment, preview: true);
+            return StartLight(moment, byHand: true);
         return false;
     }
 
@@ -273,18 +202,13 @@ public sealed partial class Colony
     public void ResetWeather()
     {
         weather.Spell = null;
-        weather.Wind = null;
         weather.Light = null;
         weather.StoppingSince = null;
         RestorePaces();
         foreach (var e in weather.Skies) e.Image?.Dispose();
         weather.Skies = new();
-        weather.DroppedUmbrellas = new();
         weather.Snowmen = new();
         weather.Snowballs = new();
-        weather.Bowls = new();
-        weather.WetUntil = new();
-        weather.Groups = new();
     }
 
     private void RefreshWeatherSwitches()
@@ -322,7 +246,7 @@ public sealed partial class Colony
             WatchTheScreen();
             if (Elapsed - since < Weather.Spell.StopFade) return;
             ResetWeather();
-            weather.Trace?.Invoke("weather stopped: water, snow and particles gone");
+            weather.Trace?.Invoke("weather stopped: snow and flakes gone");
             return;
         }
         var s = weather.Switches;
@@ -342,7 +266,6 @@ public sealed partial class Colony
             if (spell.IsOver)
             {
                 weather.Spell = null;
-                weather.Wind = null;
                 weather.EndedAt = Elapsed;
                 RestorePaces();
                 weather.Trace?.Invoke($"weather {spell.Kind.Name()} over");
@@ -353,12 +276,11 @@ public sealed partial class Colony
         LayOutSkies();
         UpdateSkies(dt);
         UpdateWeatherCreatures(dt);
-        if (weather.Spell is null && weather.Light is null && weather.Skies.All(e => e.Sky.IsEmpty) && weather.DroppedUmbrellas.Count == 0)
+        if (weather.Spell is null && weather.Light is null && weather.Skies.All(e => e.Sky.IsEmpty))
         {
             foreach (var e in weather.Skies) e.Image?.Dispose();
             weather.Skies = new();
             weather.Snowmen = new();
-            weather.WetUntil = new();
             weather.Trace?.Invoke("weather all melted");
         }
     }
@@ -405,15 +327,12 @@ public sealed partial class Colony
     {
         var s = weather.Switches;
         var spell = weather.Spell;
-        var drift = spell is not null && weather.Wind is { } wind ? wind.Drift(weather.Time, spell.Intensity) : 0;
-        var leafy = Effects.SeasonOf(Now().LocalDateTime) == Effects.Season.Autumn;
-        Weather.Light? light = weather.Light is { } l ? new Weather.Light(l.Kind, LightCount(l.Kind), l.Easing ? 0 : l.Intensity) : null;
+        Weather.Light? light = weather.Light is { } l ? new Weather.Light(Settings.SkyWinterCount, l.Easing ? 0 : l.Intensity) : null;
         foreach (var e in weather.Skies)
         {
-            e.Sky.Leafy = leafy;
             if (s.WindowTops && weather.WindowsFresh)
                 e.Sky.SetLedges(WeatherWatch.Ledges(weather.Windows, e.Display, SkyPixel, e.TopInset), s.SnowDepth);
-            e.Sky.Update(dt, spell?.Kind, spell?.Intensity ?? 0, drift, s, light);
+            e.Sky.Update(dt, spell?.Kind, spell?.Intensity ?? 0, s, light);
         }
         weather.WindowsFresh = false;
     }
@@ -428,13 +347,12 @@ public sealed partial class Colony
 
     // MARK: The creatures in it
 
-    /// <summary>On the floor (the bottom edge), or hanging from the top edge, or neither (a wall).</summary>
-    private (bool Floor, bool Ceiling) SideOf(int i)
+    /// <summary>On the floor (the bottom edge), where the snow lies.</summary>
+    private bool InTheSnow(int i)
     {
         var c = creatures[i];
-        if (c.IsPlaying || c.IsHeld || c.IsJumping) return (false, false);
-        var up = c.Loop.Inward(c.Segment).Dy;
-        return (up > 0.9, up < -0.9);
+        if (c.IsPlaying || c.IsHeld || c.IsJumping) return false;
+        return c.Loop.Inward(c.Segment).Dy > 0.9;
     }
 
     private bool Outside(int i) => !hideout.IsInside(i) && !IsMoving(i);
@@ -442,16 +360,13 @@ public sealed partial class Colony
     private void UpdateWeatherCreatures(double dt)
     {
         var spell = weather.Spell;
-        var s = weather.Switches;
         var intensity = spell?.Intensity ?? 0;
-        var kind = spell?.Kind;
-        var force = weather.Wind?.Force(weather.Time) ?? 0;
         for (int i = 0; i < creatures.Count; i++)
         {
             if (!Outside(i)) continue;
             var c = creatures[i];
-            var (floor, ceiling) = SideOf(i);
-            // Wading and the wind: a slower or a faster pace.
+            var floor = InTheSnow(i);
+            // Wading: a slower pace in deep snow.
             if (c.IsAtLeisure)
             {
                 var basePace = weather.Pace.TryGetValue(i, out var kept) ? kept : c.Settings.WalkSpeed;
@@ -461,11 +376,6 @@ public sealed partial class Colony
                 {
                     var d = weather.Skies[at.Index].Sky.Depth(at.Column);
                     pace *= Weather.Wading(d.Depth, d.Cap);
-                }
-                if (weather.Wind is { } wind && (floor || ceiling) && intensity > 0)
-                {
-                    var rightwards = c.Loop.Direction(c.Segment).Dx * (c.IsMirrored ? -1 : 1);
-                    pace *= Weather.WindPace(rightwards, wind, force * intensity);
                 }
                 c.Settings.WalkSpeed = basePace * pace;
             }
@@ -480,13 +390,8 @@ public sealed partial class Colony
                 }
             }
         }
-        if (kind is { } k && k.Rains() && s.Umbrellas) UpdateUmbrellas(dt, intensity);
-        else if (weather.Groups.Count > 0) weather.Groups = new();
-        if (((kind?.Rains() != true && spell is null) || !s.MenuBarUmbrella) && weather.Bowls.Count > 0) weather.Bowls = new();
-        if (weather.Wind is { } w && spell is not null && !s.ReduceMotion && w.Peaks(weather.Time, dt)) Gust(w, spell.Intensity);
-        UpdateDropped(dt);
         UpdateSnowballs(dt);
-        if (kind == Weather.Kind.Snow && intensity > 0.6 && Elapsed >= weather.NextDeed) SnowDeed();
+        if (spell is not null && intensity > 0.6 && Elapsed >= weather.NextDeed) SnowDeed();
         // Snowmen melt with the snow they stand in.
         weather.Snowmen.RemoveAll(m => m.Sky >= weather.Skies.Count || weather.Skies[m.Sky].Sky.Depth(m.Column).Depth < 1);
     }
@@ -499,219 +404,6 @@ public sealed partial class Colony
         weather.Pace = new();
     }
 
-    // MARK: Umbrellas
-
-    /// <summary>Who is out in the rain on the floor or the top edge, grouped by the sharing distance, every second.</summary>
-    private void UpdateUmbrellas(double dt, double intensity)
-    {
-        if (Elapsed >= weather.NextGroups)
-        {
-            weather.NextGroups = Elapsed + 1;
-            var standing = new List<Weather.Standing>();
-            for (int i = 0; i < creatures.Count; i++)
-            {
-                if (!Outside(i)) continue;
-                var (floor, ceiling) = SideOf(i);
-                if (!floor && !ceiling) continue;
-                var c = creatures[i];
-                // The same edge: the same loop's segment. Along it in points, as the sharing distance is.
-                standing.Add(new Weather.Standing(i, c.Spot.Loop * 1000 + c.Segment, c.Position.X / pixelScale));
-            }
-            var groups = Weather.UmbrellaGroups(standing, weather.Switches.ShareDistance);
-            if (!SameGroups(groups, weather.Groups))
-            {
-                foreach (var g in groups)
-                {
-                    if (g.Count <= 1 || weather.Groups.Any(o => o.SequenceEqual(g))) continue;
-                    weather.Trace?.Invoke("rain " + string.Join(" & ", g.Select(j => CharacterFor(j).Name)) + " share an umbrella");
-                    var holder = Weather.Holder(g);
-                    var key = "share" + string.Join(",", g);
-                    if (g.FirstOrDefault(j => j != holder, -1) is var guest and >= 0 && weather.Said.Add(key))
-                        WeatherLine("share", guest, friend: holder);
-                }
-                weather.Groups = groups;
-            }
-        }
-        // Those sharing keep close to whoever holds it.
-        foreach (var g in weather.Groups.Where(g => g.Count > 1))
-        {
-            var holder = Weather.Holder(g);
-            foreach (var i in g)
-                if (i != holder && i < creatures.Count && creatures[i].IsAtLeisure)
-                    creatures[i].HeadToward(creatures[holder].T, atlas.BodyHalfSize * sizes[i] * 1.6);
-        }
-        // The top edge: the umbrella is a bowl, and it fills.
-        foreach (var g in weather.Groups)
-        {
-            if (!weather.Switches.MenuBarUmbrella) break;
-            var holder = Weather.Holder(g);
-            if (holder >= creatures.Count || !SideOf(holder).Ceiling) { weather.Bowls.Remove(holder); continue; }
-            if (!weather.Bowls.TryGetValue(holder, out var bowl)) weather.Bowls[holder] = bowl = new Weather.Bowl();
-            if (bowl.Now == Weather.Bowl.State.Fallen) continue;
-            var happened = bowl.Update(dt, intensity, weather.Switches.RainWeight);
-            var name = CharacterFor(holder).Name;
-            switch (happened)
-            {
-                case Weather.Bowl.Event.Full: weather.Trace?.Invoke($"rain {name} umbrella full, tips"); break;
-                case Weather.Bowl.Event.Spills:
-                    weather.Trace?.Invoke($"rain {name} umbrella full, falls");
-                    SpillBowl(holder, g);
-                    break;
-            }
-        }
-    }
-
-    private static bool SameGroups(List<List<int>> a, List<List<int>> b) => a.Count == b.Count && a.Zip(b).All(p => p.First.SequenceEqual(p.Second));
-
-    /// <summary>The bowl tips: water everywhere, the creatures under it soaked, and the umbrella falls to the floor.</summary>
-    private void SpillBowl(int holder, List<int> group)
-    {
-        var p = UmbrellaPlace(holder, group);
-        if (SkyAt(p.Position) is { } at)
-        {
-            var d = weather.Skies[at.Index].Display;
-            weather.Skies[at.Index].Sky.Spill((p.Position.X - d.MinX) / SkyPixel, (d.MaxY - p.Position.Y) / SkyPixel);
-        }
-        weather.DroppedUmbrellas.Add(new WeatherState.Dropped
-        {
-            At = p.Position, Rotation = p.Rotation, Spin = rng.Range(-5, 5), Image = p.Image, Scale = p.Scale, Size = p.Size ?? default,
-        });
-        foreach (var i in group)
-        {
-            weather.WetUntil[i] = Elapsed + 25;
-            StyleTrigger(Effects.Trigger.Winter, i);
-        }
-        WeatherLine("soaked", holder);
-    }
-
-    /// <summary>Umbrellas falling down the screen, and lying on the floor once down; gone when the weather is.</summary>
-    private void UpdateDropped(double dt)
-    {
-        foreach (var d in weather.DroppedUmbrellas)
-        {
-            if (d.Landed) continue;
-            d.Vy -= 900 * pixelScale * dt;
-            d.At = new Pt(d.At.X, d.At.Y + d.Vy * dt);
-            d.Rotation += d.Spin * dt;
-            var below = HomeFrames.Where(f => f.MinX <= d.At.X && d.At.X <= f.MaxX).Select(f => (double?)f.MinY).FirstOrDefault() ?? 0;
-            var floorY = below + 6 * d.Scale;
-            if (d.At.Y > floorY) continue;
-            d.At = new Pt(d.At.X, floorY);
-            d.Landed = true;
-            d.Rotation = Math.PI / 2 * (d.Spin > 0 ? 1 : -1);
-            if (SkyAt(new Pt(d.At.X, floorY)) is { } at)
-            {
-                var disp = weather.Skies[at.Index].Display;
-                weather.Skies[at.Index].Sky.Spill((d.At.X - disp.MinX) / SkyPixel, (disp.MaxY - floorY) / SkyPixel + 6 * d.Scale / SkyPixel);
-            }
-            weather.Trace?.Invoke("rain umbrella lands on the floor with a splash");
-        }
-        if (weather.Spell is null) weather.DroppedUmbrellas.Clear();
-    }
-
-    /// <summary>Where <paramref name="holder"/>'s umbrella goes: over its head along its edge's inward line, a little bigger when shared.</summary>
-    private PropSnapshot UmbrellaPlace(int holder, List<int> group)
-    {
-        var width = Weather.UmbrellaWidth(group.Count);
-        var c = creatures[holder];
-        var scale = sizes[holder];
-        // Over the middle of everyone under it, along their edge.
-        var p = DrawnPosition(holder);
-        var mates = group.Where(j => j < creatures.Count).ToList();
-        if (mates.Count > 1) p = new Pt(mates.Average(j => DrawnPosition(j).X), p.Y);
-        var colour = Weather.UmbrellaColour(CharacterFor(holder).Name);
-        var insideOut = weather.InsideOutUntil.GetValueOrDefault(holder) > Elapsed;
-        var water = weather.Bowls.TryGetValue(holder, out var bowl) ? bowl.Water : 0;
-        var key = $"{width} {colour} {insideOut} {(int)(water * 5)}";
-        if (!weather.UmbrellaImages.TryGetValue(key, out var image))
-        {
-            var art = Weather.Umbrella(width, colour, insideOut);
-            Fill(art, water);
-            if (weather.UmbrellaImages.Count > 64)
-            {
-                // Those still falling keep their own picture.
-                var falling = weather.DroppedUmbrellas.Select(d => d.Image).ToHashSet();
-                foreach (var old in weather.UmbrellaImages.Values) if (old is not null && !falling.Contains(old)) old.Dispose();
-                weather.UmbrellaImages.Clear();
-            }
-            weather.UmbrellaImages[key] = image = WeatherState.Image(art);
-        }
-        var inward = c.Loop.Inward(c.Segment);
-        var w = Math.Max(12, width | 1);
-        var height = Weather.UmbrellaDome(w) + 10;
-        var up = (height / 2.0 - 2) * scale + atlas.BodyHalfSize * scale * 0.2;
-        var tip = bowl?.Tip ?? 0;
-        return new PropSnapshot(image, new Pt(p.X + inward.Dx * up, p.Y + inward.Dy * up), c.Rotation + WeatherLean(holder) + tip * Math.PI / 2, scale,
-                                Size: new Size(w, height));
-    }
-
-    /// <summary>The rain collected in an upside-down umbrella: its top rows, which hang lowest, turn to water.</summary>
-    internal static void Fill(Weather.Art art, double water)
-    {
-        if (water <= 0.05) return;
-        var rows = (int)Math.Ceiling(water * 4);
-        uint blue = FX.Hex("#4f82d6"), light = FX.Hex("#b4d4ff");
-        for (int y = 1; y <= rows; y++)
-            for (int x = 1; x < art.W - 1; x++)
-                if (art.At(x, y) != 0 && art.At(x - 1, y) != 0 && art.At(x + 1, y) != 0) art.Pixels[y * art.W + x] = y == rows ? light : blue;
-    }
-
-    // MARK: Wind
-
-    /// <summary>How far a creature on the floor or the top edge leans into the wind, in radians.</summary>
-    internal double WeatherLean(int i)
-    {
-        if (weather.Wind is not { } wind || weather.Spell is not { } spell || i >= creatures.Count || !Outside(i)) return 0;
-        var (floor, ceiling) = SideOf(i);
-        if (!floor && !ceiling) return 0;
-        return wind.Lean(weather.Time, spell.Intensity) * (ceiling ? -1 : 1);
-    }
-
-    /// <summary>A gust at its height: the light ones pushed, one on the top edge maybe blown off, umbrellas inside out.</summary>
-    private void Gust(Weather.Wind wind, double intensity)
-    {
-        var force = wind.Force(weather.Time) * intensity;
-        weather.Trace?.Invoke($"wind gust {force:F2} from the {(wind.From > 0 ? "left" : "right")}");
-        var blown = false;
-        for (int i = 0; i < creatures.Count; i++)
-        {
-            if (!Outside(i) || !creatures[i].IsAtLeisure) continue;
-            var (floor, ceiling) = SideOf(i);
-            if (!floor && !ceiling) continue;
-            if (!weather.Switches.WindPushes) continue;
-            var size = sizes[i] / pixelScale / Math.Max(0.5, Settings.MinSize);        // the smallest on screen counts as 1
-            var c = creatures[i];
-            var name = CharacterFor(i).Name;
-            if (ceiling && !blown && Weather.BlowsOff(size, force, wind.Strength))
-            {
-                blown = true;
-                var below = HomeFrames.Where(f => f.MinX <= c.Position.X && c.Position.X <= f.MaxX).Select(f => (double?)f.MinY).FirstOrDefault() ?? 0;
-                c.Leap(c.World.Nearest(new Pt(c.Position.X + wind.From * 80 * pixelScale, below)));
-                weather.Trace?.Invoke($"wind blows {name} off the top edge");
-                WeatherLine("blown", i, force: true);
-                continue;
-            }
-            var push = Weather.Push(size, force, wind.Strength);
-            if (push <= 0) continue;
-            var along = c.Loop.Direction(c.Segment).Dx;
-            c.Shove(push * pixelScale * wind.From * along);
-            weather.Trace?.Invoke($"wind gust pushes {name} {(int)push} px");
-        }
-        if (weather.Spell?.Kind.Rains() == true)
-        {
-            foreach (var g in weather.Groups)
-            {
-                var holder = Weather.Holder(g);
-                if (!Weather.TurnsInsideOut(force, wind.Strength, rng.NextDouble())) continue;
-                weather.InsideOutUntil[holder] = Elapsed + 4;
-                weather.Trace?.Invoke($"storm {CharacterFor(holder).Name} umbrella inside out");
-                WeatherLine("insideOut", holder);
-            }
-        }
-        else if (WeatherSpeaker() is int speaker && weather.Said.Add($"gust{(int)(weather.Time / 30)}"))
-            WeatherLine("wind", speaker);
-    }
-
     // MARK: Snow
 
     /// <summary>Now and then in deep enough snow: someone shivers, builds a snowman, or throws a snowball at a friend.</summary>
@@ -719,7 +411,7 @@ public sealed partial class Colony
     {
         weather.NextDeed = Elapsed + rng.Range(14, 26);
         var onFloor = Enumerable.Range(0, creatures.Count)
-            .Where(j => Outside(j) && SideOf(j).Floor && creatures[j].IsAtLeisure && !creatures[j].LooksAsleep).ToList();
+            .Where(j => Outside(j) && InTheSnow(j) && creatures[j].IsAtLeisure && !creatures[j].LooksAsleep).ToList();
         if (onFloor.Count == 0) return;
         var i = rng.Pick(onFloor);
         if (SkyAt(creatures[i].Position) is not { } at) return;
@@ -834,22 +526,12 @@ public sealed partial class Colony
             new Rect(e.Display.MinX, e.Display.MaxY - e.Frame.H * scale, e.Frame.W * scale, e.Frame.H * scale), opacity)).ToList();
     }
 
-    /// <summary>The umbrellas, the falling ones, the snowmen, the snowballs in the air and the drips off the wet.</summary>
+    /// <summary>The snowmen and the snowballs in the air.</summary>
     private List<PropSnapshot> WeatherProps()
     {
         var props = new List<PropSnapshot>();
         if (weather.StoppingSince is not null) return props;
         var scale = SkyPixel;
-        if (weather.Spell is { } spell && spell.Kind.Rains() && spell.Intensity > 0.15)
-            foreach (var g in weather.Groups)
-            {
-                var holder = Weather.Holder(g);
-                if (holder >= creatures.Count) continue;
-                if (weather.Bowls.TryGetValue(holder, out var bowl) && bowl.Now == Weather.Bowl.State.Fallen) continue;
-                props.Add(UmbrellaPlace(holder, g));
-            }
-        foreach (var d in weather.DroppedUmbrellas)
-            props.Add(new PropSnapshot(d.Image, d.At, d.Rotation, d.Scale, Size: d.Size));
         foreach (var m in weather.Snowmen)
         {
             if (m.Sky >= weather.Skies.Count) continue;
@@ -866,20 +548,6 @@ public sealed partial class Colony
             var x = b.From.X + (to.X - b.From.X) * k;
             var y = b.From.Y + (to.Y - b.From.Y) * k + Math.Sin(Math.PI * k) * 70 * pixelScale;
             props.Add(new PropSnapshot(weather.SnowballImage, new Pt(x, y), 0, scale, InFront: true, Size: new Size(4, 4)));
-        }
-        foreach (var (i, until) in weather.WetUntil)
-        {
-            if (until <= Elapsed || i >= creatures.Count) continue;
-            var p = DrawnPosition(i);
-            var half = atlas.BodyHalfSize * sizes[i];
-            var inward = creatures[i].Loop.Inward(creatures[i].Segment);
-            for (int k = 0; k < 3; k++)
-            {
-                var phase = (Elapsed * 1.3 + k / 3.0) % 1;
-                var x = p.X + (k - 1) * half * 0.7;
-                var y = p.Y - inward.Dy * half - phase * 24 * pixelScale * (inward.Dy >= 0 ? 1 : -1);
-                props.Add(new PropSnapshot(weather.DripImage, new Pt(x, y), 0, scale, Opacity: (float)(1 - phase), InFront: true, Size: new Size(1, 2)));
-            }
         }
         return props;
     }

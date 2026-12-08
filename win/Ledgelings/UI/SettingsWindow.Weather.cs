@@ -3,19 +3,27 @@ using Ledgelings.Core;
 
 namespace Ledgelings.UI;
 
-/// <summary>Settings › Weather &amp; Sky (SPEC §7.20), the Mac's <c>WeatherPageView</c>: the main switch, Open Weather &amp;
-/// Sky…, Stop now and Pause for today. Every aspect is in the Weather &amp; Sky window (<see cref="WeatherSkyPanel"/>),
-/// which the page opens as it comes up.</summary>
+/// <summary>Settings › Snow (SPEC §7.20), the Mac's <c>WeatherPageView</c>: snow, the only weather since 0.75.0, every
+/// control of it on the page (the Weather &amp; Sky window is gone).</summary>
 public sealed partial class SettingsWindow
 {
-    /// <summary>Starts a weather by its code (<c>snow</c>, <c>storm</c>, <c>autumn</c>, <c>night</c>), or <c>stop</c>,
-    /// <c>pause</c>, <c>resume</c>; false when it could not.</summary>
+    private sealed record WeatherChoice(string Title, int Index);
+
+    /// <summary>Starts snow by its code (<c>snow</c>, <c>winter</c>), or <c>stop</c>, <c>pause</c>, <c>resume</c>;
+    /// false when it could not.</summary>
     public Func<string, bool>? PlayWeather { get; set; }
 
     private void InitWeather()
     {
-        WeatherStopNow.ToolTip = L10n.Tr("The weather, the falling leaves and the fireflies fade out now, and the snow lying goes");
-        WeatherPauseToday.ToolTip = L10n.Tr("No weather, falling leaves, petals or fireflies until tomorrow; what is out now stops");
+        WeatherReduceMotionBox.ItemsSource = Enum.GetValues<Effects.ReduceMotion>().Select(r => new WeatherChoice(r.Title(), (int)r)).ToList();
+        WeatherFrequencyBox.ItemsSource = Weather.Frequencies.Select(f => new WeatherChoice(f.Title(), (int)f)).ToList();
+        WeatherFlakeSizeBox.ItemsSource = Weather.FlakeSizes.Select(f => new WeatherChoice(f.Title(), (int)f)).ToList();
+        WeatherSnowDepthBox.ItemsSource = Weather.Levels.Select(l => new WeatherChoice(l.Title(), (int)l)).ToList();
+        WeatherSnowBox.ToolTip = Weather.Kind.Snow.Detail();
+        WeatherPlaySnow.ToolTip = L10n.Tr("Start snow now");
+        WeatherPlayWinter.ToolTip = L10n.Tr("Show winter snow now");
+        WeatherStopNow.ToolTip = L10n.Tr("The snow fades out now, and the snow lying goes");
+        WeatherPauseToday.ToolTip = L10n.Tr("No snow until tomorrow; what is falling now stops");
         ShowWeatherPaused();
         settings.PropertyChanged += (_, e) =>
         {
@@ -25,11 +33,6 @@ public sealed partial class SettingsWindow
 
     private void ShowWeatherPaused() =>
         WeatherPauseToday.Content = settings.WeatherPausedToday ? L10n.Tr("Resume today") : L10n.Tr("Pause for today");
-
-    /// <summary>The Weather &amp; Sky window, with every aspect in it.</summary>
-    private void OpenWeatherWindow() => WeatherWindow.ShowWindow(settings, PlayWeather);
-
-    private void WeatherOpen_Click(object sender, RoutedEventArgs e) => OpenWeatherWindow();
 
     private void WeatherPlay_Click(object sender, RoutedEventArgs e)
     {
