@@ -11,7 +11,9 @@ public class EffectsPixelTests
     {
         Assert.All(Effects.Styles, s => Assert.True(FXCatalog.All.ContainsKey(s.Effect()), s.ToString()));
         Assert.All(Effects.Moments, m => Assert.True(FXCatalog.All.ContainsKey(m.Effect()), m.ToString()));
-        Assert.Equal(25, FXCatalog.All.Count);
+        Assert.Equal(22, FXCatalog.All.Count);
+        // The fireflies, falling leaves and cherry blossoms left with the night and the seasons in 0.75.0.
+        Assert.False(FXCatalog.All.ContainsKey("weather/fireflies") || FXCatalog.All.ContainsKey("weather/falling-leaves") || FXCatalog.All.ContainsKey("weather/cherry-blossoms"));
     }
 
     /// <summary>A 10×10 square body with an outline and two black eyes, like a tiny Blocky.</summary>

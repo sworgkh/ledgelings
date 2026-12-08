@@ -34,7 +34,7 @@ public sealed partial class AppSettings
         effectsReduceMotion = Effects.ReduceMotionNamed(store.Get<string>("effectsReduceMotion")) ?? Effects.ReduceMotion.System;
         // Twelve seconds: long enough to notice, short enough not to become the creature's look.
         effectStyleSeconds = Math.Clamp(store.Get<double?>("effectStyleSeconds") ?? 12, EffectStyleSecondsMin, EffectStyleSecondsMax);
-        // A minute of snow or fireflies every ten: a moment, not wallpaper.
+        // A minute of winter snow every ten: a moment, not wallpaper.
         effectsAmbientSeconds = Math.Clamp(store.Get<double?>("effectsAmbientSeconds") ?? 60, EffectsAmbientSecondsMin, EffectsAmbientSecondsMax);
         effectsAmbientEveryMinutes = Math.Clamp(store.Get<double?>("effectsAmbientEveryMinutes") ?? 10, EffectsAmbientEveryMin, EffectsAmbientEveryMax);
         // Half an hour without anyone: lonely enough to frost over.
@@ -66,7 +66,7 @@ public sealed partial class AppSettings
     public int EffectsReduceMotionIndex { get => (int)effectsReduceMotion; set => EffectsReduceMotion = (Effects.ReduceMotion)Math.Clamp(value, 0, 2); }
     /// <summary>How long a creature wears a style.</summary>
     public double EffectStyleSeconds { get => effectStyleSeconds; set => Put(ref effectStyleSeconds, Math.Clamp(value, EffectStyleSecondsMin, EffectStyleSecondsMax), "effectStyleSeconds"); }
-    /// <summary>The season's particles and the fireflies come out for this long...</summary>
+    /// <summary>The winter snow comes out for this long...</summary>
     public double EffectsAmbientSeconds { get => effectsAmbientSeconds; set => Put(ref effectsAmbientSeconds, Math.Clamp(value, EffectsAmbientSecondsMin, EffectsAmbientSecondsMax), "effectsAmbientSeconds"); }
     /// <summary>...once in this many minutes, the first time one whole wait after launch.</summary>
     public double EffectsAmbientEveryMinutes { get => effectsAmbientEveryMinutes; set => Put(ref effectsAmbientEveryMinutes, Math.Clamp(value, EffectsAmbientEveryMin, EffectsAmbientEveryMax), "effectsAmbientEveryMinutes"); }
@@ -91,11 +91,9 @@ public sealed partial class AppSettings
     {
         Enabled = effectsEnabled,
         On = Effects.Styles.Where(s => EffectOn(s.Key())).ToHashSet(),
-        // The fireflies and the season's particles have their own switches on Weather & Sky.
+        // The winter snow has its own switch on the Snow page.
         MomentsOn = Effects.Moments.Where(m => !m.Ambient() && EffectOn(m.Key()))
-            .Concat(new (bool On, Effects.Moment M)[] { (skyFireflies, Effects.Moment.Night), (skyWinterSnow, Effects.Moment.Winter),
-                                                        (skyAutumnLeaves, Effects.Moment.Autumn), (skySpringPetals, Effects.Moment.Spring) }
-                    .Where(x => x.On).Select(x => x.M))
+            .Concat(skyWinterSnow ? new[] { Effects.Moment.Winter } : Array.Empty<Effects.Moment>())
             .ToHashSet(),
         Frequency = effectsFrequency,
         ReduceMotion = effectsReduceMotion.IsOn(systemReduceMotion),

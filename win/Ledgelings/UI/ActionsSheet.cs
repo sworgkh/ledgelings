@@ -93,7 +93,7 @@ public static class ActivitiesTips
     public static string Games => L10n.Tr("Turn games on or off");
     public static string Done => L10n.Tr("Put the sheet away (Return)");
     public static string Styles => L10n.Tr("Put a style on a creature (Y)");
-    public static string Weather => L10n.Tr("Make it snow, rain or blow (W)");
+    public static string Weather => L10n.Tr("Make it snow (W)");
     public static string Who => L10n.Tr("Choose who wears it (Tab)");
 }
 
@@ -509,7 +509,7 @@ public sealed class ActionsSheet : Window
         var styles = new PixelButton { Content = L10n.Tr("STYLES…"), Small = true, Margin = new Thickness(0, 0, 6, 0), ToolTip = ActivitiesTips.Styles };
         styles.Click += (_, _) => GoTo(ActionsPage.Styles);
         links.Children.Add(styles);
-        var weather = new PixelButton { Content = L10n.Tr("WEATHER…"), Small = true, Margin = new Thickness(0, 0, 6, 0), ToolTip = ActivitiesTips.Weather };
+        var weather = new PixelButton { Content = L10n.Tr("SNOW…"), Small = true, Margin = new Thickness(0, 0, 6, 0), ToolTip = ActivitiesTips.Weather };
         weather.Click += (_, _) => GoTo(ActionsPage.Weather);
         links.Children.Add(weather);
         var settingsButton = new PixelButton { Content = ActionsLink.Settings.Title(), Small = true, Margin = new Thickness(0, 0, 6, 0) };
@@ -882,10 +882,10 @@ public sealed class ActionsSheet : Window
 
     // MARK: Weather
 
-    /// <summary>The Weather page's rows, 1 to 5: each weather, then Clear sky (null).</summary>
+    /// <summary>The Weather page's rows, 1 and 2: Snow, then Clear sky (null).</summary>
     private static readonly IReadOnlyList<Weather.Kind?> WeatherRows = Weather.Kinds.Select(k => (Weather.Kind?)k).Append(null).ToList();
 
-    /// <summary>Creature Actions › Weather (SPEC §7.20): a row per weather, its picture, name and what it does; then Clear sky.</summary>
+    /// <summary>Creature Actions › Snow (SPEC §7.20): Snow, its picture, name and what it does; then Clear sky.</summary>
     private UIElement WeatherPage()
     {
         var sheet = new StackPanel
@@ -895,7 +895,7 @@ public sealed class ActionsSheet : Window
         };
         sheet.Children.Add(new TextBlock
         {
-            Text = L10n.Tr("WEATHER · WHAT SHOULD IT DO?"),
+            Text = L10n.Tr("SNOW · WHAT SHOULD IT DO?"),
             FontFamily = mono, FontSize = Pixel.Title, FontWeight = FontWeights.Bold, Foreground = faintInk, Margin = new Thickness(0, 0, 0, 10),
         });
         var list = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -903,13 +903,13 @@ public sealed class ActionsSheet : Window
         {
             var kind = WeatherRows[k];
             var title = (kind?.Title() ?? L10n.Tr("Clear sky")).ToUpper(Languages.Current.Culture());
-            var what = kind?.Detail() ?? L10n.Tr("Whatever falls eases off; the snow lying there melts slowly");
+            var what = kind?.Detail() ?? L10n.Tr("The snow eases off; what lies there melts slowly");
             var (face, _, detail) = RowFace(ActionIcons.Weather(kind), title, what, kind is null ? L10n.Tr("CLEAR") : L10n.Tr("START"));
             detail.Text = (k + 1).ToString();
             var button = new PixelButton
             {
                 Content = face, Padding = new Thickness(0), Margin = new Thickness(0, k == 0 ? 0 : ActivityGap, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
-                ToolTip = kind is { } w ? L10n.Tr("Start %@ now (%d)", w.Title().ToLower(Languages.Current.Culture()), k + 1) : L10n.Tr("Let the weather ease off now (%d)", k + 1),
+                ToolTip = kind is { } w ? L10n.Tr("Start %@ now (%d)", w.Title().ToLower(Languages.Current.Culture()), k + 1) : L10n.Tr("Let the snow ease off now (%d)", k + 1),
             };
             button.Click += (_, _) => PlayWeather(kind);
             list.Children.Add(button);
@@ -934,7 +934,7 @@ public sealed class ActionsSheet : Window
     {
         if (folding) return;
         if (kind is { } k) { colony.StartWeather(k); After(L10n.Tr("%@ now.", k.Title())); }
-        else { colony.ClearWeather(); After(L10n.Tr("The weather clears.")); }
+        else { colony.ClearWeather(); After(L10n.Tr("The snow eases off.")); }
     }
 
     private void NextWearer()

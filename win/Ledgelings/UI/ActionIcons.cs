@@ -111,7 +111,7 @@ public static class ActionIcons
 
     private static readonly Dictionary<string, Bitmap?> weatherPictures = new();
 
-    /// <summary>Each weather's picture, and Clear sky's (null): a snowman, an umbrella, gusts, one inside out, the sun.</summary>
+    /// <summary>Each weather's picture, and Clear sky's (null): a snowman and the sun.</summary>
     public static Bitmap? Weather(Core.Weather.Kind? kind)
     {
         var key = kind?.ToString() ?? "clear";

@@ -14,7 +14,7 @@ public static class Effects
     /// <summary>The features a moment belongs to, which is how the settings page groups them.</summary>
     public enum Feature
     {
-        Screens, MovingAbout, CursorGrab, BallGames, Bonds, SpriteKit, Creatures, Garden, Beds, Night, Seasons,
+        Screens, MovingAbout, CursorGrab, BallGames, Bonds, SpriteKit, Creatures, Garden, Beds, Seasons,
         Reminders, Calendar, Dictation, Translate, Clipboard, Costs,
     }
 
@@ -22,7 +22,7 @@ public static class Effects
     public enum Moment
     {
         LeaveScreen, ArriveScreen, HardLanding, Dizzy, Goal, Friends, NewArrival, Poof, Bloom, Asleep,
-        Night, Winter, Autumn, Spring, HeyLook, ClockTicking, Listening, Translating, Copied, MoneySpent,
+        Winter, HeyLook, ClockTicking, Listening, Translating, Copied, MoneySpent,
     }
 
     /// <summary>How often styles play on their own.</summary>
@@ -98,7 +98,6 @@ public static class Effects
         Feature.Creatures => "Creatures",
         Feature.Garden => "Garden",
         Feature.Beds => "Beds",
-        Feature.Night => "Night",
         Feature.Seasons => "Seasons",
         Feature.Reminders => "Reminders",
         Feature.Calendar => "Calendar",
@@ -123,8 +122,7 @@ public static class Effects
         Moment.Poof => Feature.Creatures,
         Moment.Bloom => Feature.Garden,
         Moment.Asleep => Feature.Beds,
-        Moment.Night => Feature.Night,
-        Moment.Winter or Moment.Autumn or Moment.Spring => Feature.Seasons,
+        Moment.Winter => Feature.Seasons,
         Moment.HeyLook => Feature.Reminders,
         Moment.ClockTicking => Feature.Calendar,
         Moment.Listening => Feature.Dictation,
@@ -146,10 +144,7 @@ public static class Effects
         Moment.Poof => "spawn/poof",
         Moment.Bloom => "nature/healing-bloom",
         Moment.Asleep => "status/sleep",
-        Moment.Night => "weather/fireflies",
         Moment.Winter => "weather/snow",
-        Moment.Autumn => "weather/falling-leaves",
-        Moment.Spring => "weather/cherry-blossoms",
         Moment.HeyLook => "ui/exclamation",
         // The dial the owner picked from the pictures, ticking round; the magic circle is Translate's.
         Moment.ClockTicking => "status/slowed",
@@ -171,10 +166,7 @@ public static class Effects
         Moment.Poof => "Poof, gone",
         Moment.Bloom => "A flower comes up",
         Moment.Asleep => "Fast asleep",
-        Moment.Night => "Night falls",
         Moment.Winter => "Winter",
-        Moment.Autumn => "Autumn",
-        Moment.Spring => "Spring",
         Moment.HeyLook => "Hey, look!",
         Moment.ClockTicking => "Clock ticking",
         Moment.Listening => "Listening",
@@ -196,10 +188,7 @@ public static class Effects
         Moment.Poof => "A poof when a creature is removed",
         Moment.Bloom => "Leaves and sparkles when a flower is planted",
         Moment.Asleep => "Floating Zs and a nightcap, in place of the plain Zs",
-        Moment.Night => "Fireflies along the bottom of the screen after dark",
         Moment.Winter => "Snow drifting down, December to February",
-        Moment.Autumn => "Leaves falling, September to November",
-        Moment.Spring => "Petals drifting, March to May",
         Moment.HeyLook => "An exclamation mark when a reminder is due",
         Moment.ClockTicking => "A ticking clock five minutes before a meeting in your calendar",
         Moment.Listening => "Charging up while you dictate",
@@ -209,7 +198,7 @@ public static class Effects
     });
 
     /// <summary>Plays over the screen's bottom edge for a while rather than on one creature.</summary>
-    public static bool Ambient(this Moment m) => m is Moment.Night or Moment.Winter or Moment.Autumn or Moment.Spring;
+    public static bool Ambient(this Moment m) => m is Moment.Winter;
 
     /// <summary>Plays for as long as something lasts (asleep, listening, translating), not once.</summary>
     public static bool Held(this Moment m) => m is Moment.Asleep or Moment.Listening or Moment.Translating;
@@ -293,14 +282,8 @@ public static class Effects
         _ => Season.Autumn,
     };
 
-    /// <summary>Its moment, if it has one: summer has none.</summary>
-    public static Moment? MomentOf(this Season s) => s switch
-    {
-        Season.Winter => Moment.Winter,
-        Season.Spring => Moment.Spring,
-        Season.Autumn => Moment.Autumn,
-        _ => null,
-    };
+    /// <summary>Its moment, if it has one: only winter has (its light snow).</summary>
+    public static Moment? MomentOf(this Season s) => s == Season.Winter ? Moment.Winter : null;
 
     /// <summary>The week round Halloween: 25 October to 1 November.</summary>
     public static bool AroundHalloween(DateTime date) => (date.Month == 10 && date.Day >= 25) || (date.Month == 11 && date.Day == 1);
@@ -376,11 +359,9 @@ public static class Effects
         public double NowAndThenChance(double step) => 1 - Math.Exp(-step / (Switches.Frequency.EveryMinutes() * 60));
     }
 
-    /// <summary>The ambient moment (fireflies or the season's particles) to show at <paramref name="date"/>, or null:
-    /// fireflies after dark come before the season.</summary>
-    public static Moment? AmbientAt(DateTime date, bool isNight, Switches switches)
+    /// <summary>The ambient moment (the winter's light snow) to show at <paramref name="date"/>, or null.</summary>
+    public static Moment? AmbientAt(DateTime date, Switches switches)
     {
-        if (isNight && switches.Allows(Moment.Night)) return Moment.Night;
         return SeasonOf(date).MomentOf() is { } m && switches.Allows(m) ? m : null;
     }
 

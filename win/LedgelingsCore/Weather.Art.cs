@@ -48,54 +48,6 @@ public static partial class Weather
         }
     }
 
-    /// <summary>The colours an umbrella may take, one per creature or group: bright and flat.</summary>
-    public static readonly FXColor[] UmbrellaColours = new[] { "#e8463c", "#f2b134", "#3d9be9", "#5bbf5a", "#b55fd6", "#ef7fb0", "#2fb8a8", "#f07c2a" }.Select(FX.Hex).ToArray();
-    static readonly FXColor Handle = FX.Hex("#3a2a1e");
-
-    /// <summary>The colour of <paramref name="name"/>'s umbrella: always the same one for the same character.</summary>
-    public static FXColor UmbrellaColour(string name)
-    {
-        var h = 0;
-        foreach (var r in name.EnumerateRunes()) h = (h * 31 + r.Value) % 9973;
-        return UmbrellaColours[h % UmbrellaColours.Length];
-    }
-
-    /// <summary>An umbrella <paramref name="width"/> pixels across, open over whoever holds it (the handle's foot at the
-    /// bottom middle): a stepped dome with a scalloped rim. Inside out, the canopy is a cup pointing up, its ribs showing.</summary>
-    public static Art Umbrella(int width, FXColor colour, bool insideOut = false)
-    {
-        var w = Math.Max(12, width | 1);                 // odd, so the handle stands in the middle
-        int dome = UmbrellaDome(w), stick = 9, h = dome + stick + 1;
-        var a = new Art(w, h);
-        var mid = w / 2;
-        // Each row of the dome, from the top, reaches out as far as a quarter circle would: steps, not a curve.
-        var reach = Enumerable.Range(0, dome).Select(r =>
-        {
-            var k = 1 - (double)(r + 1) / dome;
-            return Math.Max(2, Math.Min(mid, (int)Math.Round(mid * Math.Sqrt(1 - k * k), MidpointRounding.AwayFromZero)));
-        }).ToArray();
-        for (int r = 0; r < dome; r++)
-        {
-            var row = insideOut ? dome - 1 - r : r;
-            for (int x = mid - reach[r]; x <= mid + reach[r]; x++) a.Set(x, row, colour);
-        }
-        // The rim: a notch between ribs every few pixels (open), or the ribs sticking out (inside out).
-        if (!insideOut)
-            for (int x = mid % 5; x < w; x += 5) if (x != mid) a.Set(x, dome - 1, 0);
-        a.ShapeUp(colour);
-        if (insideOut)
-            for (int x = mid % 5; x < w; x += 5) if (x != mid) a.Set(x, 0, Handle);
-        // The stick and the hook at its foot.
-        var top = insideOut ? dome - 1 : 1;
-        for (int y = top; y < dome + stick; y++) a.Set(mid, y, Handle);
-        a.Set(mid - 1, dome + stick, Handle);
-        a.Set(mid - 2, dome + stick - 1, Handle);
-        return a;
-    }
-
-    /// <summary>Rows in an umbrella's dome <paramref name="width"/> pixels across: a third as tall as it is wide, at least five.</summary>
-    public static int UmbrellaDome(int width) => Math.Max(5, width / 3);
-
     /// <summary>A tiny snowman: two square blocks of snow, black square eyes, a carrot nose.</summary>
     public static Art Snowman()
     {
@@ -120,28 +72,6 @@ public static partial class Weather
         return a;
     }
 
-    /// <summary>A drop of water falling off a wet creature.</summary>
-    public static Art Drip()
-    {
-        var a = new Art(1, 2);
-        a.Set(0, 0, FX.Hex("#b4d4ff")); a.Set(0, 1, FX.Hex("#4f82d6"));
-        return a;
-    }
-
-    /// <summary>Three gusts of wind, stepped streaks: the Wind row's picture.</summary>
-    public static Art Gusts()
-    {
-        var c = FX.Hex("#9fc2e0");
-        var a = new Art(16, 11);
-        foreach (var (y, x0, x1) in new[] { (1, 2, 12), (5, 0, 15), (8, 4, 13) })
-        {
-            for (int yy = y; yy <= y + 1; yy++) for (int x = x0; x <= x1; x++) a.Set(x, yy, c);
-            a.Set(x1 - 1, y - 1, c); a.Set(x1, y - 1, c);          // the curl at the tip, a step up
-        }
-        a.ShapeUp(c);
-        return a;
-    }
-
     /// <summary>The sun, a square with four stubby rays: Clear sky's picture.</summary>
     public static Art Sun()
     {
@@ -153,13 +83,6 @@ public static partial class Weather
         return a;
     }
 
-    /// <summary>Each weather's picture, and Clear sky's (null): for a menu or a button.</summary>
-    public static Art Icon(Kind? kind) => kind switch
-    {
-        Kind.Snow => Snowman(),
-        Kind.Rain => Umbrella(15, UmbrellaColours[2]),
-        Kind.Wind => Gusts(),
-        Kind.Storm => Umbrella(15, UmbrellaColours[4], insideOut: true),
-        _ => Sun(),
-    };
+    /// <summary>Snow's picture, and Clear sky's (null): for a menu or a button.</summary>
+    public static Art Icon(Kind? kind) => kind is null ? Sun() : Snowman();
 }

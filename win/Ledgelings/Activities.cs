@@ -4,11 +4,11 @@ namespace Ledgelings;
 
 /// <summary>Everything big that runs on the screen for a while and must stop the moment the owner needs the
 /// computer (SPEC §7.17): a dive, a surf, a game. Each registers how to tell it is running and how to stop it;
-/// Stop activity (Ctrl+Alt+Q, the tray, the Stop button in the top-right corner) calls <see cref="StopAll"/>. Nothing
+/// Stop activity (Ctrl+Alt+Q, the tray, the Stop button in the bottom-right corner) calls <see cref="StopAll"/>. Nothing
 /// else does: a click or a key in another app goes on to that app and the activity runs on.</summary>
 public sealed class Activities
 {
-    /// <summary>Weather: the weather, the season's light particles and the fireflies (Settings › Weather &amp; Sky).</summary>
+    /// <summary>Weather: snow and the winter snow (Settings › Snow).</summary>
     public enum Kind { Surf, Dive, Game, Weather }
 
     public static Activities Shared { get; } = new();

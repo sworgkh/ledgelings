@@ -73,11 +73,13 @@ public class DivingSettingsTests
     [Fact]
     public void TheStopButtonHasItsPictureAndItsTag()
     {
-        using var plain = StopButtonPainter.Button("Stop · Ctrl + Alt + Q", hovered: false);
-        using var hovered = StopButtonPainter.Button("Stop · Ctrl + Alt + Q", hovered: true);
+        // Only the 12-pixel stop sign, no words on it; the words are its tag.
+        using var plain = StopButtonPainter.Button(hovered: false);
+        using var hovered = StopButtonPainter.Button(hovered: true);
         Assert.NotNull(plain);
-        Assert.True(plain!.Width > plain.Height * 4 && hovered!.Width == plain.Width);
-        Assert.NotEqual(plain.GetPixel(plain.Width - 4, 3), hovered.GetPixel(hovered.Width - 4, 3));      // lighter under the pointer
+        Assert.True(plain!.Width == 12 && plain.Height == 12 && hovered!.Width == 12 && hovered.Height == 12);
+        Assert.NotEqual(plain.GetPixel(5, 3), hovered.GetPixel(5, 3));      // the red lighter under the pointer
+        Assert.Equal(0, plain.GetPixel(0, 0).A);                            // transparent round its stepped corners
         using var tag = StopButtonPainter.Tag(StopButton.Tag("Ctrl + Alt + Q"));
         Assert.NotNull(tag);
     }

@@ -168,23 +168,29 @@ public class DiveTests
     }
 
     [Fact]
-    public void TheStopButtonSaysWhatToPressAndSitsTopRightClearOfABoard() => Languages.With(Language.English, () =>
+    public void TheStopButtonSitsInTheBottomRightCornerAboveTheTaskbarClearOfTheCreaturesAndABoard() => Languages.With(Language.English, () =>
     {
-        Assert.Equal("Stop · Ctrl + Alt + Q", StopButton.Label("Ctrl + Alt + Q"));
+        // Only the sign on the button; the words are its hover tag.
         Assert.Equal("Stop the activity (Ctrl + Alt + Q)", StopButton.Tag("Ctrl + Alt + Q"));
-        Assert.Equal("Stop", StopButton.Label(null));
+        Assert.Equal("Stop the activity", StopButton.Tag(null));
         var screen = new Rect(1920, -1080, 1920, 1080);
-        var place = StopButton.Frame(300, 40, screen, topInset: 0);
-        Assert.Equal(screen.MaxX - StopButton.Margin, place.MaxX);
-        Assert.Equal(screen.MaxY - StopButton.Margin, place.MaxY);
-        var board = new Rect(3500, -60, 400, 50);
-        var below = StopButton.Frame(300, 40, screen, 0, new[] { board });
-        Assert.False(below.Intersects(board));
-        Assert.True(below.MaxY <= board.MinY);
-        Assert.Equal(place, StopButton.Frame(300, 40, screen, 0, new[] { new Rect(2000, -60, 400, 50) }));     // a board elsewhere is no matter
+        var corner = StopButton.Frame(24, 24, screen);
+        Assert.Equal(screen.MaxX - StopButton.Margin, corner.MaxX);                       // the bottom-right corner
+        Assert.Equal(screen.MinY + StopButton.Margin, corner.MinY);
+        // The tallest creature is 60 points: none on the floor or up the wall stands on it.
+        var place = StopButton.Frame(24, 24, screen, bottomInset: 0, clearance: 60);
+        Assert.Equal(screen.MaxX - 60 - StopButton.Margin, place.MaxX);
+        Assert.Equal(screen.MinY + 60 + StopButton.Margin, place.MinY);
+        // A taskbar taller than the creatures: above the taskbar.
+        var taskbar = StopButton.Frame(24, 24, screen, bottomInset: 80, clearance: 60);
+        Assert.True(taskbar.MinY == screen.MinY + 80 + StopButton.Margin && taskbar.MaxX == place.MaxX);
+        var board = new Rect(3700, -1020, 200, 50);
+        var above = StopButton.Frame(24, 24, screen, clearance: 60, avoiding: new[] { board });
+        Assert.True(!above.Intersects(board) && above.MinY >= board.MaxY && above.MaxX == place.MaxX);
+        Assert.Equal(place, StopButton.Frame(24, 24, screen, clearance: 60, avoiding: new[] { new Rect(2000, -1020, 400, 50) }));     // a board elsewhere is no matter
         Assert.Equal(12, StopButton.Icon.Length);
         Assert.All(StopButton.Icon, row => Assert.Equal(12, row.Length));
-        Languages.With(Language.Russian, () => Assert.Equal("Стоп · Ctrl + Alt + Q", StopButton.Label("Ctrl + Alt + Q")));
+        Languages.With(Language.Russian, () => Assert.Equal("Остановить занятие (Ctrl + Alt + Q)", StopButton.Tag("Ctrl + Alt + Q")));
     });
 
     [Fact]

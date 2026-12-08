@@ -27,7 +27,7 @@ public sealed partial class Colony
             snapshots.Add(new CreatureSnapshot
             {
                 Position = new Pt(p.X - inward.Dx * sink, p.Y - inward.Dy * sink),
-                Rotation = c.Rotation + WeatherLean(i),
+                Rotation = c.Rotation,
                 IsMirrored = c.IsMirrored,
                 Image = image,
                 Scale = sizes[i],
@@ -60,7 +60,6 @@ public sealed partial class Colony
         var surf = SurfWater();
         var stop = StopButtonNow();
         var loose = LooseEffectSnapshots();
-        var ambient = AmbientSnapshots();
         var skies = WeatherPictures();
         foreach (var e in snapshots.Select(s => s.Effect).OfType<CreatureEffect>()) fxPictures.AddRange(new[] { e.Back, e.Front }.OfType<Bitmap>());
         foreach (var e in loose) fxPictures.AddRange(new[] { e.Back, e.Front }.OfType<Bitmap>());
@@ -68,7 +67,7 @@ public sealed partial class Colony
             overlays[k].Render(snapshots, z, atlas.CellSize, zCell, flowerCell, inFlight, stars, home, houseCell, garden: planted, beds: sleepers, bedCell: BedCell,
                                plane: plane, planeCell: planeCell, reminder: reminder,
                                tea: table, teaCell: TeaCell, props: props, propCell: PlayCell, water: water, surf: surf,
-                               stop: stop?.Overlay == k ? stop : null, loose: loose, ambient: ambient, weather: skies);
+                               stop: stop?.Overlay == k ? stop : null, loose: loose, weather: skies);
         foreach (var b in used) b.Dispose();
     }
 }

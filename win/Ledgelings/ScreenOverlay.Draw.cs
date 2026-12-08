@@ -162,28 +162,6 @@ public sealed partial class ScreenOverlay
         }
     }
 
-    /// <summary>The ambient particles along the bottom edge, a tile at a time, each standing on its monitor's bottom.</summary>
-    private void AddAmbient(List<(Rectangle, Action<Graphics>)> ops, IReadOnlyList<AmbientTile>? tiles)
-    {
-        if (tiles is null) return;
-        foreach (var t in tiles)
-        {
-            if (t.Image is not { } image) continue;
-            var w = (float)(image.Width * t.Scale);
-            var h = (float)(image.Height * t.Scale);
-            var corner = ToWindow(t.BottomLeft);      // the bottom-left corner, y down from here
-            var rect = new RectangleF(corner.X, corner.Y - h, w, h);
-            if (!rect.IntersectsWith(new RectangleF(0, 0, Monitor.Width, Monitor.Height))) continue;
-            ops.Add((Rectangle.Round(RectangleF.Inflate(rect, 1, 1)), g =>
-            {
-                g.InterpolationMode = InterpolationMode.NearestNeighbor;
-                g.PixelOffsetMode = PixelOffsetMode.Half;
-                g.SmoothingMode = SmoothingMode.None;
-                g.DrawImage(image, rect, new RectangleF(0, 0, image.Width, image.Height), GraphicsUnit.Pixel);
-            }));
-        }
-    }
-
     private void AddHouse(List<(Rectangle, Action<Graphics>)> ops, HouseSnapshot? house, Size cell)
     {
         if (house is null || house.Image is null || house.Scale <= 0) return;
