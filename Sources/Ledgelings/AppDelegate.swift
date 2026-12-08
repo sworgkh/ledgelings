@@ -21,11 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         openRelationships: { [weak self] in self?.relationshipsWindow.show() },
         seedMemory: { [weak self] dryRun in await self?.seedMemory(dryRun: dryRun) ?? "" })
     private lazy var relationshipsWindow = RelationshipsWindowController(settings: settings, bonds: bonds)
-    private lazy var weatherWindow: WeatherWindowController = {
-        let made = WeatherWindowController(settings: settings)
-        made.play = { [weak self] in self?.playWeather($0) }
-        return made
-    }()
     private lazy var note = ReminderNoteController(reminders: reminders, settings: settings, keeper: { [weak self] in self?.colony?.noteKeeper() })
     private lazy var actions = ActionsController(settings: settings, colony: { [weak self] in self?.colony },
                                                  addReminder: { [weak self] in self?.openReminders() },
@@ -61,9 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let voiceItem = NSMenuItem(title: "", action: #selector(toggleVoice), keyEquivalent: "v")
     private let activitiesItem = NSMenuItem(title: "", action: #selector(openActivities), keyEquivalent: "")
     private let diveItem = NSMenuItem(title: "", action: #selector(toggleDive), keyEquivalent: "")
-    /// Weather › Snow, Rain, Wind, Storm, Clear: one by hand, at any time.
+    /// Weather › Snow, Clear: by hand, at any time.
     private let weatherItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    /// Shown only while weather, the season's particles or the fireflies are out.
+    /// Shown only while snow is out.
     private let stopWeatherItem = NSMenuItem(title: "", action: #selector(stopWeather), keyEquivalent: "")
     private let stopActivityItem = NSMenuItem(title: "", action: #selector(stopActivity), keyEquivalent: "")
     private let relationshipsItem = NSMenuItem(title: "", action: #selector(openRelationships), keyEquivalent: "")
@@ -458,14 +453,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // `--drag-check`: every window that moves, dragged on the real screen and reopened (`DragCheck`).
         if args.contains("--drag-check") {
             let (settings, tools, translate, readAloud, picker, actions, note) = (settings, toolsScreen, translate, readAloud, picker, actions, note)
-            let (settingsWindow, relationships, snippets, chat, weatherWindow) = (settingsWindow, relationshipsWindow, snippetsWindow, chat, weatherWindow)
+            let (settingsWindow, relationships, snippets, chat) = (settingsWindow, relationshipsWindow, snippetsWindow, chat)
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
                 let targets: [DragCheck.Target] = [
                     .init(window: .settings, open: { settingsWindow.show() }, close: { DragCheck.close(titled: tr("Ledgelings Settings")) },
                           place: { DragCheck.titled(tr("Ledgelings Settings")) }),
-                    .init(window: .weather, open: { weatherWindow.show() }, close: { weatherWindow.close() },
-                          place: { DragCheck.titled(tr("Weather & Sky")) }),
                     .init(window: .relationships, open: { relationships.show() }, close: { DragCheck.close(titled: tr("Relationships")) },
                           place: { DragCheck.titled(tr("Relationships")) }),
                     .init(window: .snippets, open: { snippets.show() }, close: { DragCheck.close(titled: tr("Snippets")) },
@@ -699,8 +692,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             colony.fx.trace = say
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
-                if let kind { colony.startWeather(kind) } else if let light { colony.startAmbient(light, preview: true) } else {
-                    FileHandle.standardError.write(Data("weather: snow, rain, wind, storm, winter, autumn, spring or night\n".utf8)); exit(1)
+                if let kind { colony.startWeather(kind) } else if let light { colony.startLight(light, byHand: true) } else {
+                    FileHandle.standardError.write(Data("weather: snow or winter\n".utf8)); exit(1)
                 }
                 // How many are falling, and where the newest were born (below zero: above the top edge).
                 let counting = Task { @MainActor in
@@ -716,7 +709,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     try? await Task.sleep(for: .seconds(stopAfter))
                     if args.contains("--stop-activity") { Activities.shared.stopAll(why: "--stop-activity") } else { colony.clearWeather(); colony.easeLight() }
                 }
-                while colony.weatherShowing || colony.weather.light != nil || colony.fx.ambient != nil || colony.weather.stoppingSince != nil {
+                while colony.weatherShowing || colony.weather.light != nil || colony.weather.stoppingSince != nil {
                     try? await Task.sleep(for: .seconds(0.2))
                 }
                 counting.cancel()
@@ -762,7 +755,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     if let at = colony.stopButton(), button == nil {
                         button = at.frame
                         log(String(format: "stop button at (%.0f, %.0f) %.0f×%.0f on %@: %@", at.frame.minX, at.frame.minY, at.frame.width,
-                                   at.frame.height, colony.overlays[at.overlay].display.name, StopButton.label(spokenShortcut: colony.stopShortcutSpoken)))
+                                   at.frame.height, colony.overlays[at.overlay].display.name, StopButton.tag(spokenShortcut: colony.stopShortcutSpoken)))
                     }
                     if let stopAfter, stopped == nil, Date().timeIntervalSince(start) > stopAfter + 1 {
                         stopped = Date()
@@ -892,13 +885,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let out = URL(fileURLWithPath: CommandLine.arguments[shot + 1])
                 Task { @MainActor [settingsWindow] in
                     try? await Task.sleep(for: .seconds(2))
-                    do {
-                        // Weather & Sky's page opens its own window: that window is the picture, the page beside it.
-                        if SettingsPage.named(name) == .weather {
-                            try self.weatherWindow.snapshot(to: out)
-                            try settingsWindow.snapshot(to: out.deletingPathExtension().appendingPathExtension("page.png"))
-                        } else { try settingsWindow.snapshot(to: out) }
-                    } catch { FileHandle.standardError.write(Data("Ledgelings snapshot: \(error)\n".utf8)) }
+                    do { try settingsWindow.snapshot(to: out) } catch { FileHandle.standardError.write(Data("Ledgelings snapshot: \(error)\n".utf8)) }
                     exit(0)
                 }
             }
@@ -980,21 +967,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             item.representedObject = "clear"
             item.state = now == nil ? .on : .off
-            item.toolTip = tr("Let the weather ease off now")
+            item.toolTip = tr("Let the snow ease off now")
             return item
         }(), {
-            let item = NSMenuItem(title: tr("Pause Weather for Today"), action: #selector(togglePauseWeather), keyEquivalent: "")
+            let item = NSMenuItem(title: tr("Pause Snow for Today"), action: #selector(togglePauseWeather), keyEquivalent: "")
             item.target = self
             item.state = settings.weatherPaused() ? .on : .off
-            item.toolTip = tr("No weather, falling leaves, petals or fireflies until tomorrow; what is out now stops")
+            item.toolTip = tr("No snow until tomorrow; what is falling now stops")
             return item
         }(), .separator(), {
-            let item = NSMenuItem(title: tr("Weather & Sky Settings…"), action: #selector(openWeatherSettings), keyEquivalent: "")
+            let item = NSMenuItem(title: tr("Snow Settings…"), action: #selector(openWeatherSettings), keyEquivalent: "")
             item.target = self
             return item
         }()]
-        stopWeatherItem.title = tr("Stop Weather")
-        stopWeatherItem.toolTip = tr("The weather, the falling leaves and the fireflies fade out now, and the snow lying goes")
+        stopWeatherItem.title = tr("Stop Snow")
+        stopWeatherItem.toolTip = tr("The snow fades out now, and the snow lying goes")
         stopWeatherItem.isHidden = colony?.weatherRunning != true
         stopActivityItem.title = settings.stopActivityShortcutEnabled
             ? tr("Stop Activity (%@)", GlobalShortcut.spoken(settings.stopActivityShortcut)) : tr("Stop Activity")
@@ -1268,7 +1255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         activities.register(.game, isRunning: { [weak self] in self?.colony?.play != nil }, stop: { [weak self] in
             self?.colony?.endPlay(completed: false); self?.colony?.render()
         })
-        // The weather and the sky fade out over a second, the piles with them; nothing is switched off.
+        // The snow fades out over a second, the piles with it; nothing is switched off.
         activities.register(.weather, isRunning: { [weak self] in self?.colony?.weatherRunning == true },
                             stop: { [weak self] in self?.colony?.stopWeather(why: "stop activity") })
         stopShortcut = GlobalShortcut(settings: settings, enabled: settings.$stopActivityShortcutEnabled, shortcut: settings.$stopActivityShortcut,
@@ -1277,7 +1264,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow.startDive = { [weak self] in self?.colony?.startDive() }
         settingsWindow.previewEffect = { [weak self] name in if self?.colony?.preview(name) != true { NSSound.beep() } }
         settingsWindow.playWeather = { [weak self] name in self?.playWeather(name) }
-        settingsWindow.openWeather = { [weak self] in self?.weatherWindow.show() }
         settingsWindow.allowCalendar = { [weak self] in
             Task { @MainActor in
                 guard let colony = self?.colony else { return }
@@ -1289,11 +1275,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func weatherChosen(_ item: NSMenuItem) { playWeather(item.representedObject as? String ?? "clear") }
     @objc private func stopWeather() { playWeather("stop") }
     @objc private func togglePauseWeather() { playWeather(settings.weatherPaused() ? "resume" : "pause") }
-    @objc private func openWeatherSettings() { weatherWindow.show() }
+    @objc private func openWeatherSettings() { settingsWindow.show(.weather) }
 
-    /// A weather by name now, `clear` (ease off), `stop` (fade out at once), `pause` (for today) or `resume`; a
-    /// season's particles (`winter`, `autumn`, `spring`) or the fireflies (`night`): from the menu, the Weather &
-    /// Sky page and Creature Actions.
+    /// Snow by name now (`snow`), `clear` (ease off), `stop` (fade out at once), `pause` (for today) or `resume`;
+    /// the winter's light snow (`winter`): from the menu, the Snow page and Creature Actions.
     func playWeather(_ name: String) {
         guard let colony else { return }
         switch name {
@@ -1305,7 +1290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case "resume": settings.pauseWeather(false)
         default:
             if let kind = Weather.Kind(rawValue: name) { colony.startWeather(kind) }
-            else if let moment = Effects.Moment(rawValue: name), moment.ambient { if !colony.startAmbient(moment, preview: true) { NSSound.beep() } }
+            else if let moment = Effects.Moment(rawValue: name), moment.ambient { if !colony.startLight(moment, byHand: true) { NSSound.beep() } }
         }
     }
 

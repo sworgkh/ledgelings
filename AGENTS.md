@@ -110,7 +110,7 @@ with `scripts/make-app.sh`, installed and seen working.
 - `build/Ledgelings.app/Contents/MacOS/Ledgelings --settings <page> --snapshot out.png`
   writes a settings page to a PNG (pages: creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, chases, play, ballgames, surfing, diving,
   talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, clipboardpasting, screenshots, dictation, translate, savedtranslations, readaloud, costs, chats;
-  `--settings-search <words>` searches and opens the first place; `weather` opens the Weather & Sky window and writes it, the page beside it as `out.page.png`;
+  `--settings-search <words>` searches and opens the first place; `weather` (or `snow`) is the Snow page;
   `productivity`, the old tools tab, still opens Reminders).
 - `--layout-check` opens every settings page in turn and prints whether a column scrolls
   (`layout voice: fits, fits`, `layout sidebar: fits`); exit 1 if a page or the sidebar does
@@ -164,18 +164,18 @@ with `scripts/make-app.sh`, installed and seen working.
   dive ended by a click on the Stop button and a third by Stop activity's shortcut, printing each step and how long the
   screen took to clear (`stop button: water, fish and gear gone after 0.03 s`); stills beside it (`…-button.png`, `…-button-tag.png`).
   `--dive [--stop-after 8]` (or `--surf`) runs one on the real screen, printing each step and where the Stop button
-  stands (`stop button at (1588, 1042) 330×42 on Built-in Retina Display: Stop · Control + Option + Q`), and quits once
+  stands (`stop button at (1624, 86) 24×24 on Built-in Retina Display: Stop the activity (Control + Option + Q)`), and quits once
   they are out (or after pressing Stop activity, or a click on the Stop button, printing how long the screen took to clear).
   `--shortcut` lists `shortcut ⌃⌥Q stop activity registered`; pressing it prints `shortcut pressed: stop activity (…)`.
 - `--effects-film out.mp4` films every style on Blocky and Boo, then every moment, offscreen, printing each start
   (`fx 3.20 Smitten on Boo`, `fx 9.10 moment goal Blocky`), and writes `…-contact.png` beside it: every effect at its
   height, captioned. `--effect <name> [--on Blocky]` plays one style or moment (`frost`, `goal`, `winter`, or a pixelfx
   id) on the real screen and quits once it is over. `--actions --styles --snapshot out.png` writes Creature Actions › Styles.
-- `--weather-film out.mp4 [snow|rain|wind|storm]` films each weather offscreen with four creatures (Blocky and Boo close,
-  Sprout small on the top edge) over a pretend window, printing each step (`weather snow starts`, `snow pile bottom 6 px`,
-  `rain Blocky & Boo share an umbrella`, `rain Sprout umbrella full, falls`, `wind gust pushes Sprout 6 px`), writes stills
-  beside it (`…-snow-window.png`, `…-rain-shared.png`, `…-rain-falling.png`…); exit 1 if a step never happened.
-  `--weather <kind> [--stop-after 20]` starts one on the real screen and quits once it is over.
+- `--weather-film out.mp4 [snow]` films snow offscreen with four creatures (Blocky and Boo close, Sprout on the top edge)
+  over a pretend window, then the winter snow and Stop activity, printing each step (`weather snow starts`,
+  `snow pile bottom 6 px`, `snow falls off a window at 150: 420 flakes`), writes stills beside it (`…-snow-window.png`,
+  `…-snow-bottom.png`, `…-winter-top.png`…); exit 1 if a step never happened.
+  `--weather <snow|winter> [--stop-after 20]` starts one on the real screen and quits once it is over.
 - `--screens` prints every monitor (id, name, frame, `home`), the choice, the colony's bounds and
   where each creature is; `--screens all|N` also makes the choice live (N = monitor number left to
   right, from 1; saved like the menu does), prints every step of the move (`move Blocky hops off DELL U2415 (1)`,

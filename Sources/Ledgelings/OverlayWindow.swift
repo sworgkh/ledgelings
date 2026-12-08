@@ -18,15 +18,18 @@ struct Display: Equatable {
     var name: String
     /// Points at the top kept for the system: the menu bar, and the notch's band beside it.
     var topInset: CGFloat = 0
-    init(frame: CGRect, scale: CGFloat, id: String = "", name: String = "", topInset: CGFloat = 0) {
-        self.frame = frame; self.scale = scale; self.id = id; self.name = name; self.topInset = topInset
+    /// Points at the bottom the Dock keeps, when it stands there and does not hide itself.
+    var bottomInset: CGFloat = 0
+    init(frame: CGRect, scale: CGFloat, id: String = "", name: String = "", topInset: CGFloat = 0, bottomInset: CGFloat = 0) {
+        self.frame = frame; self.scale = scale; self.id = id; self.name = name; self.topInset = topInset; self.bottomInset = bottomInset
     }
     init(screen: NSScreen) {
         let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0
         let uuid = CGDisplayCreateUUIDFromDisplayID(number).map { CFUUIDCreateString(nil, $0.takeRetainedValue()) as String }
         // A menu bar that hides itself still slides down over the top: keep its height free all the same.
         let top = max(screen.frame.maxY - screen.visibleFrame.maxY, screen.safeAreaInsets.top, NSStatusBar.system.thickness)
-        self.init(frame: screen.frame, scale: screen.backingScaleFactor, id: uuid ?? "display-\(number)", name: screen.localizedName, topInset: top)
+        self.init(frame: screen.frame, scale: screen.backingScaleFactor, id: uuid ?? "display-\(number)", name: screen.localizedName, topInset: top,
+                  bottomInset: max(0, screen.visibleFrame.minY - screen.frame.minY))
     }
     static var attached: [Display] { NSScreen.screens.map(Display.init) }
 }

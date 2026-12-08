@@ -45,7 +45,7 @@ import Testing
         #expect(s.effectsDailyBudget == 1)
         #expect(!s.effectsCalendar)
         let switches = s.effectSwitches(systemReduceMotion: false)
-        #expect(switches.styles.count == 5 && switches.moments.count == 20)
+        #expect(switches.styles.count == 5 && switches.moments.count == 17)
     }
 
     @Test func aChangeSurvivesARelaunch() {

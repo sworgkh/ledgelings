@@ -60,7 +60,7 @@ struct DivingSettingsView: View {
             } header: {
                 SettingsHeader("Stop activity")
             } footer: {
-                Text(tr("The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, the Stop button in the top-right corner says what to press, and a click on it stops it too; so does Stop activity in the menu."))
+                Text(tr("The shortcut works in every app and ends whatever is running at once: a dive, a surf, a game. The water, the fish and the gear are gone within half a second. Clicks and keys in other apps never stop it. While something runs, a small stop sign stands in the bottom-right corner: hovering it says what to press, and a click on it stops it too; so does Stop activity in the menu."))
             }
 
             Section {

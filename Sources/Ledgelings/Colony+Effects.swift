@@ -9,12 +9,8 @@ final class EffectsState {
     var on: [Int: EffectPlayer] = [:]
     /// Effects standing on their own at a place: a creature that went in a poof.
     var loose: [(player: EffectPlayer, place: CGPoint, rotation: Double, scale: CGFloat, mirrored: Bool)] = []
-    /// The season's particles or the fireflies along each home monitor's bottom edge, a tile at a time.
-    var ambient: (moment: Effects.Moment, tiles: [EffectPlayer])?
-    var ambientImages: [CGImage?] = []
-    /// The ambient period Stop ended early: nothing comes back out until the next one.
+    /// The ambient period Stop ended early: the winter's light snow stays in until the next one.
     var stoppedPeriod = -1
-    var ambientNextDraw = 0.0
     let actors = EffectActors()
     /// The colony's clock when each creature last met anyone: left alone too long, it may frost over.
     var metAt: [Int: Double] = [:]
@@ -39,7 +35,7 @@ final class EffectsState {
 }
 
 /// The effects the creatures wear and the moments they mark (SPEC §7.19): styles that come and go, moments
-/// tied to the features, and the season's particles along the bottom edge. Every one passes `Effects.Rules`:
+/// tied to the features, and the winter's light snow. Every one passes `Effects.Rules`:
 /// its switch, Reduce motion and its cooldown. The overlay stays click-through: effects are only drawn.
 extension Colony {
     /// Effects drawn at this many frames a second at most: the screen's other frames show the last picture.
@@ -53,7 +49,7 @@ extension Colony {
         if fx.rules.switches != s { fx.rules.switches = s }
         // Switched off: whatever it was showing goes.
         for (_, p) in fx.on where !p.byHand && (!(p.style.map(s.allows) ?? true) || !(p.moment.map(s.allows) ?? true)) { p.instance.stop() }
-        if let a = fx.ambient, !s.allows(a.moment), a.tiles.first?.byHand != true { a.tiles.forEach { $0.instance.stop() } }
+        if let l = weather.light, !l.byHand, !s.allows(l.moment) { easeLight() }
     }
 
     // MARK: Starting one
@@ -88,7 +84,7 @@ extension Colony {
     /// A moment's effect on `i` now, rules or not (the settings' preview).
     @discardableResult
     func play(_ moment: Effects.Moment, on i: Int, byHand: Bool = true) -> Bool {
-        if moment.ambient { return startAmbient(moment, preview: true) }
+        if moment.ambient { return startLight(moment, byHand: true) }
         guard let player = makePlayer(moment.effect, on: i, moment: moment) else { return false }
         // The newcomer is inside the egg until it pops (pixelfx's egg-hatch pops at 1.98 s).
         if moment == .newArrival { player.hiddenUntil = 1.98 }
@@ -112,7 +108,7 @@ extension Colony {
             return wear(style, on: who, byHand: true)
         }
         if let moment = Effects.Moment(rawValue: name) ?? Effects.Moment.allCases.first(where: { $0.effect == name }) {
-            if moment.ambient { return startAmbient(moment, preview: true) }
+            if moment.ambient { return startLight(moment, byHand: true) }
             guard let who else { return false }
             return play(moment, on: who)
         }
@@ -191,57 +187,21 @@ extension Colony {
         }
     }
 
-    /// The fireflies after dark, or the season's particles, for a while every so often. Paused for today, or
-    /// while weather falls (it is heavier), none come; stopped, none until the next time out.
+    /// The winter's light snow, for a while every so often. Paused for today, or while weather falls (it is
+    /// heavier), none comes; stopped, none until the next time out.
     private func updateAmbient(dt: Double) {
         let paused = settings.weatherPaused(on: now()) || weather.stoppingSince != nil
-        let want = weatherShowing || paused ? nil : Effects.ambient(at: now(), isNight: fireflyNight, switches: fx.rules.switches)
+        let want = weatherShowing || paused ? nil : Effects.ambient(at: now(), switches: fx.rules.switches)
         let period = Effects.ambientPeriod(at: elapsed, seconds: settings.effectsAmbientSeconds, everyMinutes: settings.effectsAmbientEveryMinutes)
         let out = Effects.ambientShowing(at: elapsed, seconds: settings.effectsAmbientSeconds, everyMinutes: settings.effectsAmbientEveryMinutes)
             && period != fx.stoppedPeriod
-        if let a = fx.ambient {
-            let byHand = a.tiles.first?.byHand == true
-            if byHand, let until = a.tiles.first?.until, elapsed >= until { a.tiles.forEach { $0.instance.stop() } }
-            if !byHand && (a.moment != want || !out) { a.tiles.forEach { $0.instance.stop() } }
-            a.tiles.forEach { $0.instance.update(dt) }
-            if a.tiles.allSatisfy(\.done) { fx.ambient = nil; fx.ambientImages = [] }
-        } else if want == .night, out {
-            startAmbient(.night, preview: false)
-        }
-        // The season's light particles fall over the whole monitor from the top, with the weather's sky.
+        // It falls over the whole monitor from the top, with the weather's sky.
         if let l = weather.light {
             if !l.byHand && (l.moment != want || !out) { easeLight() }
-        } else if let want, want != .night, out {
+        } else if let want, out {
             startLight(want, byHand: false)
         }
     }
-
-    /// Fireflies: tiles across every home monitor's bottom edge, each with its own seed, a sparse few in each.
-    /// The season's particles fall from the top instead (`startLight`).
-    @discardableResult
-    func startAmbient(_ moment: Effects.Moment, preview: Bool) -> Bool {
-        if moment != .night { return startLight(moment, byHand: preview) }
-        guard let type = FXCatalog.all[moment.effect], let standing = frames.first?.frame(animation: "idle", time: 0),
-              let (actor, box) = fx.actors.actor(standing: standing) else { return false }
-        if weather.stoppingSince != nil { resetWeather() }
-        let tileWidth = CGFloat(type.meta.size.w) * Self.ambientScale
-        let count = homeFrames.reduce(0) { $0 + Int(($1.width / tileWidth).rounded(.up)) }
-        // "How many" is for a whole monitor of the reference width: each tile flies its share.
-        let perTile = max(1, Int((Double(settings.skyFirefliesCount) * Double(tileWidth) / (Weather.referenceWidth * Double(Self.skyScale))).rounded()))
-        let tiles = (0..<max(1, count)).map { k -> EffectPlayer in
-            let p = EffectPlayer(type, name: moment.effect, actor: actor, box: box, seed: 11 + Double(k) * 7, moment: moment)
-            p.instance.dropBackdrop()
-            p.instance.setFireflies(perTile)
-            if preview { p.until = elapsed + 6; p.byHand = true }
-            return p
-        }
-        fx.ambient = (moment, tiles)
-        fx.trace?(String(format: "fx %.2f moment %@ along the bottom, %d tiles, %d fireflies each", elapsed, moment.rawValue, tiles.count, perTile))
-        return true
-    }
-
-    /// Screen points per pixel of the ambient particles.
-    static let ambientScale: CGFloat = 2
 
     /// Winter frost and Halloween now and then; frost on whoever was left alone too long; a fast hour of typing.
     private func updateNowAndThen() {
@@ -334,7 +294,7 @@ extension Colony {
     }
 
     /// Whether any effect is still on show.
-    var effectsShowing: Bool { !fx.on.isEmpty || !fx.loose.isEmpty || fx.ambient != nil }
+    var effectsShowing: Bool { !fx.on.isEmpty || !fx.loose.isEmpty }
 
     // MARK: What the overlay draws
 
@@ -358,28 +318,6 @@ extension Colony {
         return out
     }
 
-    /// The ambient tiles, each standing on a home monitor's bottom edge, side by side.
-    func ambientSnapshots() -> [AmbientTile] {
-        guard let a = fx.ambient else { return [] }
-        // The particles drift at their own pace; fifteen pictures a second is plenty and costs half.
-        if fx.ambientImages.count != a.tiles.count || elapsed >= fx.ambientNextDraw {
-            fx.ambientNextDraw = elapsed + 1.0 / 15
-            fx.ambientImages = a.tiles.map { $0.whole() }
-        }
-        var out: [AmbientTile] = []
-        var k = 0
-        for screen in homeFrames {
-            var x = screen.minX
-            while x < screen.maxX, k < a.tiles.count {
-                let t = a.tiles[k]
-                out.append(AmbientTile(image: fx.ambientImages[k], bottomLeft: CGPoint(x: x, y: screen.minY),
-                                       size: CGSize(width: t.size.width * Self.ambientScale, height: t.size.height * Self.ambientScale)))
-                x += t.size.width * Self.ambientScale
-                k += 1
-            }
-        }
-        return out
-    }
 }
 
 /// An effect's two pictures on one creature: the frame's top-left in its sprite cell's pixels, its size in pixels.
@@ -406,11 +344,4 @@ struct LooseEffect {
     var scale: CGFloat
     var rotation: Double
     var mirrored: Bool
-}
-
-/// One tile of the ambient particles, its bottom-left corner on a monitor's bottom edge.
-struct AmbientTile {
-    var image: CGImage?
-    var bottomLeft: CGPoint
-    var size: CGSize
 }

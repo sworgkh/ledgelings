@@ -167,8 +167,10 @@ import Testing
         #expect(colony.startDive())
         w.step(Dive.riseSeconds + 2)
         let button = try #require(colony.stopButton())
-        #expect(button.frame.maxX <= 1200 - StopButton.margin && button.frame.maxY <= 800 - StopButton.margin, "the top-right corner")
-        #expect(button.frame.minX > 600 && button.frame.minY > 700)
+        #expect(button.frame.maxX <= 1200 - StopButton.margin && button.frame.minY >= StopButton.margin, "the bottom-right corner")
+        #expect(button.frame.minX > 1000 && button.frame.maxY < 300)
+        #expect(button.frame.width == 24 && button.frame.height == 24, "just the sign, small")
+        #expect(button.frame.minY >= colony.stopButtonClearance && 1200 - button.frame.maxX >= colony.stopButtonClearance, "clear of the creatures")
         #expect(colony.overlays[0].stopButtonFrame == button.frame, "drawn")
         // A click on the water goes through and the dive goes on; on the button the overlay takes it.
         let water = CGPoint(x: 1150, y: 120)
@@ -181,7 +183,8 @@ import Testing
         // Under the pointer, its tag.
         colony.advance(dt: 0.02, cursor: middle, shift: true)
         let hovered = try #require(colony.stopButton())
-        #expect(hovered.tag != nil && hovered.tag!.frame.maxY < hovered.frame.minY, "the tag under it")
+        #expect(hovered.tag != nil && hovered.tag!.frame.minY > hovered.frame.maxY, "the tag over it")
+        #expect(hovered.tag!.frame.maxX <= 1200, "on the screen")
         colony.hand(.down(middle, shift: false)); colony.hand(.up(middle))
         w.step(0.5)
         #expect(!colony.isDiving && colony.stopButton() == nil && colony.overlays[0].stopButtonFrame == nil, "stopped and gone")
@@ -192,10 +195,9 @@ import Testing
         #expect(colony.stopButton() == nil && !colony.takesClick(at: middle, shift: false))
     }
 
-    @Test func theButtonSaysWhatToPressInWordsAndOnlyStopWithTheShortcutOff() {
-        #expect(StopButton.label(spokenShortcut: "Control + Option + Q") == "Stop · Control + Option + Q")
+    @Test func theTagSaysWhatToPressInWordsAndOnlyWhatItDoesWithTheShortcutOff() {
         #expect(StopButton.tag(spokenShortcut: "Control + Option + Q") == "Stop the activity (Control + Option + Q)")
-        #expect(StopButton.label(spokenShortcut: nil) == "Stop" && StopButton.tag(spokenShortcut: nil) == "Stop the activity")
+        #expect(StopButton.tag(spokenShortcut: nil) == "Stop the activity")
         let defaults = UserDefaults(suiteName: Self.suite)!
         defaults.removePersistentDomain(forName: Self.suite)
         defer { defaults.removePersistentDomain(forName: Self.suite) }
@@ -206,9 +208,9 @@ import Testing
 
     /// As `ShotButtonTests`: the button is a picture of what it does and names its key on hover.
     @Test func theStopButtonHasItsPictureAndItsTag() throws {
-        let plain = try #require(StopButtonPainter.button("Stop · Control + Option + Q", hovered: false))
-        let hovered = try #require(StopButtonPainter.button("Stop · Control + Option + Q", hovered: true))
-        #expect(plain.width > plain.height * 4 && hovered.width == plain.width)
+        let plain = try #require(StopButtonPainter.button(hovered: false))
+        let hovered = try #require(StopButtonPainter.button(hovered: true))
+        #expect(plain.width == 12 && plain.height == 12 && hovered.width == plain.width, "only the sign: no words on it")
         #expect(StopButtonPainter.tag("Stop the activity (Control + Option + Q)") != nil)
         let rows = StopButton.icon
         #expect(rows.count == 12 && rows.allSatisfy { $0.count == 12 })

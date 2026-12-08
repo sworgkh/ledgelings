@@ -137,14 +137,20 @@ import Testing
         #expect(Shortcut(keyCode: 1, modifiers: [.command, .shift, .option, .control]).spoken(key: "S") == "Control + Option + Shift + Command + S")
     }
 
-    @Test func theStopButtonSitsInTheTopRightCornerUnderTheMenuBarAndClearOfABoard() {
-        let screen = CGRect(x: 1440, y: 0, width: 1920, height: 1080), size = CGSize(width: 300, height: 40)
-        let place = StopButton.frame(size: size, on: screen, topInset: 25)
-        #expect(place.maxX == screen.maxX - StopButton.margin && place.maxY == screen.maxY - 25 - StopButton.margin)
-        let board = CGRect(x: 3000, y: 1000, width: 400, height: 50)
-        let below = StopButton.frame(size: size, on: screen, topInset: 25, avoiding: [board])
-        #expect(!below.intersects(board) && below.maxY <= board.minY && below.maxX == place.maxX)
-        let aside = CGRect(x: 2000, y: 1000, width: 400, height: 50)
-        #expect(StopButton.frame(size: size, on: screen, topInset: 25, avoiding: [aside]) == place, "a board elsewhere is no matter")
+    @Test func theStopButtonSitsInTheBottomRightCornerAboveTheDockClearOfTheCreaturesAndABoard() {
+        let screen = CGRect(x: 1440, y: 0, width: 1920, height: 1080), size = CGSize(width: 24, height: 24)
+        let corner = StopButton.frame(size: size, on: screen)
+        #expect(corner.maxX == screen.maxX - StopButton.margin && corner.minY == screen.minY + StopButton.margin, "the bottom-right corner")
+        // The tallest creature is 60 points: none on the floor or up the wall stands on it.
+        let place = StopButton.frame(size: size, on: screen, bottomInset: 0, clearance: 60)
+        #expect(place.maxX == screen.maxX - 60 - StopButton.margin && place.minY == screen.minY + 60 + StopButton.margin)
+        // A Dock taller than the creatures: above the Dock.
+        let dock = StopButton.frame(size: size, on: screen, bottomInset: 80, clearance: 60)
+        #expect(dock.minY == screen.minY + 80 + StopButton.margin && dock.maxX == place.maxX)
+        let board = CGRect(x: 3200, y: 60, width: 200, height: 50)
+        let above = StopButton.frame(size: size, on: screen, clearance: 60, avoiding: [board])
+        #expect(!above.intersects(board) && above.minY >= board.maxY && above.maxX == place.maxX)
+        let aside = CGRect(x: 2000, y: 60, width: 400, height: 50)
+        #expect(StopButton.frame(size: size, on: screen, clearance: 60, avoiding: [aside]) == place, "a board elsewhere is no matter")
     }
 }

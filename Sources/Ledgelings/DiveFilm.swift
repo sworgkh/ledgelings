@@ -5,7 +5,7 @@ import LedgelingsCore
 /// A dive filmed offscreen with five creatures, three diving: the water
 /// rising, the gear going on, the jumps and splashes, the sea life, a click
 /// through the water into a window under it, the draining and the climb out
-/// dripping; the Stop button in the top-right corner all along (`…-button.png`,
+/// dripping; the Stop button in the bottom-right corner all along (`…-button.png`,
 /// its tag under the pointer `…-button-tag.png`), and the click on the water
 /// stopping nothing. Then a second dive, ended by a click on the Stop button, and
 /// a third, ended by Stop activity's shortcut (Control + Option + Q), each with how

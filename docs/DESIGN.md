@@ -8,7 +8,7 @@ look: if something is missing, it is added here and in `Design.swift` first.
 
 | Kind | Screens | Drawn with |
 |---|---|---|
-| Ordinary window | Settings, Weather & Sky, Relationships, Snippets | the system's own controls, laid out by `Look` |
+| Ordinary window | Settings, Relationships, Snippets | the system's own controls, laid out by `Look` |
 | Pixel paper | Creature Actions, the reminder note, the clipboard picker, Tools, Translate, Read aloud, Chat, the screenshot toolbar | Blocky's style, by `Pixel` |
 
 ## Spacing
@@ -93,7 +93,7 @@ plainly so on a 1× monitor (the clipboard picker, 0.74.2).
 
 | Window | Size (points) |
 |---|---|
-| Settings, Weather & Sky | 1360×880 (Weather & Sky in three columns) |
+| Settings | 1360×880 |
 | Relationships | 980×640 |
 | Snippets | 860×540 |
 | Creature Actions, the reminder note | 564 wide |
@@ -107,8 +107,7 @@ The same parts, in two places: `win/Ledgelings/UI/Design.cs` holds the spacing s
 (`Look.Xs…Xl`) and the paper's font sizes (`Pixel.Title`, `Pixel.Hint`… the table above, by the
 same names), and `win/Ledgelings/UI/Design.xaml` is the one `ResourceDictionary` of the ordinary
 windows' styles: `Footer`, `RowLabel`, `RowValue` (never wraps), `RowAction` (a button inside a list
-row) and the section (`GroupBox`) and `Slider` looks. The settings window and the Weather & Sky
-panel merge it; a page that needs wider labels overrides `RowLabel` only.
+row) and the section (`GroupBox`) and `Slider` looks. The settings window merges it; a page that needs wider labels overrides `RowLabel` only.
 
 - A paper sheet's keys line goes through `Pixel.AsHints`: the hint size, wrapping to a second line
   between keys (`KeepingKeysWhole`), clear of the folded corner.

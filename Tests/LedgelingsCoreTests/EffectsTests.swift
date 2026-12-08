@@ -23,7 +23,9 @@ struct EffectsTests {
         // The printed steps name a style in English whatever the app's language.
         #expect(Effects.Style.allCases.map(\.name) == ["Frost", "Smitten", "Charged", "Fired up", "Haunted"])
         for m in Effects.Moment.allCases { #expect(FXCatalog.all[m.effect] != nil, "\(m)") }
-        #expect(FXCatalog.all.count == 25)
+        #expect(FXCatalog.all.count == 22)
+        // The fireflies, falling leaves and cherry blossoms left with the night and the seasons in 0.75.0.
+        #expect(FXCatalog.all["weather/fireflies"] == nil && FXCatalog.all["weather/falling-leaves"] == nil && FXCatalog.all["weather/cherry-blossoms"] == nil)
     }
 
     @Test func theMomentsPlayWhatTheOwnerPicked() {
@@ -39,7 +41,8 @@ struct EffectsTests {
         #expect(Effects.Style.haunted.effect == "status/cursed")
         // Every feature has at least one moment, every moment its feature.
         #expect(Set(Effects.Moment.allCases.map(\.feature)) == Set(Effects.Feature.allCases))
-        #expect(Set(Effects.Moment.allCases.map(\.effect)).count == 20)
+        #expect(Set(Effects.Moment.allCases.map(\.effect)).count == 17)
+        #expect(Effects.Moment.allCases.filter(\.ambient) == [.winter], "the winter snow is the one ambient moment left")
     }
 
     @Test func eachTriggerPutsOnItsStyle() {
@@ -112,7 +115,7 @@ struct EffectsTests {
         rules.switches.enabled = false
         for m in Effects.Moment.allCases { do { let ok = !rules.moment(m, creature: 0, now: 0); #expect(ok) } }
         for t in Effects.Trigger.allCases { do { let ok = rules.style(for: t, creature: 0, now: 0, roll: 0) == nil; #expect(ok) } }
-        #expect(Effects.ambient(at: Self.date(2026, 1, 5), isNight: true, switches: rules.switches, calendar: Self.utc) == nil)
+        #expect(Effects.ambient(at: Self.date(2026, 1, 5), switches: rules.switches, calendar: Self.utc) == nil)
     }
 
     @Test func reduceMotionTurnsOnlyTheBusyOnesOff() {
@@ -120,7 +123,7 @@ struct EffectsTests {
         s.reduceMotion = true
         #expect(!s.allows(Effects.Style.charged) && !s.allows(Effects.Style.firedUp))
         #expect(s.allows(Effects.Style.frost) && s.allows(Effects.Style.smitten) && s.allows(Effects.Style.haunted))
-        #expect(!s.allows(Effects.Moment.goal) && !s.allows(Effects.Moment.winter) && !s.allows(Effects.Moment.night))
+        #expect(!s.allows(Effects.Moment.goal) && !s.allows(Effects.Moment.winter))
         #expect(s.allows(Effects.Moment.asleep) && s.allows(Effects.Moment.heyLook) && s.allows(Effects.Moment.clockTicking))
         // The setting follows the system unless chosen.
         #expect(Effects.ReduceMotion.system.isOn(system: true))
@@ -142,23 +145,23 @@ struct EffectsTests {
         #expect(Effects.Season.of(Self.date(2027, 5, 31), calendar: c) == .spring)
         #expect(Effects.Season.of(Self.date(2027, 7, 15), calendar: c) == .summer)
         #expect(Effects.Season.of(Self.date(2027, 9, 1), calendar: c) == .autumn)
-        #expect(Effects.Season.summer.moment == nil)
+        #expect(Effects.Season.summer.moment == nil && Effects.Season.autumn.moment == nil && Effects.Season.spring.moment == nil)
+        #expect(Effects.Season.winter.moment == .winter)
         #expect(Effects.aroundHalloween(Self.date(2026, 10, 31), calendar: c))
         #expect(Effects.aroundHalloween(Self.date(2026, 11, 1), calendar: c))
         #expect(!Effects.aroundHalloween(Self.date(2026, 11, 2), calendar: c))
         #expect(!Effects.aroundHalloween(Self.date(2026, 10, 24), calendar: c))
     }
 
-    @Test func theAmbientParticlesFollowTheSeasonAndTheNight() {
+    @Test func theWinterSnowFollowsTheSeason() {
         let s = Effects.Switches(), c = Self.utc
-        #expect(Effects.ambient(at: Self.date(2027, 1, 10), isNight: false, switches: s, calendar: c) == .winter)
-        #expect(Effects.ambient(at: Self.date(2027, 1, 10), isNight: true, switches: s, calendar: c) == .night)
-        #expect(Effects.ambient(at: Self.date(2027, 4, 10), isNight: false, switches: s, calendar: c) == .spring)
-        #expect(Effects.ambient(at: Self.date(2027, 10, 10), isNight: false, switches: s, calendar: c) == .autumn)
-        #expect(Effects.ambient(at: Self.date(2027, 7, 10), isNight: false, switches: s, calendar: c) == nil)
+        #expect(Effects.ambient(at: Self.date(2027, 1, 10), switches: s, calendar: c) == .winter)
+        #expect(Effects.ambient(at: Self.date(2027, 4, 10), switches: s, calendar: c) == nil)
+        #expect(Effects.ambient(at: Self.date(2027, 10, 10), switches: s, calendar: c) == nil)
+        #expect(Effects.ambient(at: Self.date(2027, 7, 10), switches: s, calendar: c) == nil)
         var off = s
-        off.moments.remove(.night)
-        #expect(Effects.ambient(at: Self.date(2027, 1, 10), isNight: true, switches: off, calendar: c) == .winter)
+        off.moments.remove(.winter)
+        #expect(Effects.ambient(at: Self.date(2027, 1, 10), switches: off, calendar: c) == nil)
         // A minute out of every ten, the first ten minutes after launch.
         #expect(!Effects.ambientShowing(at: 30, seconds: 60, everyMinutes: 10))
         #expect(Effects.ambientShowing(at: 630, seconds: 60, everyMinutes: 10))

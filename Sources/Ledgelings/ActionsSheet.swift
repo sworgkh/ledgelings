@@ -195,7 +195,7 @@ final class ActionsController {
     /// From the Weather page: that weather now, or Clear.
     private func weather(_ kind: Weather.Kind?) {
         guard let colony = colony() else { return }
-        if let kind { colony.startWeather(kind); after(tr("%@ now.", kind.title)) } else { colony.clearWeather(); after(tr("The weather clears.")) }
+        if let kind { colony.startWeather(kind); after(tr("%@ now.", kind.title)) } else { colony.clearWeather(); after(tr("The snow eases off.")) }
     }
 
     /// From the Styles page: the style goes on whoever is chosen, now, whatever the switches say.
@@ -356,7 +356,7 @@ enum ActionsPage {
     static var doneTip: String { tr("Put the sheet away (Return)") }
     static var stylesTip: String { tr("Put a style on a creature (Y)") }
     static var wearerTip: String { tr("Choose who wears it (Tab)") }
-    static var weatherTip: String { tr("Make it snow, rain or blow (W)") }
+    static var weatherTip: String { tr("Make it snow (W)") }
 }
 
 /// A game as a row of the Activities page: what it is called, a line on what
@@ -712,7 +712,7 @@ struct ActionsSheetView: View {
             if let face = model.keeper?.face { Peeker(face: face, sheetWidth: size.width, headroom: Self.headroom) }
             VStack(alignment: .leading, spacing: 0) {
                 if model.page == .weather {
-                    Text(tr("WEATHER · WHAT SHOULD IT DO?")).font(Pixel.Font.title)
+                    Text(tr("SNOW · WHAT SHOULD IT DO?")).font(Pixel.Font.title)
                         .foregroundStyle(Self.faintInk).padding(.bottom, 10)
                     weatherPage.padding(.bottom, 8)
                     line.frame(height: Self.activityLineHeight, alignment: .leading).padding(.bottom, 6)
@@ -866,7 +866,7 @@ struct ActionsSheetView: View {
             PixelButton(title: tr("STYLES…"), small: true) { model.page = .styles }
                 .keyboardShortcut("y", modifiers: [])
                 .help(ActionsPage.stylesTip)
-            PixelButton(title: tr("WEATHER…"), small: true) { model.page = .weather }
+            PixelButton(title: tr("SNOW…"), small: true) { model.page = .weather }
                 .keyboardShortcut("w", modifiers: [])
                 .help(ActionsPage.weatherTip)
             PixelButton(title: ActionsLink.settings.title, small: true) { model.open(.settings) }
@@ -983,18 +983,18 @@ extension ActionsSheetView {
         }
     }
 
-    /// The Weather page: a row per weather, its picture, name and what it does, and Start; then Clear.
+    /// The Snow page: snow, its picture, name and what it does, and Start; then Clear.
     var weatherPage: some View {
         VStack(alignment: .leading, spacing: Self.activityGap) {
             ForEach(Array((Weather.Kind.allCases.map { Optional($0) } + [nil]).enumerated()), id: \.offset) { n, kind in
                 Button { model.weather(kind) } label: {
                     rowLabel(picture: ActionIcons.weather[kind?.rawValue ?? "clear"], title: (kind?.title ?? tr("Clear sky")).uppercased(),
-                             line: kind?.detail ?? tr("Whatever falls eases off; the snow lying there melts slowly"),
+                             line: kind?.detail ?? tr("The snow eases off; what lies there melts slowly"),
                              action: kind == nil ? tr("CLEAR") : tr("START"), detail: "\(n + 1)")
                 }
                 .buttonStyle(PixelTileStyle(chosen: false))
                 .keyboardShortcut(KeyEquivalent(Swift.Character("\(n + 1)")), modifiers: [])
-                .help(kind.map { tr("Start %@ now (%d)", $0.title.lowercased(), n + 1) } ?? tr("Let the weather ease off now (%d)", n + 1))
+                .help(kind.map { tr("Start %@ now (%d)", $0.title.lowercased(), n + 1) } ?? tr("Let the snow ease off now (%d)", n + 1))
             }
         }
     }

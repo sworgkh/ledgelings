@@ -75,7 +75,7 @@ struct MomentsSettingsView: View {
             }
         } right: {
             Section {
-                Text(tr("Fireflies and the season's leaves, petals and snow are on Weather & Sky."))
+                Text(tr("The winter snow is on Settings › Snow."))
                     .foregroundStyle(.secondary)
             }
             Section {

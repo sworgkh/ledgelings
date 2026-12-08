@@ -2698,14 +2698,16 @@ words wherever it is shown (`GlobalShortcut.spoken`: the menu, the settings row,
 button), never as symbols alone.
 
 **The Stop button** (`StopButton`, `Colony+StopButton`; `stopButtonShown`, on): while anything is running, a
-plate in the game's style (flat fill, 1-pixel dark outline, light line top-left, shade line bottom-right) in
-the top-right corner of the monitor the activity is on (the players' monitor for a game or a surf, the
-water's for a dive), below the menu bar and the notch's band (`Display.topInset`) and below a score board
-it would cover. A stepped red stop sign with a white bar, and **Stop · Control + Option + Q** (*Стоп · …*;
-only *Stop* with the shortcut off). It is the only part of the overlay a click lands on besides the
-creatures; the click stops the activity. Under the pointer it shows its tag below it, drawn in the overlay
-(the system's tooltip would open under it): *Stop the activity (Control + Option + Q)*. It goes the moment
-the activity ends.
+small stop sign and nothing else (since 0.75.0; it was a plate with words in the top-right corner): the
+12-pixel stepped red sign with a white bar, in the game's style (1-pixel dark outline, light line top-left,
+shade line bottom-right), at 2 points a pixel, 24 × 24 points. It stands in the bottom-right corner of the
+monitor the activity is on (the players' monitor for a game or a surf, the water's for a dive), 12 points
+above the Dock (`Display.bottomInset`) and in from the bottom and the right edge by the tallest creature's
+height, so none walking along the floor or up the wall stands on it, and above a score board it would cover.
+It is the only part of the overlay a click lands on besides the creatures; the click stops the activity.
+Under the pointer the sign brightens and its tag shows over it, drawn in the overlay (the system's tooltip
+would open under it): *Stop the activity (Control + Option + Q)* (*Остановить занятие (…)*; only *Stop the
+activity* with the shortcut off). It goes the moment the activity ends.
 
 `--dive-film out.mp4` films a dive offscreen with five creatures, three diving, a window of another
 app under the water and a click through to it (the dive goes on), the Stop button and its tag, the
@@ -2797,7 +2799,7 @@ own output on our sprites (blocky and cactus, every frame at 15 fps): all 25 eff
   30 s with the chance `1 - exp(-30 / (60 × every))`, every = 60, 20 or 6 minutes, so they come about that often;
   they always take when rolled. A style never covers a moment showing on that creature. Creature Actions › Styles
   (`STYLES…`, Y) puts any style on any creature by hand (Tab chooses who, 1–5 the style).
-- **The twenty moments**, each played on the creature it happens to, at most every `cooldown` seconds per creature:
+- **The seventeen moments**, each played on the creature it happens to, at most every `cooldown` seconds per creature:
 
   | Moment | Feature | pixelfx | When | Cooldown |
   |---|---|---|---|---|
@@ -2811,8 +2813,7 @@ own output on our sprites (blocky and cactus, every frame at 15 fps): all 25 eff
   | Poof, gone | Creatures | `spawn/poof` | a creature is removed (the count goes down): where it stood | — |
   | A flower comes up | Garden | `nature/healing-bloom` | a flower is planted | 20 s |
   | Fast asleep | Beds | `status/sleep` | for as long as it sleeps, in place of the plain Zs (§9.4) | held |
-  | Night falls | Night | `weather/fireflies` | after dark, along the bottom edge | ambient |
-  | Winter, Autumn, Spring | Seasons | `weather/snow`, `falling-leaves`, `cherry-blossoms` | December–February, September–November, March–May (northern hemisphere) | ambient |
+  | Winter | Seasons | `weather/snow` | December–February (northern hemisphere): the winter snow, from the top | ambient |
   | Hey, look! | Reminders | `ui/exclamation` | a reminder is due: on its thrower | — |
   | Clock ticking | Calendar | `status/slowed` | a meeting in the Mac's calendar starts within 5 minutes: once per meeting | 120 s |
   | Listening | Dictation | `lightning/charge-up` | for as long as the microphone listens, on its holder | held |
@@ -2824,19 +2825,16 @@ own output on our sprites (blocky and cactus, every frame at 15 fps): all 25 eff
   magic circle is Translating's. It reads the calendar (EventKit, full access asked by **Allow…**) only with
   `effectsCalendar` on; only start times are read. "Held" moments play while their state lasts, a one-shot played
   again while it goes on, and stop (fading) when it ends; they give way to nothing and wait for a moment showing.
-- **Ambient particles.** Fireflies at night, else the season's particles (summer has none). Since 0.73.0 their
-  switches live on the Weather & Sky page (§7.20, `skyFireflies`, `skyWinterSnow`, `skyAutumnLeaves`, `skySpringPetals`).
-  The fireflies stay along the bottom of the creatures' home monitors: tiles of 320×180 pixels at 2 points per pixel,
-  side by side, each with its own seed, drawn without pixelfx's sky haze (`FXBackdropped.backdrop = false`) and at 15
-  pictures a second, a sparse few in each (`skyFirefliesCount` on a 1512-point monitor, of pixelfx's 32 a tile). The
-  season's particles no longer use pixelfx's tiles, which filled the bottom 360 points with over a thousand flakes: they
-  fall with the weather's sky (§7.20) from above the top edge. They come out for `effectsAmbientSeconds` out of every
-  `effectsAmbientEveryMinutes`, the first time one whole wait after launch. While weather falls they pause; Stop
-  (§7.17) ends this time out early, and they come again at the next.
+- **The winter snow.** Winter is the one ambient moment left: Night falls (fireflies along the bottom), Autumn
+  (falling leaves) and Spring (petals) were taken out in 0.75.0, with their pixelfx effects. Its switch lives on the Snow
+  page (§7.20, `skyWinterSnow`). It no longer uses pixelfx's tiles, which filled the bottom 360 points with over a
+  thousand flakes: a few flakes fall with the weather's sky (§7.20) from above the top edge. It comes out for
+  `effectsAmbientSeconds` out of every `effectsAmbientEveryMinutes`, the first time one whole wait after launch. While
+  snow falls it pauses; Stop (§7.17) ends this time out early, and it comes again at the next.
 - **Switches.** `effectsEnabled` turns everything off; each style and moment has its switch (`effectsOff` lists the
   ones off by key, `effectStyle.<name>` / `effectMoment.<name>`). **Reduce motion** (`effectsReduceMotion`: as the
   system's Accessibility setting, on, off) turns the busy ones off: Charged, Fired up, both blinks, confetti, the
-  level-up, the egg, the poof, the four ambient ones, Listening, Translating, Copied and the coins. A switch turned
+  level-up, the egg, the poof, the winter snow, Listening, Translating, Copied and the coins. A switch turned
   off fades out what it was showing. **Play** on the settings pages (and `--effect`) plays one now whatever the
   switches say. No model is called: nothing goes into the spend ledger.
 - **Checks.** `--effects-film out.mp4` films every style on Blocky and Boo, then every moment, printing
@@ -2849,61 +2847,50 @@ own output on our sprites (blocky and cactus, every frame at 15 fps): all 25 eff
   is no `effectsCalendar`. The pictures are drawn in the creature's own GDI+ transform, nearest-neighbour, the back one
   under the sprite and the front one over it; the overlay stays click-through.
 
-### 7.20 Weather on a quiet screen
+### 7.20 Snow on a quiet screen
 
-Snow, rain and wind over the creatures' home monitors when nobody is using the computer (`Weather`,
-`Weather+Sky`, `Weather+Art`, `Colony+Weather`, `WeatherWatch`, since 0.72.0 on macOS). The owner's words:
-"if there is not much activity on the screen there may fall snow, and it should affect the creatures and accumulate on
-windows and the bottom edge; rain makes them hide under umbrellas, a few under one or each its own depending on distance;
-if it rains and one is on the top edge its umbrella fills with rain and falls down; high winds with some behaviour too."
+Snow over the creatures' home monitors when nobody is using the computer (`Weather`, `Weather+Sky`, `Weather+Art`,
+`Colony+Weather`, `WeatherWatch`, since 0.72.0 on macOS). The owner's words: "if there is not much activity on the screen
+there may fall snow, and it should affect the creatures and accumulate on windows and the bottom edge." Rain (with
+umbrellas, puddles and the menu bar's umbrella that filled and fell), wind and storms came with it; in 0.75.0 the owner
+asked for snow only ("keep only snow from the weather"), and they were taken out with their settings, lines, props and
+checks, as were the fireflies, autumn leaves and spring petals (§7.19). `Weather.Kind` has the one case, `snow`.
 
 - **When it comes.** The screen is quiet (`Weather.isQuiet`) when no key was pressed for `weatherQuietMinutes`, the
   cursor travelled at most 150 points in that time (sampled twice a second), no app fills a monitor (a window the size
   of the whole monitor, menu bar included), no activity runs (§7.17: a game, a surf, a dive), and there is no meeting: an
   app is using the default microphone, or (with `effectsCalendar` and the calendar allowed) the calendar has a meeting on
-  now. Every 10 s of quiet the chance `1 - exp(-10 / (60 × every))` brings one, every = 60, 20 or 5 minutes for
-  `weatherFrequency` rarely, sometimes, often; never within one quiet stretch of the last spell's end. Which one is drawn
-  from the season's weights (`Weather.weights`) when `weatherFollowSeason` is on:
-
-  | Season | Snow | Rain | Wind | Storm |
-  |---|---|---|---|---|
-  | Winter (Dec–Feb) | 6 | 1 | 1.5 | 0.5 |
-  | Spring (Mar–May) | 0.3 | 4 | 1.5 | 1 |
-  | Summer (Jun–Aug) | 0 | 4 | 1 | 2 |
-  | Autumn (Sep–Nov) | 0.3 | 3 | 4 | 2 |
-
-  Off, each is as likely as the others. A weather switched off never comes; a storm needs both rain and wind.
+  now. Every 10 s of quiet the chance `1 - exp(-10 / (60 × every))` may bring it, every = 60, 20 or 5 minutes for
+  `weatherFrequency` rarely, sometimes, often; never within one quiet stretch of the last spell's end. With
+  `weatherFollowSeason` on, that chance is then taken at the season's share (`Weather.seasonShare`): 1 in winter
+  (December–February), 0.05 in spring and autumn, 0 in summer; off, 1 all year. With `weatherEnabled` off it never comes
+  by itself.
 - **A spell** (`Weather.Spell`) comes in over 6 s, lasts `weatherMinutes`, and eases off over 8 s. Someone coming
   back (a key in the last 2 s, or the cursor moving more than 60 points in them) eases it off then, never all at once.
   A spell started by hand (the menu, Play now, Creature Actions, `--weather`) is not ended by the owner coming back;
-  `weatherEnabled` off eases off one that came by itself. While a spell falls the season's ambient particles (§7.19) pause.
-  The menu's **Weather** submenu has Snow, Rain, Wind, Storm and Clear sky, the one falling ticked; Creature Actions ›
-  `WEATHER…` (W) has the same, 1–5.
+  `weatherEnabled` off eases off one that came by itself. While it snows the winter snow (§7.19) pauses.
+  The menu's **Weather** submenu has Snow and Clear sky, the one on ticked, Pause Snow for Today and Snow Settings…;
+  Creature Actions › `SNOW…` (W) has Snow and Clear, 1–2.
 - **The sky** (`Weather.Sky`) is one picture per home monitor at 2 points per pixel, drawn 15 times a second in front
   of the creatures and under their bubbles, click-through. What falls is the shared `FXParticles` (§7.19): flakes
-  (pixelfx's own `flake` kind, slow, swaying, a quarter of them bigger), and two kinds added for weather: `drop`, a
-  raindrop streak at its own speed, and `leaf`, a leaf (autumn), a petal or a speck of dust carried on the wind. A
-  particle `wind` carries all three sideways. Splashes are `spark`s in water blues. **Everything is born above the top
-  edge** (rows −6 to −1) and falls the whole height; upwind some start off the side so the wind leaves no bare strip.
-  **Sparse:** the settings say how many are on a monitor at once, not a rate; as many are born a second as reach the
-  bottom (`Sky.birthRate`: count × width / 756 × fall speed / height). Defaults on a 1512-point monitor: 24 flakes (was
-  1169), 40 drops (was 376), 8 leaves on the wind (was 299), a storm 52 drops and 4 leaves (was 432). Snow falls at
-  16 pixels a second × `weatherSnowSpeed`, rain 260 × `weatherRainSpeed`, leaves 28. Reduce motion (`weatherReduceMotion`,
-  as Effects' is) halves them and stops the wind pushing anyone.
-- **The season's light particles** (`Weather.Light`) fall in the same sky when no weather does: snowflakes (12 pixels a
-  second), autumn leaves (22) and spring petals (15, pinks), `skyWinterCount`, `skyAutumnCount`, `skySpringCount` on a
-  monitor at once (10 each by default). They never pile up or wet anything (`FXFlag.light`), come in and go over 3 s,
-  and a weather starting takes their place.
-- **Weather & Sky** is a window of its own (`WeatherWindowController`, three columns, 1280 × 760): every switch, count,
-  speed and Play button for snow, rain, wind, storm, the season's particles and the fireflies, and when weather comes.
-  Its settings page holds the main switch, Stop now, Pause for today and the button that opens it, and opens it as it
-  comes up, so a search lands there. The window remembers where it was left (`WindowPlaces.Window.weather`).
-- **Stop.** The weather is an activity (§7.17, `Activities.Kind.weather`): Stop activity (⌃⌥Q), the Stop button, the
-  menu's **Stop Weather** (shown only while something is out) and the page's **Stop now** fade the sky, the season's
-  particles and the fireflies out over 1 s (`Spell.stopFade`) and then clear everything, the piles and puddles too.
-  Nothing is switched off: the next weather comes at the next quiet stretch, the season's particles at their next time
-  out. A weather does not count as an activity that keeps weather away. **Pause for today** (`weatherPausedDay`, the
-  menu's Weather submenu and the page) stops what is out and lets nothing come by itself until the day changes.
+  (pixelfx's own `flake` kind, slow, swaying, a quarter of them bigger). **Every flake is born above the top edge**
+  (rows −6 to −1) and falls the whole height. **Sparse:** the settings say how many are on a monitor at once, not a rate;
+  as many are born a second as reach the bottom (`Sky.birthRate`: count × width / 756 × fall speed / height). Default on
+  a 1512-point monitor: 24 flakes (was 1169). Snow falls at 16 pixels a second × `weatherSnowSpeed`. Reduce motion
+  (`weatherReduceMotion`, as Effects' is) halves them.
+- **The winter snow** (`Weather.Light`) falls in the same sky when no snow does: light flakes at 12 pixels a second,
+  `skyWinterCount` on a monitor at once (10 by default). They never pile up (`FXFlag.light`), come in and go over 3 s,
+  and snow starting takes their place.
+- **The Snow page** (Settings › Snow, key `weather`; it was Weather & Sky, with a window of its own,
+  `WeatherWindowController`, now gone with its saved place) holds everything in two columns: the main switch with Play
+  now, Reduce motion, the talk, Stop now and Pause for today, and when snow comes, on the left; the flakes and piles, and
+  the winter snow with its Play now, on the right.
+- **Stop.** Snow is an activity (§7.17, `Activities.Kind.weather`): Stop activity (⌃⌥Q), the Stop button, the
+  menu's **Stop Snow** (shown only while something is out) and the page's **Stop now** fade the sky and the winter snow
+  out over 1 s (`Spell.stopFade`) and then clear everything, the piles too. Nothing is switched off: the next snow comes
+  at the next quiet stretch, the winter snow at its next time out. Snow does not count as an activity that keeps snow
+  away. **Pause for today** (`weatherPausedDay`, the menu's Weather submenu and the page) stops what is out and lets
+  nothing come by itself until the day changes.
 - **Snow piles** (`Weather.Pile`): a height per pixel column along the bottom of each home monitor and along the top
   of every other app's window open to the sky (`WeatherWatch.windows`: on-screen, ordinary windows of other apps, read
   twice a second from their frames only, no permission; a column under a window further front gets none). A landing
@@ -2918,59 +2905,31 @@ if it rains and one is on the top edge its umbrella fills with rain and falls do
   throws a snowball at a friend (a pair with a bond, §6.6) within 500 points (35 %), builds a tiny snowman beside it where
   the snow is at least 40 % deep (35 %, three at most, melting with the snow they stand in), or shivers (Frost, §7.19).
   The snowball flies 0.8 s in an arc and bursts in a puff on the one hit.
-- **Rain and umbrellas.** Everyone on the floor or hanging from the top edge opens an umbrella. Each second
-  `Weather.umbrellaGroups` groups those on the same edge each within `weatherShareDistance` points of the next, three at
-  most to one: a group shares one umbrella, 27 pixels across plus 22 for each one more, over the middle of them, held by
-  the middle one; the others step under it. A creature on its own has its own. Distance 0: everyone has their own. Each
-  umbrella is a stepped dome in its holder's colour (always the same one per character), a 1-pixel outline, a light and a
-  shade line, a stick with a hook, drawn in the holder's own pixels. Puddles form in a few dips along the bottom edge and
-  dry over 90 s once it stops. Hanging from the top edge, the umbrella is upside down: a bowl (`Weather.Bowl`). It fills
-  in 20 s of medium rain (sooner when heavier), its top rows turning to water, tips over in 1.2 s, spills with a splash,
-  and falls to the floor, landing with another; the creatures under it are soaked (drips for 25 s, a shiver) and say so.
-- **Wind** (`Weather.Wind`) blows from one side for the spell: a breeze of 0.3 and a gust every 9 s lasting 2.5 s. The
-  creatures on the floor and the top edge lean into it (0.18 rad × force × strength) and walk 40 % slower into it and up to
-  30 % faster with it. At a gust's height a creature at leisure is pushed `6 × force × strength / size²` points along its
-  edge (the smallest size counts as 1; under 0.75 none, so the heavy ones hardly move), never round a corner
-  (`Creature.shove`); one hanging from the top edge whose `force × strength / size` is at least 1.25 is blown off and lands
-  on the floor downwind. In a storm a gust of at least 0.9 turns an umbrella inside out for 4 s, 40 % of the time.
 - **Words.** With `weatherTalk` and talk on, the creatures say built-in lines in their own voices (`Weather+Lines`,
-  `Weather+Russian`): as snow, rain or wind starts, shivering, a snowman, throwing a snowball (`{friend}`), hit by one, under
-  a friend's umbrella, soaked on the top edge, a gust, inside out, blown off. 9 s apart at least, each in the chat log as
-  "The weather: snow.". No model is called and nothing goes into the spend ledger.
-- **Checks.** `--weather-film out.mp4 [snow|rain|wind|storm]` films each offscreen with four creatures (Blocky and Boo
-  close and friends, Unit 7 apart, Sprout small and on the top edge) over a pretend window, printing each step with its time
-  (`weather snow starts`, `snow pile bottom 6 px`, `rain Blocky & Boo share an umbrella`, `rain Sprout umbrella full, falls`,
-  `wind gust pushes Sprout 6 px`, `snow falls off a window at 150: 420 flakes`), writes stills beside it (`…-snow-window.png`,
-  `…-snow-bottom.png`, `…-rain-shared.png`, `…-rain-falling.png`, `…-wind.png`, `…-storm.png`) and exits 1 if a step
-  never happened. Every five seconds it prints how many are falling and the lowest row any was born on
-  (`sky 12 falling (about 18 on a 756-pixel-wide monitor), born at row -1: above the top edge`), and fails if one was born
-  below it; it writes a still of the top of the screen for each kind (`…-snow-top.png`, `…-autumn-top.png`), films the
-  season's particles, then Stop activity on falling and lying snow (`stop activity: weather, snow lying and particles gone
-  after 1.00 s`). `--weather <kind|winter|autumn|spring|night> [--stop-after seconds] [--stop-activity]` starts one on the
+  `Weather+Russian`): as snow starts, shivering, a snowman, throwing a snowball (`{friend}`), hit by one. 9 s apart at
+  least, each in the chat log as "The weather: snow.". No model is called and nothing goes into the spend ledger.
+- **Saved preferences.** The keys of what was taken out (`AppSettings.removedWeatherKeys`: `weatherSnow`, `weatherRain`,
+  `weatherWind`, `weatherStorm`, the rain, umbrella and wind settings, `skyAutumnLeaves`, `skySpringPetals`, `skyFireflies`
+  and their counts and hour) are read past and deleted once, on load; `weatherSnow` off is `weatherEnabled` off. The
+  moments `effectMoment.night`, `.autumn` and `.spring` leave `effectsOff`.
+- **Checks.** `--weather-film out.mp4 [snow]` films snow offscreen with four creatures (Blocky and Boo close and friends,
+  Unit 7 apart, Sprout on the top edge) over a pretend window, printing each step with its time (`weather snow starts`,
+  `snow pile bottom 6 px`, `snow falls off a window at 150: 420 flakes`), writes stills beside it (`…-snow-top.png`,
+  `…-snow-window.png`, `…-snow-bottom.png`) and exits 1 if a step never happened. Every five seconds it prints how many are
+  falling and the lowest row any was born on (`sky 12 falling (about 18 on a 756-pixel-wide monitor), born at row -1: above
+  the top edge`), and fails if one was born below it; then it films the winter snow (`…-winter-top.png`,
+  `…-winter-whole.png`) and Stop activity on falling and lying snow (`stop activity: weather, snow lying and particles gone
+  after 1.00 s`, `…-stopping.png`). `--weather <snow|winter> [--stop-after seconds] [--stop-activity]` starts one on the
   real screen, prints its steps and the same counts, and quits once it is over.
 - **Windows.** The same rules, numbers and keys, ported to C# (`win/LedgelingsCore/Weather.cs`, `Weather.Sky.cs`,
-  `Weather.Art.cs`, `Weather.Lines.cs`; the Russian lines from the shared `ru.json`), the two particle kinds added to
-  `FXParticles.cs` the same way, and the same props pixel for pixel. The sky is drawn over the creatures in the overlay,
-  nearest-neighbour, click-through. Where it differs: a meeting is only an app using the microphone (read from the
-  privacy records Windows keeps); Windows gives the creatures no calendar. A full-screen app is the window in front
-  covering a monitor. Key idle comes from the keyboard hook that already counts keys, and before the first key from
-  Windows' own idle time (mouse and keys together). Window tops come from the visible frames of other processes' top-level
-  windows, cloaked, minimised and tool windows left out. Distances in points are scaled to screen pixels. The tray's
-  Weather submenu has no hover tips (tray menus show none): the tips are on the Weather page and in Creature Actions. There is
-  no `--weather` or `--weather-film` on Windows.
-
-## 8. The brain: chat client
-
-One client speaks the OpenAI-style chat API to either provider.
-
-| | LM Studio | OpenRouter |
-|---|---|---|
-| Base URL | `{server}/v1`, default server `http://localhost:1234` | `https://openrouter.ai/api/v1` |
-| Auth | none | `Authorization: Bearer {key}` |
-| Extra headers | — | `HTTP-Referer: https://github.com/sworgkh/ledgelings`, `X-Title: Ledgelings` |
-| Default model | `google/gemma-3-1b` | `anthropic/claude-haiku-4.5` |
-| Model list | `GET /models` (10 s timeout) | same, public (no key needed) |
-| Key check | — | `GET /auth/key` → `data.label`, `data.usage`, `data.limit` |
+  `Weather.Art.cs`, `Weather.Lines.cs`; the Russian lines from the shared `ru.json`), and the same props pixel for pixel.
+  The sky is drawn over the creatures in the overlay, nearest-neighbour, click-through. Where it differs: a meeting is
+  only an app using the microphone (read from the privacy records Windows keeps); Windows gives the creatures no
+  calendar. A full-screen app is the window in front covering a monitor. Key idle comes from the keyboard hook that
+  already counts keys, and before the first key from Windows' own idle time (mouse and keys together). Window tops come
+  from the visible frames of other processes' top-level windows, cloaked, minimised and tool windows left out. Distances
+  in points are scaled to screen pixels. The tray's Weather submenu has no hover tips (tray menus show none): the tips are
+  on the Snow page and in Creature Actions. There is no `--weather` or `--weather-film` on Windows.
 
 ### 8.1 Completion
 
@@ -3398,7 +3357,7 @@ its letter` (followed, while the shortcut is on, by ` · ⌃⌥L opens and close
 Under that, two rows of small pixel buttons, each on one line in every language (a test
 measures them): the switches, worded as they stand and drawn pressed in while on,
 `TALK ON/OFF` (`talkEnabled`) and `VOICE ON/OFF` (`voiceEnabled`), then at the right
-`CHATS` and `QUIT`; and `ACTIVITIES…` (key A), `STYLES…` (Y), `WEATHER…` (W),
+`CHATS` and `QUIT`; and `ACTIVITIES…` (key A), `STYLES…` (Y), `SNOW…` (W),
 `SETTINGS`, and Done at the right.
 **Activities** is the sheet's one inner page, the same size: `ACTIVITIES · WHAT SHOULD
 THEY PLAY?`, then a row per game (§7.10), each a raised pixel box the width of the
@@ -3487,43 +3446,33 @@ An error for want of a model reads as that note, never as a server refusal.
 | baseballInnings | 2 | 1–9, clamped on load |
 | soccerPlayers, baseballPlayers | 6 | 1–10, clamped on load: the most who join |
 | stopActivityShortcutEnabled, stopActivityShortcutKeyCode, stopActivityShortcutModifiers | true, ⌃⌥Q | Stop activity from any app (§7.17): ends a dive, a surf or a game at once; a saved ⌃⌥⎋ (the old default) becomes ⌃⌥Q |
-| stopButtonShown | true | the Stop button in the top-right corner while an activity runs, with the shortcut in words; a click on it stops it (§7.17) |
+| stopButtonShown | true | the Stop button, a small stop sign in the bottom-right corner while an activity runs, its tag naming the shortcut in words; a click on it stops it (§7.17) |
 | effectsEnabled | true | every effect on or off (§7.19) |
 | effectsOff | [] | the styles and moments switched off, by key (`effectStyle.frost`, `effectMoment.goal`); unknown keys dropped on load |
 | effectsFrequency | sometimes | rarely, sometimes, often: the chance a trigger puts a style on, its cooldown, how often now-and-then styles come |
 | effectsReduceMotion | system | system, on, off: on turns the busy effects off |
 | effectStyleSeconds | 12 | 4–60 s, clamped on load: how long a style is worn |
-| effectsAmbientSeconds | 60 | 10–600 s, clamped on load: how long the fireflies or the season's particles are out (on Weather & Sky) |
+| effectsAmbientSeconds | 60 | 10–600 s, clamped on load: how long the winter snow is out (on Snow) |
 | effectsAmbientEveryMinutes | 10 | 1–120 min, clamped on load: once in this long |
 | effectsAloneMinutes | 30 | 5–240 min, clamped on load: met by nobody this long, a creature may frost over |
 | effectsTypingKeys | 5000 | 1000–20000, clamped on load: keys in an hour that make it a fast hour of typing |
 | effectsDailyBudget | 1 | $0.10–$50, clamped on load: today's spend past it drops the coins once |
 | effectsCalendar | false | Clock ticking reads the Mac's calendar for meetings |
-| weatherEnabled | true | weather on a quiet screen on or off (§7.20) |
-| weatherSnow, weatherRain, weatherWind | true | each weather's switch; a storm needs rain and wind |
+| weatherEnabled | true | snow on a quiet screen on or off (§7.20); a saved `weatherSnow` off (before 0.75.0) turns it off once |
 | weatherQuietMinutes | 5 | 1–60 min, clamped on load: no typing and the cursor barely moving this long |
 | weatherFrequency | sometimes | rarely, sometimes, often: about once every 60, 20, 5 quiet minutes |
 | weatherMinutes | 3 | 1–20 min, clamped on load: how long a spell lasts before it eases off |
-| weatherSnowDepth, weatherWindStrength | medium | low, medium, high (×0.5, ×1, ×1.6) |
+| weatherSnowDepth | medium | low, medium, high (×0.5, ×1, ×1.6) |
 | weatherSnowCount | 24 | 2–300, clamped on load: flakes on a 1512-point monitor at once |
 | weatherFlakeSize | medium | small, medium, large: none, a quarter, most of the flakes drawn big |
-| weatherSnowSpeed, weatherRainSpeed | 1 | 0.5–2, clamped on load: times the ordinary falling speed |
+| weatherSnowSpeed | 1 | 0.5–2, clamped on load: times the ordinary falling speed |
 | weatherSnowPiles | true | snow piles up along the bottom and on window tops; off, it falls and is gone |
-| weatherRainCount | 40 | 2–400, clamped on load: drops on a monitor at once (replaces weatherRainHeaviness) |
-| weatherPuddles, weatherUmbrellas, weatherMenuBarUmbrella | true | puddles; umbrellas; the top edge's umbrella that fills, tips and falls |
-| weatherGustSeconds | 9 | 3–30 s, clamped on load: from one gust to the next |
-| weatherWindPushes | true | a gust pushes the light ones and can blow one off the top edge |
-| weatherStorm | true | storms come (they need rain and wind too) |
-| weatherPausedDay | "" | the day (yyyy-MM-dd) weather and sky were paused for; any other day, not paused |
-| skyWinterSnow, skyAutumnLeaves, skySpringPetals | true | the season's light particles; moved from `effectMoment.winter`/`autumn`/`spring` in `effectsOff` |
-| skyWinterCount, skyAutumnCount, skySpringCount | 10 | 2–100, clamped on load: how many on a monitor at once |
-| skyFireflies | true | fireflies along the bottom at night; moved from `effectMoment.night` |
-| skyFirefliesCount | 6 | 1–32, clamped on load: how many on a monitor |
-| skyFirefliesFrom | -1 | -1 (with the creatures' night) or 17–23: from that hour on the clock until six |
-| weatherShareDistance | 40 | 0–200 points, clamped on load: closer than this, creatures share an umbrella; 0, each their own |
-| weatherFollowSeason | true | snow mostly in winter, wind in autumn, rain any time; off, all alike |
+| weatherPausedDay | "" | the day (yyyy-MM-dd) snow was paused for; any other day, not paused |
+| skyWinterSnow | true | the winter snow, a few light flakes from the top in December–February; moved from `effectMoment.winter` in `effectsOff` |
+| skyWinterCount | 10 | 2–100, clamped on load: how many on a monitor at once |
+| weatherFollowSeason | true | snow in winter, a twentieth as often in spring and autumn, never in summer; off, all year alike |
 | weatherWindowTops | true | snow piles on other apps' window tops too |
-| weatherReduceMotion | system | system, on, off: on halves the particles and stops the wind pushing |
+| weatherReduceMotion | system | system, on, off: on halves the flakes |
 | weatherTalk | true | the creatures say built-in lines about it |
 | diveWaterShare | ⅓ | 0.15–0.6, clamped on load: how much of the screen the dive's water covers, from the bottom |
 | diveWaterOpacity | 0.3 | 0.1–0.7, clamped on load: how much the water shows; the desktop reads through it |

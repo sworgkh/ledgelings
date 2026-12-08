@@ -6,8 +6,8 @@ import LedgelingsCore
 /// tide coming in, the waves, rides, tricks and wipe-outs, every step printed
 /// with its time, a still of each moment beside the film (`…-riding.png`,
 /// `…-trick.png`, `…-wipeout.png`, `…-board.png`). On the second wave a click
-/// on the water goes through and the surf goes on; the Stop button stands in the
-/// top-right corner (`…-button.png`) and names its key when the pointer rests on
+/// on the water goes through and the surf goes on; the stop sign stands in the
+/// bottom-right corner (`…-button.png`) and names its key when the pointer rests on
 /// it (`…-button-tag.png`). On the third wave it clicks the button and checks the
 /// water, the boards and the scoreboard are off the screen within half a second
 /// (`…-stopped.png`); then a second surf, ended by Stop activity's shortcut
