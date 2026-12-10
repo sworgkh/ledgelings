@@ -67,6 +67,7 @@ public sealed partial class AppSettings : INotifyPropertyChanged
         LoadToolsScreen();
         LoadReadAloud();
         LoadChat();
+        LoadFatigue();
         LoadVoice();
         LoadSpriteKit();
         LoadWindows();

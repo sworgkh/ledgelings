@@ -82,6 +82,9 @@ public sealed partial class ScreenOverlay : IDisposable
 
     public void SetClickable(bool clickable) => window.SetClickable(clickable);
 
+    /// <summary>Out of sight while the fatigue check is up, and back after.</summary>
+    public void SetHidden(bool hidden) => window.SetHidden(hidden);
+
     /// <summary>The creature whose speech bubble is under <paramref name="point"/>, if any.</summary>
     public int? BubbleIndex(Pt point)
     {

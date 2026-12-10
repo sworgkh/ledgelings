@@ -141,6 +141,15 @@ public sealed class OverlayWindow : IDisposable
         return null;
     }
 
+    /// <summary>Out of sight, or back, without taking the keyboard: the fatigue check hushes the creatures.</summary>
+    public void SetHidden(bool hidden)
+    {
+        if (Hwnd != IntPtr.Zero) ShowWindowNative(Hwnd, hidden ? 0 /* SW_HIDE */ : 8 /* SW_SHOWNA */);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "ShowWindow")]
+    private static extern bool ShowWindowNative(IntPtr hwnd, int command);
+
     public void Dispose()
     {
         if (Hwnd != IntPtr.Zero) { Win32.WindowClass.Destroy(Hwnd); Hwnd = IntPtr.Zero; }

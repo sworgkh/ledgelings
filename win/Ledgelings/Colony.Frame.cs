@@ -109,6 +109,20 @@ public sealed partial class Colony
         if (overlays.Count == 0) return;
         clock = new FrameClock(Dispatcher.CurrentDispatcher, Tick);
         SetFrameRate(false);
+        if (Hushed) foreach (var o in overlays) o.SetHidden(true);
+    }
+
+    /// <summary>The fatigue check is running (SPEC §7.21): nothing moves, nothing is said, nobody is drawn.</summary>
+    public bool Hushed { get; private set; }
+
+    /// <summary>The world stops rather than running on unseen, and picks up where it was after.</summary>
+    public void Hush(bool on)
+    {
+        if (Hushed == on) return;
+        Hushed = on;
+        foreach (var o in overlays) o.SetHidden(on);
+        lastTick = null;
+        if (on) Voice?.Stop();
     }
 
     private Creature Spawn(double size)
@@ -124,6 +138,7 @@ public sealed partial class Colony
 
     private void Tick()
     {
+        if (Hushed) { lastTick = null; return; }
         var now = stopwatch.Elapsed.TotalSeconds;
         if (lastTick is not double last) { lastTick = now; return; }
         var dt = Math.Min(now - last, MaxStep);

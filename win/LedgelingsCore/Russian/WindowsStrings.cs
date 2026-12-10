@@ -25,6 +25,7 @@ public static partial class WindowsStrings
             ["chat"] = RuChat!,
             ["effects"] = RuEffects!,
             ["weather"] = RuWeather!,
+            ["fatigue"] = RuFatigue,
         });
 
     private static readonly Lazy<Dictionary<string, string>> russian = new(() =>

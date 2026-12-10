@@ -70,6 +70,7 @@ public sealed partial class SettingsWindow : Window
         InitTranslate();
         InitReadAloud();
         InitChat();
+        InitFatigue();
         InitToolsScreen();
         InitEffects();
         InitWeather();

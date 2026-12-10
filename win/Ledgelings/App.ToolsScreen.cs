@@ -28,6 +28,7 @@ public sealed partial class App
                     case Tools.Tool.ReadAloud: ShowReadAloud(); break;
                     case Tools.Tool.Dive: ToggleDive(); break;
                     case Tools.Tool.Chat: ShowChat(); break;
+                    case Tools.Tool.Fatigue: ShowFatigue(); break;
                     default: AddAReminder(); break;
                 }
             },
@@ -40,6 +41,7 @@ public sealed partial class App
                 Tools.Tool.ReadAloud => s.ReadAloudEnabled && readAloudSheet is not null,
                 Tools.Tool.Dive => true,
                 Tools.Tool.Chat => s.ChatEnabled && chat is not null,
+                Tools.Tool.Fatigue => s.FatigueEnabled && fatigue is not null,
                 _ => s.RemindersEnabled,
             },
             ShortcutLabel = tool => tool switch
@@ -50,6 +52,7 @@ public sealed partial class App
                 Tools.Tool.Snippets when s.ClipSnippetsShortcutEnabled => ShortcutKeys.Label(s.ClipSnippetsShortcut),
                 Tools.Tool.ReadAloud when s.ReadAloudShortcutEnabled => ShortcutKeys.Label(s.ReadAloudShortcut),
                 Tools.Tool.Chat when s.ChatShortcutEnabled => ShortcutKeys.Label(s.ChatShortcut),
+                Tools.Tool.Fatigue when s.FatigueShortcutEnabled => ShortcutKeys.Label(s.FatigueShortcut),
                 // Windows' reminder key is fixed, Ctrl+Alt+R, and held only when Windows gave it.
                 Tools.Tool.Reminder when reminderKey is { IsRegistered: true } => ReminderHotkeyTitle,
                 _ => null,

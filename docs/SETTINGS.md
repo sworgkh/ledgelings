@@ -1273,6 +1273,8 @@ marked invalid, and never counts. Opened by **Fatigue Check…** in the menu, th
 **Check Now** here, or the shortcut once switched on; **Fatigue Stats…** in the menu and **Open the Stats** open
 the trend, every check, the week with its links, and *How this works*, with export and import (CSV, JSON). No
 model is called and nothing is sent anywhere: every check stays in `fatigue.json` on this Mac. `--settings fatigue`.
+On Windows (0.77.0) the same keys and defaults, the shortcut **Ctrl+Alt+F**, the items in the tray, the file in
+`%APPDATA%\Ledgelings\fatigue.json` (the Mac's format: one exports, the other imports).
 
 | Setting | Default | Range | Notes |
 |---|---|---|---|
