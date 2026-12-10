@@ -23,6 +23,8 @@ final class Colony: NSObject {
     let reminders: ReminderBook
     /// Where each character likes to sleep.
     let beds: BedBook
+    /// Where the hanukkiah and the tree stand, and whether they are out (`Colony+Holidays`).
+    let holidays: HolidayBook
     /// Pairs whose next plot is being written, by `Bonds.key`.
     var plotting: Set<String> = []
     /// Time together not yet added to the bonds; they are saved every half minute, not every frame.
@@ -261,6 +263,8 @@ final class Colony: NSObject {
     let fx = EffectsState()
     /// Snow on a quiet screen (`Colony+Weather`).
     let weather = WeatherState()
+    /// Hanukkah and Christmas (`Colony+Holidays`).
+    let holiday = HolidayState()
     /// The last thing that happened with the model, for the menu.
     var talkStatus = tr("not tried yet")
 
@@ -274,7 +278,7 @@ final class Colony: NSObject {
     /// means the attached monitors, live.
     init(settings: AppSettings, history: ChatHistory, library: SpriteLibrary, spend: SpendLedger,
          bonds: BondBook? = nil, reminders: ReminderBook? = nil, hunts: HuntBook? = nil, beds: BedBook? = nil,
-         stage: Display? = nil, stages: [Display]? = nil) throws {
+         holidays: HolidayBook? = nil, stage: Display? = nil, stages: [Display]? = nil) throws {
         self.settings = settings
         self.history = history
         self.library = library
@@ -283,6 +287,7 @@ final class Colony: NSObject {
         self.reminders = reminders ?? ReminderBook(directory: spend.ledger.directory)
         self.hunts = hunts ?? HuntBook(directory: spend.ledger.directory)
         self.beds = beds ?? BedBook(directory: spend.ledger.directory)
+        self.holidays = holidays ?? HolidayBook(directory: spend.ledger.directory)
         self.stage = stages ?? stage.map { [$0] }
         atlas = try SpriteAtlas(named: "blocky")
         let zzz = try SpriteAtlas(named: "zzz")
@@ -504,6 +509,7 @@ final class Colony: NSObject {
         liveTogether(dt: dt)
         updateEffects(dt: dt)
         updateWeather(dt: dt)
+        updateHolidays(dt: dt)
         render()
         setFrameRate(asleep: hideout.phase == .hidden || (held == nil && grab == nil && clipHelp == nil && shotCarry == nil && dictationHelp == nil && !creatures.isEmpty && creatures.allSatisfy(\.isSleeping)))
     }
@@ -546,7 +552,7 @@ final class Colony: NSObject {
         let inFlight = flightSnapshot(), stars = sparkSnapshots(), home = houseSnapshot(), plane = planeSnapshot()
         let water = waterSnapshots()
         let reminder = reminderSnapshot(), table = teaTableSnapshot(), planted = gardenSnapshots(), sleepers = bedSnapshots()
-        let props = playProps() + moveProps() + diveProps() + weatherProps()
+        let props = holidayProps() + playProps() + moveProps() + diveProps() + weatherProps()
         let stop = stopButton()
         let loose = looseEffectSnapshots(), skies = weatherPictures()
         for (k, overlay) in overlays.enumerated() {

@@ -23,7 +23,7 @@ hundred built-in lines or through a model of your choice, in English or Russian.
 what they talk about, remember each other, grow little stories from everything they have
 lived through together, know your time of day and your holidays, give each other flowers
 and plant them, send paper planes and throw your reminders at you, sit down to tea,
-sleep in beds of their own, play tag, ninja rope, parachute, basketball, soccer and
+sleep in beds of their own, light a hanukkiah at sunset and put up a Christmas tree, play tag, ninja rope, parachute, basketball, soccer and
 baseball, and take the cursor as a friend or a nemesis, counting every hunt and riding
 it in revenge. They bring you a clipboard manager, a screenshot tool, dictation and a
 translator (English, Russian, Hebrew), all on one Tools screen, go home when asked, and

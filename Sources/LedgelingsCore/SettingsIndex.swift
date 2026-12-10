@@ -3,7 +3,7 @@ import Foundation
 /// One page of the settings window. The sidebar lists them by `group`, in the
 /// order of `allCases`; `named` is what `--settings <name>` opens.
 public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
-    case creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather
+    case creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, holidays
     case chases, play, ballGames, surfing, diving
     case talk, chatWithYou, voice, characterVoices, bonds, relationships, twists
     case tools, reminders, clipboard, clipboardPasting, screenshots, dictation, translate, savedTranslations, readAloud, fatigue
@@ -20,6 +20,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .effects: tr("Effects")
         case .moments: tr("Moments")
         case .weather: tr("Snow")
+        case .holidays: tr("Holidays")
         case .chases: tr("Chases")
         case .play: tr("Play")
         case .ballGames: tr("Ball games")
@@ -49,7 +50,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
 
     public var group: SettingsGroup {
         switch self {
-        case .creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather: .creaturesAndWorld
+        case .creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather, .holidays: .creaturesAndWorld
         case .chases, .play, .ballGames, .surfing, .diving: .games
         case .talk, .chatWithYou, .voice, .characterVoices, .bonds, .relationships, .twists: .talkAndFriends
         case .tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud, .fatigue: .tools
@@ -197,6 +198,10 @@ public enum SettingsIndex {
         Section(.weather, "When snow comes", labels: ["How quiet the screen must be", "How often", "Rarely", "Sometimes", "Often", "How long it lasts", "Follow the season"], footer: "Quiet: no typing, the cursor barely moving, nothing full screen, no game and no meeting. When you come back it eases off. Following the season, it snows in winter, now and then in late autumn and early spring, never in summer.", keys: ["weatherFollowSeason", "weatherFrequency", "weatherMinutes", "weatherQuietMinutes"]),
         Section(.weather, "Flakes and piles", labels: ["How many at once", "Flake size", "Small", "Medium", "Large", "Speed", "Piles up", "How deep", "Low", "High", "On window tops too"], footer: "Flakes on a whole monitor at once. Piled up, they wade in it and build snowmen.", keys: ["weatherFlakeSize", "weatherSnowCount", "weatherSnowDepth", "weatherSnowPiles", "weatherSnowSpeed", "weatherWindowTops"]),
         Section(.weather, "Winter snow", labels: ["Winter snow", "Play now", "How many at once", "Out for", "Once every"], footer: "Apart from the snow above, December to February: a few flakes drift down from the top now and then, quiet screen or not, and pile nowhere.", keys: ["effectsAmbientEveryMinutes", "effectsAmbientSeconds", "skyWinterCount", "skyWinterSnow"]),
+        Section(.holidays, "Hanukkah", labels: ["Light a hanukkiah at sunset", "Who lights", "Anyone", "Candles burn", "Until an hour", "For a while", "Out at", "Burn for"], footer: "They carry a hanukkiah out on the first day. Each of the eight nights, at sunset (Friday a little before, Saturday after dark), a creature lights the shamash and then that night's candles, added from the right and lit newest first. Burnt out, they go dark; the hanukkiah stays until you put it away (the menu, or right-click it), and next year it comes out again. Drag it to move it.", keys: ["hanukkahBurn", "hanukkahEnabled", "hanukkahLighter", "hanukkahMinutes", "hanukkahUntilHour"]),
+        Section(.holidays, "Where you are", labels: ["City", "Other: latitude and longitude", "Latitude", "Longitude"], footer: "The sunset is worked out on this Mac from where you are, with no network and no Location Services. The first guess comes from the Mac's time zone.", keys: ["holidayCity", "holidayLatitude", "holidayLongitude"]),
+        Section(.holidays, "Christmas", labels: ["Put up a Christmas tree", "Goes up on", "Comes down by itself", "Lights twinkle until", "Presents under it on 24 and 25 December"], footer: "On its day they carry a tree out and dress it with lights and a star; from sunset the lights twinkle. It stays until you put it away (the menu, or right-click it), or until the day it comes down, if you choose one. Drag it to move it.", keys: ["christmasComesDown", "christmasDownDay", "christmasDownMonth", "christmasEnabled", "christmasLightsUntilHour", "christmasPresents", "christmasUpDay", "christmasUpMonth"]),
+        Section(.holidays, "Holiday words", labels: ["They say something as they do it"], footer: "A line in each one's own voice as it sets things up and lights the candles, and a friend or two drifts over to look. Built-in lines: no model calls.", keys: ["holidayTalk"]),
         // calendar
         Section(.calendar, "The day", labels: ["They know the time of day", "They know the day of the week and the date"], footer: "Your Mac's clock and calendar, told to the model before every line and paper plane: \"late evening (22:40)\", \"Saturday, 26 September 2026\". This is apart from the colony's own day and night, which only says when they sleep.", keys: ["knowsDate", "knowsTimeOfDay"]),
         Section(.calendar, "Holidays", labels: ["Jewish holidays", "Christian holidays", "Muslim holidays", "Mention a holiday", "only on the day"], footer: "On a holiday they know it, and which day of it (\"day 3 of Sukkot\"); before one, how far off it is. Jewish dates come from the Hebrew calendar and Muslim ones from the Islamic (Umm al-Qura) calendar, both built into macOS, so nothing is looked up online; a holiday that starts at sundown \"begins this evening\" the evening before. Where the new moon is sighted locally, a Muslim date can fall a day apart. With the built-in lines, one conversation in three on a holiday is about it; they only know a holiday on the day, so how far ahead to mention one needs a model.", keys: ["christianHolidays", "holidayLookAhead", "jewishHolidays", "muslimHolidays"]),

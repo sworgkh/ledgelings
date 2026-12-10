@@ -35,5 +35,6 @@ extension Strings {
         "diving": ruDiving,
         "effects": ruEffects,
         "weather": ruWeather,
+        "holidays": ruHolidays,
     ]
 }

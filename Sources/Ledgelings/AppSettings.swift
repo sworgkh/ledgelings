@@ -243,6 +243,56 @@ final class AppSettings: ObservableObject {
     /// Now and then a creature says a line as it lays its bed down, or when its bed is moved.
     @Published var bedTalk: Bool { didSet { save(bedTalk, "bedTalk") } }
 
+    // MARK: Holidays
+
+    /// Hour of the night the candles go out (`Holidays.CandleRules.untilHour`); past 24 is after midnight.
+    static let hanukkahUntilRange = 18.0...26.0
+    /// How long the candles burn, in minutes, when they burn for a while; never under the custom's half hour.
+    static let hanukkahMinutesRange = 30.0...360.0
+    static let latitudeRange = -90.0...90.0
+    static let longitudeRange = -180.0...180.0
+    /// Hour of the night the tree's lights go out.
+    static let christmasLightsRange = 18.0...26.0
+    /// The creatures carry out a hanukkiah and light it at sunset on each night of Hanukkah.
+    @Published var hanukkahEnabled: Bool { didSet { save(hanukkahEnabled, "hanukkahEnabled") } }
+    /// The city the sunset is taken from (`Holidays.cities`), or `custom` for the latitude and longitude below.
+    @Published var holidayCity: String { didSet { save(holidayCity, "holidayCity"); followCity() } }
+    @Published var holidayLatitude: Double { didSet { save(holidayLatitude, "holidayLatitude") } }
+    @Published var holidayLongitude: Double { didSet { save(holidayLongitude, "holidayLongitude") } }
+    @Published var hanukkahBurn: Holidays.Burn { didSet { save(hanukkahBurn.rawValue, "hanukkahBurn") } }
+    @Published var hanukkahUntilHour: Double { didSet { save(hanukkahUntilHour, "hanukkahUntilHour") } }
+    @Published var hanukkahMinutes: Double { didSet { save(hanukkahMinutes, "hanukkahMinutes") } }
+    /// Who lights the candles: "" for anyone awake, else a character's name.
+    @Published var hanukkahLighter: String { didSet { save(hanukkahLighter, "hanukkahLighter") } }
+    /// The creatures say a line as they set things up and light the candles.
+    @Published var holidayTalk: Bool { didSet { save(holidayTalk, "holidayTalk") } }
+    /// The creatures put up a Christmas tree.
+    @Published var christmasEnabled: Bool { didSet { save(christmasEnabled, "christmasEnabled") } }
+    @Published var christmasUpMonth: Int { didSet { save(christmasUpMonth, "christmasUpMonth") } }
+    @Published var christmasUpDay: Int { didSet { save(christmasUpDay, "christmasUpDay") } }
+    /// The tree comes down by itself on a date; off, it stays until put away.
+    @Published var christmasComesDown: Bool { didSet { save(christmasComesDown, "christmasComesDown") } }
+    @Published var christmasDownMonth: Int { didSet { save(christmasDownMonth, "christmasDownMonth") } }
+    @Published var christmasDownDay: Int { didSet { save(christmasDownDay, "christmasDownDay") } }
+    @Published var christmasPresents: Bool { didSet { save(christmasPresents, "christmasPresents") } }
+    @Published var christmasLightsUntilHour: Double { didSet { save(christmasLightsUntilHour, "christmasLightsUntilHour") } }
+
+    /// A city picked: the latitude and longitude follow it.
+    private func followCity() {
+        guard let city = Holidays.city(holidayCity) else { return }
+        if holidayLatitude != city.latitude { holidayLatitude = city.latitude }
+        if holidayLongitude != city.longitude { holidayLongitude = city.longitude }
+    }
+
+    var candleRules: Holidays.CandleRules {
+        Holidays.CandleRules(burn: hanukkahBurn, untilHour: hanukkahUntilHour, minutes: hanukkahMinutes)
+    }
+
+    var treeRules: Holidays.TreeRules {
+        Holidays.TreeRules(upMonth: christmasUpMonth, upDay: christmasUpDay, comesDown: christmasComesDown,
+                           downMonth: christmasDownMonth, downDay: christmasDownDay)
+    }
+
     // MARK: Plays
 
     /// Average minutes between games, before close friends shorten it.
@@ -1133,6 +1183,36 @@ final class AppSettings: ObservableObject {
         let walk = defaults.object(forKey: "bedWalkDistance") as? Double ?? 2000
         bedWalkDistance = min(max(walk, Self.bedWalkRange.lowerBound), Self.bedWalkRange.upperBound)
         bedTalk = defaults.object(forKey: "bedTalk") as? Bool ?? true
+        hanukkahEnabled = defaults.object(forKey: "hanukkahEnabled") as? Bool ?? true
+        // The Mac's own time zone guesses the city (Asia/Jerusalem → Tel Aviv); the owner sees it and can change it.
+        let guess = Holidays.guessCity(timeZone: .current)
+        let cityID = defaults.string(forKey: "holidayCity") ?? guess.id
+        let chosenCity = cityID == Holidays.customCity || Holidays.city(cityID) != nil ? cityID : guess.id
+        holidayCity = chosenCity
+        let knownCity = Holidays.city(chosenCity)
+        let lat = defaults.object(forKey: "holidayLatitude") as? Double ?? guess.latitude
+        holidayLatitude = min(max(knownCity?.latitude ?? lat, Self.latitudeRange.lowerBound), Self.latitudeRange.upperBound)
+        let lon = defaults.object(forKey: "holidayLongitude") as? Double ?? guess.longitude
+        holidayLongitude = min(max(knownCity?.longitude ?? lon, Self.longitudeRange.lowerBound), Self.longitudeRange.upperBound)
+        hanukkahBurn = defaults.string(forKey: "hanukkahBurn").flatMap(Holidays.Burn.init(rawValue:)) ?? .untilHour
+        // 23:00: a whole evening of light, out before bed.
+        let until = defaults.object(forKey: "hanukkahUntilHour") as? Double ?? 23
+        hanukkahUntilHour = min(max(until, Self.hanukkahUntilRange.lowerBound), Self.hanukkahUntilRange.upperBound)
+        // An hour, when they burn for a while: twice the custom's half hour.
+        let burnMinutes = defaults.object(forKey: "hanukkahMinutes") as? Double ?? 60
+        hanukkahMinutes = min(max(burnMinutes, Self.hanukkahMinutesRange.lowerBound), Self.hanukkahMinutesRange.upperBound)
+        hanukkahLighter = defaults.string(forKey: "hanukkahLighter") ?? ""
+        holidayTalk = defaults.object(forKey: "holidayTalk") as? Bool ?? true
+        christmasEnabled = defaults.object(forKey: "christmasEnabled") as? Bool ?? true
+        christmasUpMonth = min(max(defaults.object(forKey: "christmasUpMonth") as? Int ?? 12, 1), 12)
+        christmasUpDay = min(max(defaults.object(forKey: "christmasUpDay") as? Int ?? 1, 1), 31)
+        christmasComesDown = defaults.object(forKey: "christmasComesDown") as? Bool ?? false
+        // 7 January, the day after Epiphany, when it is offered.
+        christmasDownMonth = min(max(defaults.object(forKey: "christmasDownMonth") as? Int ?? 1, 1), 12)
+        christmasDownDay = min(max(defaults.object(forKey: "christmasDownDay") as? Int ?? 7, 1), 31)
+        christmasPresents = defaults.object(forKey: "christmasPresents") as? Bool ?? true
+        let lights = defaults.object(forKey: "christmasLightsUntilHour") as? Double ?? 23
+        christmasLightsUntilHour = min(max(lights, Self.christmasLightsRange.lowerBound), Self.christmasLightsRange.upperBound)
         playEnabled = defaults.object(forKey: "playEnabled") as? Bool ?? true
         playTagEnabled = defaults.object(forKey: "playTagEnabled") as? Bool ?? true
         playRopeEnabled = defaults.object(forKey: "playRopeEnabled") as? Bool ?? true

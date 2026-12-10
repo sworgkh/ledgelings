@@ -63,6 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let diveItem = NSMenuItem(title: "", action: #selector(toggleDive), keyEquivalent: "")
     /// Weather › Snow, Clear: by hand, at any time.
     private let weatherItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// Holidays › Put the Hanukkiah Away / Bring It Out, the tree the same, Light the Candles Now.
+    private let holidaysItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// Shown only while snow is out.
     private let stopWeatherItem = NSMenuItem(title: "", action: #selector(stopWeather), keyEquivalent: "")
     private let stopActivityItem = NSMenuItem(title: "", action: #selector(stopActivity), keyEquivalent: "")
@@ -189,6 +191,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in
                 do { try await EffectsFilm.run(output: URL(fileURLWithPath: out)) }
                 catch { FileHandle.standardError.write(Data("Ledgelings effects film: \(error)\n".utf8)); exit(1) }
+                exit(0)
+            }
+            return
+        }
+        if let at = CommandLine.arguments.firstIndex(of: "--holiday-film") {
+            let args = CommandLine.arguments
+            let out = args.indices.contains(at + 1) ? args[at + 1] : "build/holidays.mp4"
+            Task { @MainActor in
+                do { try await HolidayFilm.run(output: URL(fileURLWithPath: out)) }
+                catch { FileHandle.standardError.write(Data("Ledgelings holiday film: \(error)\n".utf8)); exit(1) }
                 exit(0)
             }
             return
@@ -990,7 +1002,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         // What the creatures do now.
         weatherItem.submenu = NSMenu()
-        add([actionsItem, activitiesItem, diveItem, weatherItem, stopWeatherItem, stopActivityItem])
+        holidaysItem.submenu = NSMenu()
+        add([actionsItem, activitiesItem, diveItem, weatherItem, holidaysItem, stopWeatherItem, stopActivityItem])
         menu.addItem(.separator())
         // The tools.
         add([chatItem, toolsItem, fatigueItem, translateItem, readAloudItem, stopReadingItem, dictationItem,
@@ -1041,6 +1054,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             return item
         }()]
+        retitleHolidays()
         stopWeatherItem.title = tr("Stop Snow")
         stopWeatherItem.toolTip = tr("The snow fades out now, and the snow lying goes")
         stopWeatherItem.isHidden = colony?.weatherRunning != true
@@ -1369,6 +1383,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let colony = self?.colony else { return }
                 if !(await colony.fx.meetings.ask()) { NSSound.beep() }
             }
+        }
+    }
+
+    /// Holidays: each prop put away or brought out, the candles lit now as a preview, and the page.
+    private func retitleHolidays() {
+        holidaysItem.title = tr("Holidays")
+        func entry(_ title: String, _ tip: String, _ name: String, enabled: Bool = true) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: #selector(holidayChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = name
+            item.toolTip = tip
+            item.isEnabled = enabled
+            return item
+        }
+        let shown = { (prop: Holidays.Prop) in self.colony?.propShown(prop) == true }
+        var items: [NSMenuItem] = []
+        if settings.hanukkahEnabled {
+            items.append(shown(.hanukkiah)
+                ? entry(tr("Put the Hanukkiah Away"), tr("It goes now and stays away until next Hanukkah"), "hide hanukkiah")
+                : entry(tr("Bring Out the Hanukkiah"), tr("A creature carries it out now"), "show hanukkiah"))
+            items.append(entry(tr("Light the Candles Now"), tr("A creature lights them for a minute, as a preview; it counts for nothing"), "light"))
+        }
+        if settings.christmasEnabled {
+            items.append(shown(.tree)
+                ? entry(tr("Put the Tree Away"), tr("It goes now and stays away until next Christmas"), "hide tree")
+                : entry(tr("Bring Out the Tree"), tr("A creature carries it out now"), "show tree"))
+        }
+        if !items.isEmpty { items.append(.separator()) }
+        items.append(entry(tr("Holiday Settings…"), tr("Hanukkah, Christmas, where you are"), "settings"))
+        holidaysItem.submenu?.items = items
+    }
+
+    @objc private func holidayChosen(_ item: NSMenuItem) { playHoliday(item.representedObject as? String ?? "") }
+
+    func playHoliday(_ name: String) {
+        guard name != "settings" else { settingsWindow.show(.holidays); return }
+        guard let colony else { return }
+        switch name {
+        case "hide hanukkiah": colony.putAway(.hanukkiah)
+        case "show hanukkiah": colony.bringOut(.hanukkiah)
+        case "hide tree": colony.putAway(.tree)
+        case "show tree": colony.bringOut(.tree)
+        case "light": colony.previewCandles()
+        default: break
         }
     }
 
