@@ -92,7 +92,7 @@ extension Strings {
         "No valid check in the last 7 days.": "За последние 7 дней нет засчитанных проверок.",
         "Normal for you": "Обычно для вас",
         "Nothing is sent anywhere. Every check stays on this Mac.": "Ничего никуда не отправляется. Все проверки остаются на этом Mac.",
-        "OK": "НОРМАЛЬНО",
+        "AVERAGE": "СРЕДНЕ",
         "ON %@": "НА: %@",
         "On %@.": "На: %@.",
         "Open the Stats": "Открыть статистику",

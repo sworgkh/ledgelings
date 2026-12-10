@@ -599,7 +599,7 @@ struct FatigueCheckView: View {
         }
     }
 
-    static var qualities: [String] { [tr("POOR"), tr("FAIR"), tr("OK"), tr("GOOD"), tr("VERY GOOD")] }
+    static var qualities: [String] { [tr("POOR"), tr("FAIR"), tr("AVERAGE"), tr("GOOD"), tr("VERY GOOD")] }
 
     /// The tags in rows that fit `width`.
     static func rows(_ tags: [String], width: CGFloat) -> [[String]] {
