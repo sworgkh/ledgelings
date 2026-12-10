@@ -10,6 +10,7 @@ extension Colony {
     func takesClick(at cursor: CGPoint, shift: Bool) -> Bool {
         held != nil || creature(at: cursor).map { shift || creatures[$0].isSleeping } == true
             || bubble(at: cursor) != nil || letterContains(cursor) || bed(at: cursor) != nil || onStopButton(cursor)
+            || holiday.drag != nil || (creature(at: cursor) == nil && holidayProp(at: cursor) != nil)
     }
 
     func creature(at point: CGPoint) -> Int? {
@@ -31,6 +32,8 @@ extension Colony {
             if letterContains(point) { closeLetter(); break }
             // A press on a sleeper's bed, beside or under it, carries the bed: no chase, no pick-up.
             if !shift, let i = bed(at: point), !onBody(i, point) { liftBed(i, at: point); break }
+            // The hanukkiah or the tree, where no creature stands in front of it: carried by the hand.
+            if creature(at: point) == nil, let prop = holidayProp(at: point) { grabProp(prop, at: point); break }
             guard let i = creature(at: point) else {
                 if let spoken = bubble(at: point) { bubbles.removeValue(forKey: spoken) }
                 break
@@ -43,6 +46,7 @@ extension Colony {
                 bothered(i)
             }
         case .dragged(let point):
+            if holiday.drag != nil { dragProp(to: point); break }
             if let poke, hypot(point.x - poke.at.x, point.y - poke.at.y) >= Self.dragThreshold {
                 self.poke = nil
                 if creatures.indices.contains(poke.index), creatures[poke.index].pickUp(evenAwake: true) {
@@ -54,10 +58,12 @@ extension Colony {
             guard let held else { return }
             creatures[held.index].drag(to: CGPoint(x: point.x + held.grab.dx, y: point.y + held.grab.dy))
         case .up:
+            if holiday.drag != nil { dropProp(); break }
             if let poke { self.poke = nil; talkNow(from: poke.index) }
             letGo()
         case .secondaryDown(let point):
             if let i = creature(at: point) { creatures[i].toggleNap(using: &rng) }
+            else if let prop = holidayProp(at: point) { putAway(prop) }
         }
         render()      // follow the hand at the mouse's rate, not the display link's
     }
@@ -78,6 +84,7 @@ extension Colony {
     /// speech bubble, or a reminder's open letter, or the Stop button. Shift is also how you get close enough to right-click one.
     func updateClickability(cursor: CGPoint, shift: Bool) {
         stopButtonHovered = onStopButton(cursor)
+        holiday.hovered = creature(at: cursor) == nil ? holidayProp(at: cursor) : nil
         let target = takesClick(at: cursor, shift: shift)
         for overlay in overlays { overlay.setClickable(target && overlay.display.frame.contains(cursor)) }
     }

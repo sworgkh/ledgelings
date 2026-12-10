@@ -105,7 +105,8 @@ struct SettingsSidebar: View {
             label()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Look.Space.s)
-                .padding(.vertical, 2)
+                // 1, not 2: with Holidays and Fatigue there are 36 pages, and the list must fit without scrolling.
+                .padding(.vertical, 1)
                 .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .background(RoundedRectangle(cornerRadius: 5).fill(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.clear)))
                 .contentShape(Rectangle())

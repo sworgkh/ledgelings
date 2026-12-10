@@ -57,6 +57,7 @@ choice is in Settings, where its search finds it. (*Cursor Revenge* and *Deeds f
 | **Activities…** | The Creature Actions sheet, opened on its Activities page: the games, each with Play now, and games on or off |
 | **Go Scuba Diving** / **Out of the Water** | A dive now ([Diving tab](#diving-tab)) |
 | **Weather ›**, **Stop Weather** | A weather now, or clear sky; Stop Weather while one is out ([Weather page](#weather-page)) |
+| **Holidays ›** | Put the hanukkiah or the tree away, bring it out, Light the Candles Now ([Holidays page](#holidays-page)) |
 | **Stop Activity** (⌃⌥Q) | Ends whatever game, dive or weather is on |
 | — | |
 | **Chat with the Creatures…** (⌃⌥C from any app; Ctrl+Alt+C on Windows) | The chat window: write to one creature or to everyone, and they answer ([Chat with you](#chat-with-you)) |
@@ -433,6 +434,33 @@ hand still works.
 
 On Windows the same settings and keys; a meeting there is only an app using the microphone, since Windows gives
 the creatures no calendar, and the tray's Weather submenu shows no hover tips (the page and Creature Actions do).
+
+## Holidays page
+
+Hanukkah and Christmas (SPEC §7.22), in the *Creatures & world* group. The creatures carry out a hanukkiah on the
+first day of Hanukkah and light it at local sunset each of the eight nights (the shamash, then that night's candles,
+added from the right and lit newest first), and put up a Christmas tree whose lights twinkle in the evening. Both stay
+until put away, and can be dragged along the floor. Putting them away, bringing them out and **Light the Candles Now**
+(a one-minute preview that is never saved as lit) are in the menu's **Holidays** submenu, not here; a right-click on a
+prop puts it away too. Built-in lines only: no model, no cost.
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Light a hanukkiah at sunset** (`hanukkahEnabled`) | on | | Off, it is not drawn and nothing is lit |
+| **Who lights** (`hanukkahLighter`) | anyone | anyone, or a character on screen | Anyone: the nearest free creature |
+| **Candles burn** (`hanukkahBurn`) | until an hour | until an hour, for a while | Never less than half an hour |
+| **Out at** (`hanukkahUntilHour`) | 23:00 | 18:00 to 02:00 | In half hours |
+| **Burn for** (`hanukkahMinutes`) | 60 min | 30 to 360 | |
+| **City** (`holidayCity`) | guessed from the Mac's time zone | 37 cities, or Other | Asia/Jerusalem → Tel Aviv. The sunset is worked out on the Mac (NOAA formula): no network, no Location Services |
+| **Latitude**, **Longitude** (`holidayLatitude`, `holidayLongitude`) | the city's | −90 to 90, −180 to 180 | Typed by hand with Other |
+| **Put up a Christmas tree** (`christmasEnabled`) | on | | |
+| **Goes up on** (`christmasUpMonth`, `christmasUpDay`) | 1 December | | Carried out from that day until 7 January |
+| **Comes down by itself** (`christmasComesDown`, `christmasDownMonth`, `christmasDownDay`) | off, 7 January | | Off, it stays until put away |
+| **Lights twinkle until** (`christmasLightsUntilHour`) | 23:00 | 18:00 to 02:00 | From sunset |
+| **Presents under it on 24 and 25 December** (`christmasPresents`) | on | | |
+| **They say something as they do it** (`holidayTalk`) | on | | A line in each one's voice as it sets up and lights |
+
+On Windows the same settings and keys.
 
 ## Diving tab
 

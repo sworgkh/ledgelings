@@ -111,6 +111,8 @@ static void swapIn(Class cls, SEL sel, IMP replacement, IMP *original) {
         swapIn(app, @selector(activateIgnoringOtherApps:), (IMP)lgActivateIgnoringOtherApps, NULL);
         swapIn(app, @selector(activate), (IMP)lgActivate, NULL);
         installed = YES;
+        // The app's own clock-driven features (the holidays) look at the real date; under test they wait to be asked.
+        setenv("LEDGELINGS_UNDER_TEST", "1", 1);
     });
 }
 @end

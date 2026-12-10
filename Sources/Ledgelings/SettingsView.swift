@@ -109,6 +109,7 @@ struct SettingsView: View {
         case .effects: EffectsSettingsView(settings: settings, preview: previewEffect)
         case .moments: MomentsSettingsView(settings: settings, preview: previewEffect, allowCalendar: allowCalendar)
         case .weather: WeatherPageView(settings: settings, play: playWeather)
+        case .holidays: HolidaysSettingsView(settings: settings, library: library)
         case .chases: ChasesSettingsView(settings: settings, library: library, hunts: hunts)
         case .play: PlaySettingsView(settings: settings)
         case .ballGames: BallGamesSettingsView(settings: settings)

@@ -25,7 +25,7 @@ import Testing
 
     @Test func theFiveGroupsAreAsDrawn() {
         #expect(SettingsGroup.allCases.map { $0.pages } == [
-            [.creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather],
+            [.creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather, .holidays],
             [.chases, .play, .ballGames, .surfing, .diving],
             [.talk, .chatWithYou, .voice, .characterVoices, .bonds, .relationships, .twists],
             [.tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud, .fatigue],

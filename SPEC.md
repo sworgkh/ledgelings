@@ -3062,6 +3062,65 @@ against 24 made-up past days) and the stats' four pages, printing each step and 
 `--fatigue-check [--step context|kss|ready] [--snapshot out.png]` opens the check on the real screen and closes it
 before any test, keeping nothing.
 
+### 7.22 Hanukkah and Christmas
+
+The owner's words (2026-12-10): "let them put a christmass tree and light candles each evening when sun sets in a
+proper day and keep hanukiya till i hide it". Two props stand on the bottom edge of the home monitor: a hanukkiah
+and a Christmas tree (`Holidays`, `Colony+Holidays`). Everything is built in: no model calls, nothing in Costs.
+
+- **The pictures** (`Holidays+Art`), drawn in code in Blocky's style at 3 points per pixel. The hanukkiah is 30 × 26:
+  eight candles in a row, four each side, the shamash raised in the middle on its own post, a gold arm, stem and
+  stepped foot, 1-pixel dark outline, light top-left, shade bottom-right. A candle is 2 pixels wide (lit side, shade
+  side) with a dark wick; a flame is 3 rows in three looks (leaning left, tall, ducking) that change six times a
+  second, each candle at its own place in the round. The tree is 23 × 30: a star, three stepped tiers, a trunk, 15
+  bulbs (red, yellow, blue, pink); presents are three outlined boxes with ribbons under the branches.
+- **The right days.** The Hebrew calendar (`Calendar(identifier: .hebrew)`, Kislev is month 3 in every year) gives 25
+  Kislev of year Gregorian + 3761. The Hebrew day starts at sunset, so night 1's candles are lit on the evening of
+  the civil day before 25 Kislev; night n on that evening + n − 1 days. First evenings: 14 Dec 2025, 4 Dec 2026,
+  24 Dec 2027, 12 Dec 2028, 1 Dec 2029, 20 Dec 2030 (tested).
+- **Sunset** (`Holidays.Sun`): the NOAA solar formula (solar declination and the equation of time, the sun's centre
+  90.833° from the zenith), refined three times at the event, no network. Within 2 minutes of timeanddate.com's 2026
+  tables for Tel Aviv, Jerusalem, New York, London, Sydney and Moscow (tested). Inside the polar night, 17:00. The
+  civil day is the Mac's time zone's.
+- **Lighting time**: sunset; Friday 20 minutes before it (Shabbat is about to begin); Saturday 40 minutes after it
+  (once Shabbat is out). **Out** at `hanukkahUntilHour` (23:00; past 24 is after midnight) or after
+  `hanukkahMinutes`, by `hanukkahBurn`; never sooner than half an hour after lighting. Out, they go dark; the
+  hanukkiah stays.
+- **Carried out.** From the morning of the first evening until the day after the eighth night (the set-up window), a
+  free creature (awake, at leisure, not talking, carried, playing, moving or in the house) on the same outline walks
+  to the place with the hanukkiah held over its head, sets it down (1.5 s pause) and says its `hanukkiah` line. Nobody
+  free, or 40 s gone by, and it is simply there. Its place: where it was last left, if that is still on a floor, else
+  a third of the way along the home monitor's bottom edge (the tree two thirds).
+- **Lit at sunset.** Once a second the colony reads the wall clock (`Colony.now`). When a night's lighting time comes
+  while the app runs, the lighter (`hanukkahLighter`, or the nearest free creature) walks up beside it, faces it,
+  says its `light` line, lights the shamash, then one candle every 0.8 s: candles are added from the right (candle 0
+  the rightmost) and lit newest first, so from the leftmost lit one rightwards. Then one or two others drift over for
+  8 seconds, one saying `gather`. Nobody free, or 40 s on the walk, and they are lit at once. The night is kept as lit
+  (`litNight`, "5787-7") so it is lit once.
+- **A launch mid-evening.** If the first look after launch finds a night burning, it is lit at once, no walk.
+- **Kept until put away** (`holidays.json` beside the chats, `Holidays.Book`): per prop `outSeason` (set up or brought
+  out in that season), `hiddenSeason` (put away in it) and its foot `x, y`. It shows while the two differ, so after
+  Hanukkah it stays, unlit, until the owner puts it away; next season (the Hebrew year for the hanukkiah, the year of
+  the going-up day for the tree) it is carried out again. **Put away**: the menu, or a right-click on it.
+  **Bring out**: the menu, any day; a creature carries it out.
+- **Dragged.** A press on a prop where no creature stands carries it under the pointer; let go, it lands on the
+  nearest floor of the home monitors where it fits, and that is its place. Hovering shows a tag: "Drag to move the
+  hanukkiah · right-click to put it away". The overlay is clickable only over it.
+- **The tree.** From `christmasUpMonth`/`christmasUpDay` (1 December) until 7 January (or until the day it comes down)
+  a creature carries it out bare; it is dressed in two steps a little over a second apart (the lights, then the star).
+  From sunset until `christmasLightsUntilHour` (23:00) the bulbs twinkle (each skips one step in three, twice a
+  second) and the star shines; by day they are dim. With `christmasComesDown`, on that day (7 January) it is put away
+  by itself. With `christmasPresents`, on 24 and 25 December presents stand under it and a creature says `presents`.
+- **The menu's Holidays**: Put the Hanukkiah Away / Bring Out the Hanukkiah, **Light the Candles Now** (a creature
+  lights tonight's number, or all eight outside Hanukkah, for a minute; never saved as lit; a hanukkiah put away
+  comes out just for it), Put the Tree Away / Bring Out the Tree, Holiday Settings….
+- **Words** (`Holidays+Lines`, `Holidays+Russian`, exported to `ru.json` under `holidayLines`): per built-in
+  character `hanukkiah` (1), `light` (2), `tree` (1), `presents` (1); `gather` and all five for anyone else. With
+  `holidayTalk` off (or talk off) nothing is said. Each line goes into the chat history like the beds' lines.
+- **`--holiday-film out.mp4`**: offscreen, a pretend clock in Tel Aviv from 14:00 on 4 December 2026: carried out,
+  night 1 (Friday) lit, burnt out, night 7 lit, the tree carried out and twinkling, presents on 24 December, the tree
+  dragged, both put away and the book read again; stills beside it; exit 1 if a step never happened.
+
 ### 8.1 Completion
 
 `POST {base}/chat/completions`, JSON
@@ -3590,6 +3649,20 @@ An error for want of a model reads as that note, never as a server refusal.
 | effectsTypingKeys | 5000 | 1000–20000, clamped on load: keys in an hour that make it a fast hour of typing |
 | effectsDailyBudget | 1 | $0.10–$50, clamped on load: today's spend past it drops the coins once |
 | effectsCalendar | false | Clock ticking reads the Mac's calendar for meetings |
+| hanukkahEnabled | true | the creatures carry out a hanukkiah and light it at sunset each night of Hanukkah (§7.22) |
+| holidayCity | guessed from the Mac's time zone (Asia/Jerusalem → `tel-aviv`, else the first city with the same offset, else `london`) | an id from `Holidays.cities`, or `custom`; picking a city sets the two below |
+| holidayLatitude / holidayLongitude | the city's | −90–90 / −180–180, clamped on load; typed by hand with `custom` |
+| hanukkahBurn | untilHour | `untilHour` or `forMinutes` |
+| hanukkahUntilHour | 23 | 18–26 in half hours (26 is 02:00) |
+| hanukkahMinutes | 60 | 30–360 |
+| hanukkahLighter | "" (anyone) | a character's name |
+| holidayTalk | true | lines as they set up and light (§7.22) |
+| christmasEnabled | true | the creatures put up a Christmas tree |
+| christmasUpMonth / christmasUpDay | 12 / 1 | the day it goes up |
+| christmasComesDown | false | it comes down by itself on the day below |
+| christmasDownMonth / christmasDownDay | 1 / 7 | |
+| christmasPresents | true | presents under it on 24 and 25 December |
+| christmasLightsUntilHour | 23 | 18–26 in half hours; the lights twinkle from sunset till then |
 | weatherEnabled | true | snow on a quiet screen on or off (§7.20); a saved `weatherSnow` off (before 0.75.0) turns it off once |
 | weatherQuietMinutes | 5 | 1–60 min, clamped on load: no typing and the cursor barely moving this long |
 | weatherFrequency | sometimes | rarely, sometimes, often: about once every 60, 20, 5 quiet minutes |

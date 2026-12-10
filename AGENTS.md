@@ -108,7 +108,7 @@ The owner judges the running app, not the diff: a change is done when it is buil
 with `scripts/make-app.sh`, installed and seen working.
 
 - `build/Ledgelings.app/Contents/MacOS/Ledgelings --settings <page> --snapshot out.png`
-  writes a settings page to a PNG (pages: creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, chases, play, ballgames, surfing, diving,
+  writes a settings page to a PNG (pages: creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, holidays, chases, play, ballgames, surfing, diving,
   talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, clipboardpasting, screenshots, dictation, translate, savedtranslations, readaloud, fatigue, costs, chats;
   `--settings-search <words>` searches and opens the first place; `weather` (or `snow`) is the Snow page;
   `productivity`, the old tools tab, still opens Reminders).
@@ -171,6 +171,11 @@ with `scripts/make-app.sh`, installed and seen working.
   (`fx 3.20 Smitten on Boo`, `fx 9.10 moment goal Blocky`), and writes `…-contact.png` beside it: every effect at its
   height, captioned. `--effect <name> [--on Blocky]` plays one style or moment (`frost`, `goal`, `winter`, or a pixelfx
   id) on the real screen and quits once it is over. `--actions --styles --snapshot out.png` writes Creature Actions › Styles.
+- `--holiday-film out.mp4` films Hanukkah and Christmas offscreen on a pretend clock in Tel Aviv: the hanukkiah carried
+  out on 4 December 2026, night 1 lit at its sunset, burnt out, night 7 lit, the tree carried out and twinkling, presents
+  on 24 December, the tree dragged, both put away; prints every step (`holiday 52.10  candle 6 lit (1 of 7)`), writes stills
+  beside it (`…-setup.png`, `…-night1.png`, `…-burnout.png`, `…-night7.png`, `…-tree.png`, `…-twinkle.png`, `…-presents.png`,
+  `…-moved.png`, `…-hidden.png`); exit 1 if a step never happened. The real app reads `holidays.json` beside `bonds.json`.
 - `--weather-film out.mp4 [snow]` films snow offscreen with four creatures (Blocky and Boo close, Sprout on the top edge)
   over a pretend window, then the winter snow and Stop activity, printing each step (`weather snow starts`,
   `snow pile bottom 6 px`, `snow falls off a window at 150: 420 flakes`), writes stills beside it (`…-snow-window.png`,
