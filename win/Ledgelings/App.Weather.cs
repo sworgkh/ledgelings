@@ -22,6 +22,7 @@ public sealed partial class App
             .Append(new TrayIcon.Item(L10n.Tr("Snow Settings…"), () => OpenSettings(SettingsPage.Weather)))
             .ToList();
         items.Add(new TrayIcon.Item(L10n.Tr("Weather"), Children: children));
+        AddHolidaysItem(items);      // beside it, before Stop Snow, as the Mac's menu has them
         if (colony.WeatherRunning) items.Add(new TrayIcon.Item(L10n.Tr("Stop Snow"), () => colony?.PlayWeather("stop")));
     }
 }

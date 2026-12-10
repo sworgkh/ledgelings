@@ -73,6 +73,7 @@ public sealed partial class AppSettings : INotifyPropertyChanged
         LoadWindows();
         LoadEffects();
         LoadWeather();
+        LoadHolidays();
         FollowLanguage();
     }
 

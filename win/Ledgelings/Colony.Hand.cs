@@ -30,6 +30,8 @@ public sealed partial class Colony
                 if (LetterContains(point)) { CloseLetter(); break; }      // a press on a reminder's letter folds it away
                 // A press on a sleeper's bed, beside or under it, carries the bed: no chase, no pick-up.
                 if (!shift && BedAt(point) is int sleeper && !OnBody(sleeper, point)) { LiftBed(sleeper, point); break; }
+                // The hanukkiah or the tree, where no creature stands in front of it: carried by the hand.
+                if (CreatureAt(point) is null && HolidayPropAt(point) is Holidays.Prop prop) { GrabProp(prop, point); break; }
                 if (CreatureAt(point) is not int i)
                 {
                     if (BubbleAt(point) is int spoken) bubbles.Remove(spoken);
@@ -44,6 +46,7 @@ public sealed partial class Colony
                 }
                 break;
             case HandEvent.Dragged(var point):
+                if (HoldingProp) { DragProp(point); break; }
                 if (poke is { } pending && point.DistanceTo(pending.At) >= DragThreshold)
                 {
                     poke = null;
@@ -58,11 +61,13 @@ public sealed partial class Colony
                 creatures[h.Index].Drag(new Pt(point.X + h.Grab.Dx, point.Y + h.Grab.Dy));
                 break;
             case HandEvent.Up:
+                if (HoldingProp) { DropProp(); break; }
                 if (poke is { } tap) { poke = null; TalkNow(tap.Index); }
                 LetGo();
                 break;
             case HandEvent.SecondaryDown(var point):
                 if (CreatureAt(point) is int j) creatures[j].ToggleNap(rng);
+                else if (HolidayPropAt(point) is Holidays.Prop shown) PutAway(shown);
                 break;
         }
         Render();      // follow the hand at the mouse's rate, not the frame clock's
@@ -80,6 +85,7 @@ public sealed partial class Colony
     private void UpdateClickability(Pt cursor, bool shift)
     {
         StopButtonHovered = OnStopButton(cursor);
+        holiday.Hovered = CreatureAt(cursor) is null ? HolidayPropAt(cursor) : null;
         var target = TakesClick(cursor, shift);
         foreach (var overlay in overlays) overlay.SetClickable(target && overlay.Monitor.Frame.Contains(cursor));
     }
