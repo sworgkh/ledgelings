@@ -13,15 +13,17 @@ public static class WindowPlaces
     public enum Window
     {
         Settings, Relationships, Snippets, Actions, Reminder,
-        Tools, Translate, ReadAloud, ClipPicker, Chat,
+        Tools, Translate, ReadAloud, ClipPicker, Chat, FatigueStats,
         Overlay, ShotScreens, ShotToolbar, ClipToast, ClipGhost,
+        /// <summary>The fatigue check covers its screen, dark and still: there is nowhere to move it.</summary>
+        FatigueCheck,
     }
 
     public static IReadOnlyList<Window> All { get; } = Enum.GetValues<Window>();
 
     /// <summary>Dragged by its title bar, its background or its paper.</summary>
     public static bool Movable(this Window window) =>
-        window is not (Window.Overlay or Window.ShotScreens or Window.ShotToolbar or Window.ClipToast or Window.ClipGhost);
+        window is not (Window.Overlay or Window.ShotScreens or Window.ShotToolbar or Window.ClipToast or Window.ClipGhost or Window.FatigueCheck);
 
     /// <summary>The Mac's name for it, so both keep the same keys: <c>readAloud</c>, <c>clipPicker</c>.</summary>
     public static string Key(this Window window) { var s = window.ToString(); return char.ToLowerInvariant(s[0]) + s[1..]; }

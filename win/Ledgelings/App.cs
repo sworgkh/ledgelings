@@ -67,6 +67,7 @@ public sealed partial class App : Application
         StartTranslate();
         StartReadAloud();
         StartChat();
+        StartFatigue();
         StartToolsScreen();
         StartActivities();
         tray = new TrayIcon(TrayImage(), "Ledgelings") { MenuBuilder = BuildMenu };
@@ -124,6 +125,7 @@ public sealed partial class App : Application
         AddReadAloudItems(items);
         AddDictationItems(items);
         AddClipboardItems(items);
+        AddFatigueItems(items);
         items.Add(TrayIcon.Item.Separator);
         // The one switch kept here: flipped often, as talk out loud stops and starts being welcome.
         items.Add(new TrayIcon.Item(L10n.Tr("Hear Them Talk"), () => settings.VoiceEnabled = !settings.VoiceEnabled, Checked: settings.VoiceEnabled));
@@ -131,6 +133,7 @@ public sealed partial class App : Application
         // Windows.
         items.Add(new TrayIcon.Item(L10n.Tr("Chat History\u2026"), () => OpenSettings(SettingsPage.Chats)));
         items.Add(new TrayIcon.Item(L10n.Tr("Relationships\u2026"), OpenRelationships));
+        AddFatigueStatsItem(items);
         var s = spend.Summary;
         if (s.AllTime.Calls > 0)
             items.Add(new TrayIcon.Item(L10n.Tr("Spent: %@ today, %@ this month", Spend.Label(s.Today.Cost), Spend.Label(s.Month.Cost)), () => OpenSettings(SettingsPage.Costs)));
@@ -185,7 +188,7 @@ public sealed partial class App : Application
     private SettingsWindow? EnsureSettingsWindow()
     {
         if (settings is null || history is null || library is null || spend is null) return null;
-        settingsWindow ??= new SettingsWindow(settings, history, library, spend) { ClearGarden = () => colony?.ClearGarden() ?? 0, StartDive = () => colony?.StartDive() ?? false, PreviewEffect = code => colony?.Preview(code) ?? false, PlayWeather = code => colony?.PlayWeather(code) ?? false, SeedMemory = SeedMemory, OpenRelationships = OpenRelationships, BondBook = colony?.Bonds, HuntBook = colony?.Hunts, BedBook = colony?.Beds, Voice = voice };
+        settingsWindow ??= new SettingsWindow(settings, history, library, spend) { ClearGarden = () => colony?.ClearGarden() ?? 0, StartDive = () => colony?.StartDive() ?? false, PreviewEffect = code => colony?.Preview(code) ?? false, PlayWeather = code => colony?.PlayWeather(code) ?? false, SeedMemory = SeedMemory, OpenRelationships = OpenRelationships, StartFatigue = ShowFatigue, OpenFatigueStats = ShowFatigueStats, BondBook = colony?.Bonds, HuntBook = colony?.Hunts, BedBook = colony?.Beds, Voice = voice };
         AttachReminders(settingsWindow);
         AttachClipboard(settingsWindow);
         settingsWindow.AttachSavedTranslations(savedTranslations ??= new SavedTranslations());

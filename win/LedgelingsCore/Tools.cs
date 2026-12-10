@@ -5,12 +5,12 @@ namespace Ledgelings.Core;
 /// one small sheet, a big pixel picture each, its name and its keys. A click, its number, or the arrows and
 /// Enter start it; a tool that is switched off is greyed, its tag saying where to switch it on.
 /// Windows has no screenshot tool yet, so its screen has no Screenshot, Full screen or Last rectangle tile.
-/// Read aloud (0.63), Scuba diving (0.67) and the chat (0.70) are last, so every older tile keeps its number key.
+/// Read aloud (0.63), Scuba diving (0.67), the chat (0.70) and the fatigue check (0.77) are last, so every older tile keeps its number key.
 /// </summary>
 public static class Tools
 {
     /// <summary>The codes saved are the Mac's: <c>translate</c>, <c>dictation</c>, <c>clipHistory</c>, <c>snippets</c>, <c>reminder</c>, <c>readAloud</c>, <c>dive</c>, <c>chat</c>.</summary>
-    public enum Tool { Translate, Dictation, ClipHistory, Snippets, Reminder, ReadAloud, Dive, Chat }
+    public enum Tool { Translate, Dictation, ClipHistory, Snippets, Reminder, ReadAloud, Dive, Chat, Fatigue }
 
     public static IReadOnlyList<Tool> All { get; } = Enum.GetValues<Tool>();
 
@@ -23,6 +23,7 @@ public static class Tools
         Tool.Reminder => "reminder",
         Tool.Dive => "dive",
         Tool.Chat => "chat",
+        Tool.Fatigue => "fatigue",
         _ => "readAloud",
     };
 
@@ -37,6 +38,7 @@ public static class Tools
         Tool.Reminder => "ADD A REMINDER",
         Tool.Dive => "SCUBA DIVING",
         Tool.Chat => "CHAT WITH THEM",
+        Tool.Fatigue => "FATIGUE CHECK",
         _ => "READ ALOUD",
     });
 
@@ -50,6 +52,7 @@ public static class Tools
         Tool.Reminder => "A reminder, thrown at you by paper plane",
         Tool.Dive => "Water over the screen and a dive among the fish; again to stop",
         Tool.Chat => "Write to one creature or to all of them",
+        Tool.Fatigue => "A 4-minute check of how alert you are against your own usual",
         _ => "Paste text and hear it read",
     });
 
@@ -62,6 +65,7 @@ public static class Tools
         Tool.Reminder => SettingsPage.Reminders,
         Tool.Dive => SettingsPage.Diving,
         Tool.Chat => SettingsPage.ChatWithYou,
+        Tool.Fatigue => SettingsPage.Fatigue,
         _ => SettingsPage.ReadAloud,
     };
 
@@ -83,6 +87,7 @@ public static class Tools
         Tool.Snippets => new[] { "#########..", "#.......##.", "#.#####.#.#", "#.......###", "#.#####...#", "#.........#", "#.###.....#", "#.........#", "#.#####...#", "#.........#", "###########" },
         Tool.ReadAloud => ReadAloud.Speaker,
         Tool.Chat => OwnerChat.SheetIcon,
+        Tool.Fatigue => Core.Fatigue.Icon,
         Tool.Dive => new[] { "...........", "...........", ".....####..", "#...#....#.", "##.#...#..#", "#.#.......#", "##.#......#", "#...#....#.", ".....####..", "...........", "#.#.#.#.#.#" },
         _ => new[] { "..........#", "........##.", "......##.#.", "....##..#..", "..##...#...", "##....#....", "..##.#.....", "....##.....", "....#.#....", "....#..#...", "....#......" },
     };

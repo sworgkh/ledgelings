@@ -2996,6 +2996,12 @@ time is up and no counter is running. The pointer is hidden meanwhile.
   time (`CADisplayLink.targetTimestamp`); a counter due by then starts on that frame and its **onset is that frame's
   presentation time**, not when the code asked for it. `press(at:)` gets the event's own `NSEvent.timestamp`. Both
   are the media clock (`CACurrentMediaTime`); RT = press − onset. The link asks for the screen's top rate.
+  **Windows**: `CompositionTarget.Rendering` fires once per composed frame; the counter is set in that callback and
+  reaches the screen with that frame, so its onset is the callback's `Stopwatch` time plus one frame (the median gap
+  between `RenderingEventArgs.RenderingTime`s). A press is the `Stopwatch` time WPF hands over the key-down or
+  mouse-down: the message's own time (`GetMessageTime`) counts in system ticks, 15.6 ms on most PCs, coarser than a
+  frame. Good to about one frame (17 ms at 60 Hz) plus the input's own delay. A touch or pen tap is recorded as
+  *trackpad*; locking, signing out and sleep (`SystemEvents`) and the window losing the keyboard make it invalid.
 - **Recorded with each session**: the monitor's name, the refresh rate measured from the frame gaps (the median
   gap, rounded: 60, 120…), and the input most presses came from (keyboard; a mouse event marked *touch* is the
   trackpad, else the mouse).

@@ -10,7 +10,7 @@ public enum SettingsPage
     Creatures, Actions, Sprites, Beds, Flowers, Calendar, Effects, Moments, Weather,
     Chases, Play, BallGames, Surfing, Diving,
     Talk, ChatWithYou, Voice, Bonds, Relationships, Twists,
-    Tools, Reminders, Clipboard, Dictation, Translate, SavedTranslations, ReadAloud,
+    Tools, Reminders, Clipboard, Dictation, Translate, SavedTranslations, ReadAloud, Fatigue,
     Costs, Chats,
 }
 
@@ -32,6 +32,7 @@ public static class SettingsPages
         SettingsPage.Twists => "Plot twists",
         SettingsPage.ChatWithYou => "Chat with you",
         SettingsPage.Weather => "Snow",
+        SettingsPage.Fatigue => "Fatigue meter",
         _ => page.ToString(),
     };
 
