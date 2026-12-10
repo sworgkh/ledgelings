@@ -16,6 +16,15 @@ extension Strings {
         "Blur": "Размытие",
         "Freehand blur": "Размытие кистью",
         "Box (B)": "Рамка (B)",
+        "Move the area (M)": "Двигать область (M)",
+        "Drag to resize (⇧ keeps its shape, ⌥ from the middle)": "Тяни, чтобы изменить размер (⇧ — те же пропорции, ⌥ — от середины)",
+        "RESIZING · ⇧ KEEPS ITS SHAPE · ⌥ FROM THE MIDDLE · ⌘Z UNDOES IT": "РАЗМЕР · ⇧ ТЕ ЖЕ ПРОПОРЦИИ · ⌥ ОТ СЕРЕДИНЫ · ⌘Z ОТМЕНИТ",
+        "MOVE · DRAG THE AREA TO MOVE IT · ⌘Z UNDO · ⏎ COPY · ⌘S SAVE · ⎋ CANCEL": "ДВИГАТЬ · ТЯНИ ОБЛАСТЬ · ⌘Z ОТМЕНИТЬ · ⏎ КОПИЯ · ⌘S СОХРАНИТЬ · ⎋ ОТМЕНА",
+        "Resize the selection with handles": "Менять размер области за ручки",
+        "Handle size": "Размер ручек",
+        "Selection": "Область",
+        "Move": "Двигать",
+        "Drag a square on a corner or an edge to resize it (⇧ keeps its shape, ⌥ from the middle); Move (M) drags it. Marks left outside come back when it grows.": "Тяни квадратик в углу или на стороне, чтобы изменить размер (⇧ — те же пропорции, ⌥ — от середины); «Двигать» (M) переносит. Пометки за краем вернутся, когда область вырастет.",
         "Arrow (→)": "Стрелка (→)",
         "Highlight (H)": "Выделение цветом (H)",
         "Blur rectangle (X)": "Размыть прямоугольник (X)",
@@ -101,7 +110,6 @@ extension Strings {
             "Щёлкни по тексту, чтобы его изменить: тащи его, поворачивай за ручку над ним (с ⇧ шагами), меняй размер за угол. Новый начинается с последних шрифта и размера.",
         "Hide the creatures while capturing": "Прятать существ во время снимка",
         "A creature brings the shot home": "Существо уносит снимок домой",
-        "Hidden, they are out of the picture too. Once it is taken, one hops up to where the toolbar was and carries a tiny picture of it back to its edge.":
-            "Спрятанные, они не попадают и в кадр. Когда снимок готов, одно запрыгивает туда, где была панель, и уносит крошечную картинку к своему краю.",
+        "Hidden, they are out of the picture too. One carries a tiny copy of the shot home.": "Спрятанные, они не попадают и в кадр. Одно уносит крошечную копию снимка домой.",
     ]
 }

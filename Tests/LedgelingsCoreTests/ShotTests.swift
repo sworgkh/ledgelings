@@ -278,7 +278,7 @@ import Testing
     }
 
     @Test func undoAndRedoWalkThroughTheChanges() {
-        var history = Shot.History()
+        var history = Shot.History<[Shot.Mark]>()
         let one: [Shot.Mark] = [.text(Self.text)]
         var turned = Self.text
         turned.angle = 45

@@ -21,13 +21,14 @@ public enum Shot {
         }
     }
 
-    /// What a drag draws once the area is chosen.
+    /// What a drag draws once the area is chosen; Move draws nothing, it moves the area.
     public enum Tool: String, CaseIterable, Sendable {
-        case box, arrow, highlight, blur, brush, text
+        case move, box, arrow, highlight, blur, brush, text
 
         /// The key that picks it on the toolbar: the arrow is the → key.
         public var key: String {
             switch self {
+            case .move: "M"
             case .box: "B"
             case .arrow: "→"
             case .highlight: "H"
@@ -407,29 +408,29 @@ public enum Shot {
         }
     }
 
-    /// Undo and redo for the marks: what they were before each change.
-    public struct History: Equatable, Sendable {
-        public private(set) var past: [[Mark]] = []
-        public private(set) var future: [[Mark]] = []
+    /// Undo and redo: what things were before each change (the marks, and the area they are on).
+    public struct History<State: Equatable & Sendable>: Equatable, Sendable {
+        public private(set) var past: [State] = []
+        public private(set) var future: [State] = []
         public init() {}
 
         public var canUndo: Bool { !past.isEmpty }
         public var canRedo: Bool { !future.isEmpty }
 
         /// A change was made: `before` is how the marks were. Redo is gone.
-        public mutating func record(_ before: [Mark]) {
+        public mutating func record(_ before: State) {
             past.append(before)
             future = []
         }
 
-        /// The marks one change back, or nil with nothing to undo.
-        public mutating func undo(_ now: [Mark]) -> [Mark]? {
+        /// How things were one change back, or nil with nothing to undo.
+        public mutating func undo(_ now: State) -> State? {
             guard let last = past.popLast() else { return nil }
             future.append(now)
             return last
         }
 
-        public mutating func redo(_ now: [Mark]) -> [Mark]? {
+        public mutating func redo(_ now: State) -> State? {
             guard let next = future.popLast() else { return nil }
             past.append(now)
             return next

@@ -6,7 +6,7 @@ extension Shot {
     /// only the pictures stand where letters once did.
     public enum Button: String, CaseIterable, Sendable {
         case rectangle, lasso, screen, all
-        case box, arrow, highlight, blur, brush, text
+        case move, box, arrow, highlight, blur, brush, text
         /// The text's font, a size down and up, and a turn either way.
         case font, smaller, bigger, turnLeft, turnRight
         case undo, done, save, cancel
@@ -22,6 +22,7 @@ extension Shot {
 
         public init(_ tool: Tool) {
             switch tool {
+            case .move: self = .move
             case .box: self = .box
             case .arrow: self = .arrow
             case .highlight: self = .highlight
@@ -38,6 +39,7 @@ extension Shot {
             case .lasso: Mode.lasso.key
             case .screen: Mode.screen.key
             case .all: Mode.all.key
+            case .move: Tool.move.key
             case .box: Tool.box.key
             case .arrow: Tool.arrow.key
             case .highlight: Tool.highlight.key
@@ -64,6 +66,7 @@ extension Shot {
             case .lasso: tr("Lasso (L)")
             case .screen: tr("The screen under the cursor (W)")
             case .all: tr("All screens (A)")
+            case .move: tr("Move the area (M)")
             case .box: tr("Box (B)")
             case .arrow: tr("Arrow (→)")
             case .highlight: tr("Highlight (H)")
@@ -138,6 +141,19 @@ extension Shot {
                 ".###...###.",
                 "...........",
                 "...........",
+            ]
+            case .move: [
+                ".....#.....",
+                "....###....",
+                "...#.#.#...",
+                ".....#.....",
+                ".#...#...#.",
+                "###########",
+                ".#...#...#.",
+                ".....#.....",
+                "...#.#.#...",
+                "....###....",
+                ".....#.....",
             ]
             case .box: [
                 "...........",

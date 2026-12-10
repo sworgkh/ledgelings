@@ -244,7 +244,10 @@ with `scripts/make-app.sh`, installed and seen working.
   toolbar beside the film as it stands (`…-toolbar.png`) and with a hover tag (`…-toolbar-tip.png`): a
   rectangle with marks and blurs and a text typed over the blur, given another font, made bigger and turned by
   its handle (stills `…-text-typed.png`, `…-text-font.png`, `…-text-size.png`, `…-text-turned.png`, `…-text-done.png`,
-  and the font menu `…-toolbar-fonts.png`), a lasso, all monitors, the last rectangle again; writes each PNG beside
+  and the font menu `…-toolbar-fonts.png`), the area resized by a corner handle (a mark left out) and edge
+  handles (it comes back), moved with Move and the move undone (stills `…-resize-tag.png`, `…-resize-corner.png`,
+  `…-resize-clipped.png`, `…-resize-mid.png`, `…-resize-back.png`, `…-resize-moved.png`), a lasso, all monitors,
+  the last rectangle again (the resized one); writes each PNG beside
   the film and prints each step (`film 7.40 taken 800×520 px, 4 marks`).
 - `--mic-check` prints whether this build may use the microphone and records 1.5 s (`mic heard 1.50 s, 24000 samples
   at 16000 Hz, loudest 0.41`); exit 1 if refused or silent. Like `--paste-check`, from a terminal it borrows the
