@@ -768,6 +768,41 @@ final class AppSettings: ObservableObject {
     /// Why the chat shortcut does nothing, when the system refused it; empty while all is well. Not saved.
     @Published var chatShortcutProblem = ""
 
+    // MARK: Fatigue meter
+
+    /// The fatigue meter (§7.21): a daily check of a few minutes against the owner's own usual. Off: no tile, no menu items, no shortcut, no reminder.
+    @Published var fatigueEnabled: Bool { didSet { save(fatigueEnabled, "fatigueEnabled") } }
+    /// The check from any app; off until the owner wants it.
+    @Published var fatigueShortcutEnabled: Bool { didSet { save(fatigueShortcutEnabled, "fatigueShortcutEnabled") } }
+    @Published var fatigueShortcut: Shortcut {
+        didSet { save(fatigueShortcut.keyCode, "fatigueShortcutKeyCode"); save(fatigueShortcut.modifiers.rawValue, "fatigueShortcutModifiers") }
+    }
+    /// The reaction test's length, in minutes.
+    @Published var fatigueMinutes: Int { didSet { save(fatigueMinutes, "fatigueMinutes") } }
+    /// A reaction this slow or slower is a lapse, ms.
+    @Published var fatigueLapseMs: Int { didSet { save(fatigueLapseMs, "fatigueLapseMs") } }
+    /// A paper plane at `fatigueReminderMinute` each day there is no check yet.
+    @Published var fatigueReminderEnabled: Bool { didSet { save(fatigueReminderEnabled, "fatigueReminderEnabled") } }
+    @Published var fatigueReminderMinute: Int { didSet { save(fatigueReminderMinute, "fatigueReminderMinute") } }
+    /// Valid days before any verdict.
+    @Published var fatigueCalibrationDays: Int { didSet { save(fatigueCalibrationDays, "fatigueCalibrationDays") } }
+    /// How many recent valid sessions the baseline comes from.
+    @Published var fatigueBaselineSessions: Int { didSet { save(fatigueBaselineSessions, "fatigueBaselineSessions") } }
+    /// Sleep, caffeine and tags before the test.
+    @Published var fatigueContext: Bool { didSet { save(fatigueContext, "fatigueContext") } }
+    @Published var fatigueTags: [String] { didSet { save(fatigueTags, "fatigueTags") } }
+    /// The not-a-medical-device note was read: it shows once.
+    @Published var fatigueNoteSeen: Bool { didSet { save(fatigueNoteSeen, "fatigueNoteSeen") } }
+    /// The day the last reminder was thrown ("2026-12-10"), so a relaunch does not throw it again.
+    @Published var fatigueReminderDay: String { didSet { save(fatigueReminderDay, "fatigueReminderDay") } }
+    /// Why the check's shortcut does nothing, when the system refused it. Not saved.
+    @Published var fatigueShortcutProblem = ""
+
+    /// The rules the baseline and verdicts follow.
+    var fatigueRules: Fatigue.Rules {
+        Fatigue.Rules(lapseMs: Double(fatigueLapseMs), calibrationDays: fatigueCalibrationDays, baselineSessions: fatigueBaselineSessions)
+    }
+
     // MARK: Dictation
 
     /// Dictation (§7.13). Off: no dictation shortcut is taken and the menu item goes.
@@ -1420,6 +1455,23 @@ final class AppSettings: ObservableObject {
         chatRemember = defaults.object(forKey: "chatRemember") as? Bool ?? true
         let exchanges = defaults.object(forKey: "chatMemoryExchanges") as? Int ?? OwnerChat.defaultExchanges
         chatMemoryExchanges = min(max(exchanges, OwnerChat.exchangesRange.lowerBound), OwnerChat.exchangesRange.upperBound)
+        fatigueEnabled = defaults.object(forKey: "fatigueEnabled") as? Bool ?? true
+        fatigueShortcutEnabled = defaults.object(forKey: "fatigueShortcutEnabled") as? Bool ?? false
+        fatigueShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "fatigueShortcutKeyCode") as? Int,
+                                   savedModifiers: defaults.object(forKey: "fatigueShortcutModifiers") as? Int, standard: .fatigue)
+        func clamp(_ key: String, _ standard: Int, _ range: ClosedRange<Int>) -> Int {
+            min(max(defaults.object(forKey: key) as? Int ?? standard, range.lowerBound), range.upperBound)
+        }
+        fatigueMinutes = clamp("fatigueMinutes", Fatigue.defaultMinutes, Fatigue.minutesRange)
+        fatigueLapseMs = clamp("fatigueLapseMs", Fatigue.defaultLapseMs, Fatigue.lapseMsRange)
+        fatigueReminderEnabled = defaults.object(forKey: "fatigueReminderEnabled") as? Bool ?? false
+        fatigueReminderMinute = clamp("fatigueReminderMinute", Fatigue.defaultReminderMinute, 0...(24 * 60 - 1))
+        fatigueCalibrationDays = clamp("fatigueCalibrationDays", Fatigue.defaultCalibrationDays, Fatigue.calibrationDaysRange)
+        fatigueBaselineSessions = clamp("fatigueBaselineSessions", Fatigue.defaultBaselineSessions, Fatigue.baselineSessionsRange)
+        fatigueContext = defaults.object(forKey: "fatigueContext") as? Bool ?? true
+        fatigueTags = Fatigue.cleanTags(defaults.stringArray(forKey: "fatigueTags") ?? Fatigue.defaultTags)
+        fatigueNoteSeen = defaults.object(forKey: "fatigueNoteSeen") as? Bool ?? false
+        fatigueReminderDay = defaults.string(forKey: "fatigueReminderDay") ?? ""
         translateEnabled = defaults.object(forKey: "translateEnabled") as? Bool ?? true
         translateShortcutEnabled = defaults.object(forKey: "translateShortcutEnabled") as? Bool ?? true
         translateShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "translateShortcutKeyCode") as? Int,

@@ -2571,7 +2571,7 @@ since 0.63.0, no screenshots there yet, reordered with Move up and Move down): *
 **Tools…** menu item, or the wrench picture on the Creature Actions sheet's title line (K).
 A tile each, four to a row, in the order of Settings › Tools › Tools screen
 (`Tools.Tool`, the codes `translate`, `dictation`, `screenshot`, `fullScreen`,
-`lastRectangle`, `clipHistory`, `snippets`, `reminder`, `readAloud`, `dive`; a tool added later goes at
+`lastRectangle`, `clipHistory`, `snippets`, `reminder`, `readAloud`, `dive`, `chat`, `fatigue`; a tool added later goes at
 the end of a list arranged before it, once: `toolsScreenKnown`): its 11×11 picture drawn ×2 in the
 game's style, its name, its own shortcut under it, its number in the corner.
 
@@ -2953,6 +2953,114 @@ checks, as were the fireflies, autumn leaves and spring petals (§7.19). `Weathe
   from the visible frames of other processes' top-level windows, cloaked, minimised and tool windows left out. Distances
   in points are scaled to screen pixels. The tray's Weather submenu has no hover tips (tray menus show none): the tips are
   on the Snow page and in Creature Actions. There is no `--weather` or `--weather-film` on Windows.
+
+### 7.21 The fatigue meter
+
+A personal daily check of how alert the owner is, against **his own** usual, never against anyone else
+(`Fatigue`, `Fatigue.Run`, `FatigueController`, `FatigueStatsController`, `FatigueBook`; macOS since 0.77.0).
+It is a quick ritual of about four minutes, not a medical exam: honest numbers, no fake precision, no wellness
+talk, and **never a safety judgement** (nothing says "safe to drive"). No model is called and nothing leaves the
+Mac, so there is nothing to price (AGENTS rule 1 does not apply).
+
+Opened by **Fatigue Check…** in the menu, its tile on the Tools screen (12), Settings' **Check Now**, or
+`fatigueShortcut` (**Control + Option + F**, off by default, free in the system and among ours). **Fatigue Stats…**
+in the menu (a window), the result's **Stats** and Settings' **Open the Stats** open the stats. No creature brings
+the sheet: the check wants a still screen, so the creatures are hushed instead (below).
+
+**The check window** covers the screen the pointer is on (`FatigueWindow`, borderless, at the screen-saver level,
+above the menu bar), dark (`#0F0F14`), with a 760×470 sheet of pixel paper in its middle. Ledgelings comes to the
+front for it so the keys and clicks land there. While it is up `Colony.hush(true)`: the overlays are hidden, the
+display link paused, the voice stopped; nothing moves, talks or passes in front of it, and the world picks up where
+it was after. ⎋ closes (during the test it stops it, see *invalid*). Steps:
+
+1. **Once ever** (`fatigueNoteSeen`): *This is not a medical device…*, what the check is, that nothing is sent.
+2. **Last night and today** (`fatigueContext`, 15 s at most; skipped when off): hours slept (0–14 in half hours,
+   ← →, starts at the last check's), sleep quality POOR…VERY GOOD (1–5), caffeine in the last 4 hours YES/NO, and
+   the tags (`fatigueTags`) as toggles.
+3. **How sleepy you feel**: the Karolinska Sleepiness Scale (Åkerstedt & Gillberg 1990), 1–9, the odd steps with
+   the scale's words (1 extremely alert, 3 alert, 5 neither alert nor sleepy, 7 sleepy but no difficulty staying
+   awake, 9 extremely sleepy, fighting sleep); a digit or a click answers and goes on.
+4. **The reaction test** after its instructions, the screen and input it will be measured on, and a warning when
+   they are not the baseline's (*Measured on …; most of your baseline is on …*). Space, ⏎ or START begins.
+5. **The result**, or **Stopped** for an invalid test.
+
+**The test (PVT-B, Basner, Mollicone & Dinges 2011)**: `fatigueMinutes` (3) long. The paper goes; a millisecond
+counter in Blocky's orange starts in one fixed spot (the middle) after a wait uniform in 1–4 s, counting up. A press
+(Space, a click or a trackpad tap; key-down or mouse-down, never the release) stops it and the time stays about
+1 s; the next wait (1–4 s) starts at the press. A press with no counter, or a reaction under **100 ms**, is a
+**false start**: *TOO EARLY* for about 1 s and the wait starts over. A reaction of `fatigueLapseMs` (355) or more is a
+**lapse**; a counter nobody stops in 30 s ends as a lapse of 30 000 ms and the test goes on. The test ends once its
+time is up and no counter is running. The pointer is hidden meanwhile.
+
+- **Timing** (`Fatigue.Run`, pure, tested with a fake clock): `frame(at:)` gets each display frame's presentation
+  time (`CADisplayLink.targetTimestamp`); a counter due by then starts on that frame and its **onset is that frame's
+  presentation time**, not when the code asked for it. `press(at:)` gets the event's own `NSEvent.timestamp`. Both
+  are the media clock (`CACurrentMediaTime`); RT = press − onset. The link asks for the screen's top rate.
+- **Recorded with each session**: the monitor's name, the refresh rate measured from the frame gaps (the median
+  gap, rounded: 60, 120…), and the input most presses came from (keyboard; a mouse event marked *touch* is the
+  trackpad, else the mouse).
+- **Invalid**: the window losing key, Ledgelings resigning active or another app coming to the front, the screens
+  sleeping or the Mac going to sleep, the screen locking or the session switching, or ⎋, stop the test at once. The
+  session is **kept**, its reactions so far with it, marked with why (`Fatigue.Invalid`), and never counts
+  toward a baseline, a calibration day, a streak or a link. The paper says *NOT COUNTED* and why, with TRY AGAIN.
+
+**Each session's numbers** (`Fatigue.Metrics`, counted again from the raw times every time, so a changed threshold
+changes the past consistently): reactions (100 ms or slower, lapses and timeouts included), the **median RT**, the
+**speed** (mean of 1/RT, per second), **lapses**, **false starts**, **the slowest 10 %** (mean RT of the slowest
+tenth, rounded up), and **lapses + false starts**.
+
+**Baseline and verdict**:
+
+- **Calibration**: until `fatigueCalibrationDays` (5) different days have a valid check of this length, the
+  result shows the numbers and *DAY n OF 5* with *learning your usual…: people get faster with practice over the
+  first days*. A test of another length (`fatigueMinutes` changed) is another measure: it calibrates and keeps
+  its baseline apart, since lapses are counts.
+- **Baseline** (`Fatigue.baseline`): the median and median absolute deviation of the last
+  `fatigueBaselineSessions` (14) valid sessions of the same length before this one: lapses, speed, median RT, KSS,
+  and the device most of them were on.
+- **Verdict**: robust z-scores, z = (x − median) / (1.4826 × max(MAD, floor)), signed so worse is higher: lapses
+  (floor 1 lapse), speed (floor 0.1/s), KSS (floor 1). Performance = mean of the lapse and speed scores; score =
+  0.8 × performance + 0.2 × KSS score (performance alone without a KSS). Score ≤ −1 **Sharp**, < 1 **Normal for
+  you**, < 2 **Below your usual**, else **Significantly impaired**. The raw numbers, today and the usual, always
+  beside it.
+- **Mismatch**: KSS ≤ 5 and performance ≥ 1.5: *You feel fine, but your vigilance is down.* KSS ≥ 7 and
+  performance ≤ 0: *You feel sleepy, but your reactions are as good as usual for you.*
+- **A doctor**: when 7 or more of the last 10 days with a verdict (each day's last valid check) are Significantly
+  impaired, one calm line suggests talking to a doctor about lasting fatigue.
+- **Streak**: days in a row with a valid check up to today (or yesterday until today's is done), shown at 2+.
+
+**Kept** (`Fatigue.Book`, `fatigue.json` beside the chat log, written on every change, nothing leaves the Mac):
+each session's id, start, planned length, context, KSS, every trial (its time from the start, RT or none, the
+input, whether it timed out), the device and why it is invalid. **Export** CSV (one row per reaction, the session's
+columns repeated; `Fatigue.csvColumns`) or JSON (the book); **import** either back, merged by id, never twice.
+
+**The stats window** (880×580 pixel paper in a non-activating `ClipPanel`, dragged and reopened where left,
+`WindowPlaces.Window.fatigueStats`; 1–4 the pages, ↑↓ the sessions, ⎋ closes; EXPORT CSV, EXPORT JSON and
+IMPORT… in its title line):
+
+- **Trend**: the last 60 valid checks: median RT as square points joined by stepped lines (left, ms), lapses as
+  flat bars, KSS as orange squares (right, 1–9), the baseline's median ± MAD of median RT shaded. A line: how many
+  checks, how many valid, and the usual.
+- **Every check**: every session, newest first, invalid ones faint (*not counted*), each with its median, lapses
+  and standing; the chosen one's reaction times in 25 ms bins from 100 ms (lapses in orange, the threshold marked),
+  its numbers, context and device.
+- **Week and links**: the last 7 days: valid checks, best and worst day by median RT, and the direction against
+  the week before (±5 % is steady). With `Fatigue.linksAfter` (20) valid checks: sleep under 7 h vs 7 h or more
+  against lapses, caffeine vs none against median RT, each tag vs not against lapses; only groups of 3 or more,
+  each line with its counts, and under them that this shows things going together, not one causing the other.
+- **How this works**: what it is (not a medical device), PVT-B and KSS with their citations, each number in plain
+  words, the baseline and verdict, and the limits: input and screen delay differ per device, the time of day
+  matters, the timing is good to about one frame, practice still helps a little.
+
+**The reminder** (`fatigueReminderEnabled`, off): from `fatigueReminderMinute` (09:00) on a day with no valid check
+yet, once (`fatigueReminderDay`), a creature throws a paper plane (the Reminders delivery, `Colony.deliverNow`):
+*Time for your fatigue check…*. Not while the check is up.
+
+`--fatigue-film out.mp4` films the check offscreen with scripted presses on a pretend clock at 120 Hz (24 s test
+against 24 made-up past days) and the stats' four pages, printing each step and writing stills beside it.
+`--fatigue-stats [--page trend|sessions|week|how] [--snapshot out.png]` opens the stats over the real checks;
+`--fatigue-check [--step context|kss|ready] [--snapshot out.png]` opens the check on the real screen and closes it
+before any test, keeping nothing.
 
 ### 8.1 Completion
 
@@ -3337,6 +3445,7 @@ falls through to whatever is underneath.
 | The read-aloud shortcut, in any app (`readAloudShortcut` ⌃⌥R; Windows Ctrl+Alt+Shift+R) | the Read aloud sheet with the clipboard's text, read at once (again: closes; while it reads, brings it back) (§7.16) |
 | Menu / tray: Read Aloud… / Stop Reading (while it reads) | the Read aloud sheet; ends the reading (§7.16) |
 | The chat shortcut, in any app (`chatShortcut` ⌃⌥C), the menu's Chat with the Creatures…, the Tools tile, Creature Actions' C | the chat window: write to one creature or to everyone, and they answer (§7.18) |
+| The menu's Fatigue Check…, the Tools tile, the fatigue shortcut once switched on (`fatigueShortcut` ⌃⌥F, off by default) | the fatigue check: questions, sleepiness, the reaction test and today against your usual (§7.21); Fatigue Stats… opens every check |
 | A clipboard picker row's loudspeaker, or ⌘R (Windows Ctrl+R) | that row read aloud in the sheet (§7.16) |
 | The Tools screen shortcut, in any app (`toolsScreenShortcut` ⌃⌥K; Windows Ctrl+Alt+K), the menu's Tools…, the Creature Actions sheet's wrench (K) | the Tools screen (again: closes); a tile, its number or ⏎ starts that tool (§7.15) |
 | Clipboard picker: ⌘T on a row, ⌥⇥, ⌘⇧T, ⏎ | its translation under it, the next language, the sheet, paste the translation (§7.14.2) |
@@ -3693,6 +3802,17 @@ An error for want of a model reads as that note, never as a server refusal.
 | chatBubbles | true | answers in a bubble over the creature too, and dots while it thinks |
 | chatRemember | true | each keeps its talks with the owner (`owner-chats.json`) and they go into its next answer |
 | chatMemoryExchanges | 10 | 0–50, clamped: exchanges kept word for word; older ones are folded into a summary |
+| fatigueEnabled | true | the fatigue meter (§7.21); off, its shortcut is let go, the menu items go, the tile goes grey, no reminder |
+| fatigueShortcutEnabled / fatigueShortcutKeyCode / fatigueShortcutModifiers | **false** / F / ⌃⌥ | the check from any app, as `shortcut`; off until switched on |
+| fatigueMinutes | 3 | 1–10 minutes, clamped: the reaction test's length; another length calibrates and keeps its baseline apart |
+| fatigueLapseMs | 355 | 250–700 ms, clamped: a reaction this slow or slower is a lapse; every past check is recounted with it |
+| fatigueCalibrationDays | 5 | 2–14, clamped: valid days before any verdict |
+| fatigueBaselineSessions | 14 | 5–60, clamped: the recent valid checks the baseline comes from |
+| fatigueContext | true | ask hours slept, sleep quality, caffeine and the tags before the test |
+| fatigueTags | alcohol last night, hard workout, sick, stressed | trimmed, each once, at most 12 of 30 characters; `;` becomes `,` |
+| fatigueReminderEnabled / fatigueReminderMinute | false / 540 (09:00) | a paper plane from that minute of the day while there is no valid check today, once a day |
+| fatigueNoteSeen | false | not shown: the one-time not-a-medical-device note was read |
+| fatigueReminderDay | "" | not shown: the day (`2026-12-10`) the reminder was last thrown |
 | toolsScreenKnown | every tool | not shown: the tools there were when the Tools screen's list was read, so a new one joins an arranged list once |
 | toolsScreenEnabled | true | the Tools screen (§7.15); off, its shortcut is let go, the menu item and the Actions sheet's wrench hide |
 | toolsScreenShortcutEnabled / toolsScreenShortcutKeyCode / toolsScreenShortcutModifiers | true / K / ⌃⌥ | the screen, as `shortcut` |

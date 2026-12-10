@@ -269,6 +269,12 @@ through your model in its own persona, in the window, in a bubble over it and in
 you; to everyone a few answer one after another, reacting to each other. Each keeps a short memory of your
 talks, so it remembers what you told it yesterday. Settings › Talk › Chat with you.
 
+**Fatigue meter** (macOS). A daily check of about four minutes from the menu or the Tools screen: how you
+slept, how sleepy you feel, and a reaction test (PVT-B) on a dark, still screen. It compares you only with your
+own usual, gives a verdict with the raw numbers beside it, and keeps every check, with a stats window (trend,
+every check, the week, what goes together) and CSV/JSON export. Not a medical device; nothing leaves the Mac.
+Settings › Tools › Fatigue meter.
+
 **The Tools screen** (macOS; Windows with Ctrl+Alt+K). **⌃⌥K** from any app, or the wrench on the Creature
 Actions sheet: every tool on one sheet of pixel paper, a big picture tile each (translate,
 dictate, the three screenshots, clipboard history, snippets, a reminder), with its own

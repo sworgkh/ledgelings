@@ -39,6 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private(set) lazy var translate = TranslateController(settings: settings, spend: spend, clips: clips, saved: savedTranslations, watcher: { [weak self] in self?.clipWatcher },
                                                           helper: { [weak self] in self?.colony })
     private lazy var toolsScreen = ToolsScreenController(settings: settings)
+    /// Every fatigue check, the check itself (a dark window) and its stats (§7.21).
+    private let fatigueBook = FatigueBook()
+    private(set) lazy var fatigue = FatigueController(settings: settings, book: fatigueBook, colony: { [weak self] in self?.colony })
+    private(set) lazy var fatigueStats = FatigueStatsController(settings: settings, book: fatigueBook)
+    private var fatigueReminder: Timer?
     /// What each creature remembers of chatting with the owner, and the chat window (⌃⌥C).
     private let ownerChats = OwnerChatBook()
     private(set) lazy var chat = ChatController(settings: settings, colony: { [weak self] in self?.colony })
@@ -259,6 +264,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
+        if let at = CommandLine.arguments.firstIndex(of: "--fatigue-film") {
+            let args = CommandLine.arguments
+            let out = args.indices.contains(at + 1) ? args[at + 1] : "build/fatigue.mp4"
+            Task { @MainActor in
+                do { try await FatigueFilm.run(output: URL(fileURLWithPath: out)) }
+                catch { FileHandle.standardError.write(Data("Ledgelings fatigue film: \(error)\n".utf8)); exit(1) }
+                exit(0)
+            }
+            return
+        }
         if let at = CommandLine.arguments.firstIndex(of: "--translate-film") {
             let args = CommandLine.arguments
             let out = args.indices.contains(at + 1) ? args[at + 1] : "build/translate.mp4"
@@ -332,6 +347,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow.savedTranslations = savedTranslations
         picker.readRow = { [weak self] in self?.readAloud.read($0) }
         setUpToolsScreen()
+        setUpFatigue()
         translate.sheet.openSettings = { [weak self] in self?.settingsWindow.show(.translate) }
         picker.translateRow = { [weak self] text, after in
             guard let self else { return (nil, .failure(.cancelled)) }
@@ -378,6 +394,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let chatState = !settings.chatEnabled || !settings.chatShortcutEnabled ? "off"
                 : settings.chatShortcutProblem.isEmpty ? "registered" : "refused: \(settings.chatShortcutProblem)"
             FileHandle.standardError.write(Data("shortcut \(GlobalShortcut.label(settings.chatShortcut)) chat \(chatState)\n".utf8))
+            let fatigueState = !settings.fatigueEnabled || !settings.fatigueShortcutEnabled ? "off"
+                : settings.fatigueShortcutProblem.isEmpty ? "registered" : "refused: \(settings.fatigueShortcutProblem)"
+            FileHandle.standardError.write(Data("shortcut \(GlobalShortcut.label(settings.fatigueShortcut)) fatigue check \(fatigueState)\n".utf8))
             Task { @MainActor in try? await Task.sleep(for: .seconds(30)); FileHandle.standardError.write(Data("shortcut: not pressed\n".utf8)); exit(2) }
         }
         // `--shot-demo [--snapshot out.png]`: a shot of the real screen with marks, the clipboard put back after.
@@ -453,7 +472,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // `--drag-check`: every window that moves, dragged on the real screen and reopened (`DragCheck`).
         if args.contains("--drag-check") {
             let (settings, tools, translate, readAloud, picker, actions, note) = (settings, toolsScreen, translate, readAloud, picker, actions, note)
-            let (settingsWindow, relationships, snippets, chat) = (settingsWindow, relationshipsWindow, snippetsWindow, chat)
+            let (settingsWindow, relationships, snippets, chat, stats) = (settingsWindow, relationshipsWindow, snippetsWindow, chat, fatigueStats)
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
                 let targets: [DragCheck.Target] = [
@@ -472,6 +491,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           place: { DragCheck.paper(readAloud.sheet.model.paper) }),
                     .init(window: .clipPicker, open: { picker.show(.recent) }, close: { picker.close() }, place: { DragCheck.paper(picker.model.paper) }),
                     .init(window: .chat, open: { chat.show() }, close: { chat.close() }, place: { DragCheck.paper(chat.model.paper) }),
+                    .init(window: .fatigueStats, open: { stats.show() }, close: { stats.close() }, place: { DragCheck.paper(stats.model.paper) }),
                 ]
                 let only = value("--drag-check").flatMap(WindowPlaces.Window.init(rawValue:))
                 exit(await DragCheck.run(targets.filter { only == nil || $0.window == only }, settings: settings) ? 0 : 1)
@@ -532,6 +552,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     if args.contains("--snippets") { try? snippets.snapshot(to: out) } else { try? picker.snapshot(to: out) }
                 }
                 exit(sharp ? 0 : 1)
+            }
+        }
+        // `--fatigue-stats [--page trend|sessions|week|how] [--snapshot out.png]`: the stats window over the real checks, written to a PNG.
+        // `--fatigue-check [--step context|kss|ready] [--snapshot out.png]`: the check's first steps on the real screen; nothing is measured or kept.
+        if args.contains("--fatigue-stats") {
+            let stats = fatigueStats
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                stats.show(page: value("--page").flatMap(FatigueStatsModel.Page.init(rawValue:)))
+                FileHandle.standardError.write(Data("fatigue stats: \(stats.model.rows.count) checks, \(stats.model.valid.count) valid, streak \(stats.model.streak)\n".utf8))
+                for row in stats.model.rows.suffix(10) {
+                    FileHandle.standardError.write(Data("  \(row.session.started) \(row.metrics.medianRT.map { "\(Int($0)) ms" } ?? "-") \(row.metrics.lapses) lapses: \(row.standing)\n".utf8))
+                }
+                try? await Task.sleep(for: .seconds(1))
+                if let out = value("--snapshot") { try? stats.snapshot(to: URL(fileURLWithPath: out)) }
+                stats.close()
+                exit(0)
+            }
+        }
+        if args.contains("--fatigue-check") {
+            let check = fatigue
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                check.trace = { FileHandle.standardError.write(Data("\($0)\n".utf8)) }
+                check.show()
+                switch value("--step") {
+                case "kss": check.model.step = .kss
+                case "ready": check.model.kss = 4; check.model.step = .ready
+                case "context": check.model.step = .context
+                default: break
+                }
+                try? await Task.sleep(for: .seconds(1.5))
+                if let out = value("--snapshot"), let view = NSApp.windows.first(where: { $0 is FatigueWindow })?.contentView,
+                   let rep = view.bitmapImageRepForCachingDisplay(in: check.model.paper) {
+                    view.cacheDisplay(in: check.model.paper, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
+                }
+                check.close()
+                exit(0)
             }
         }
         if args.contains("--tools") {
@@ -907,6 +966,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let stopReadingItem = NSMenuItem(title: "", action: #selector(stopReading), keyEquivalent: "")
     private let toolsItem = NSMenuItem(title: "", action: #selector(openToolsScreen), keyEquivalent: "")
     private let chatItem = NSMenuItem(title: "", action: #selector(openChat), keyEquivalent: "")
+    private let fatigueItem = NSMenuItem(title: "", action: #selector(openFatigue), keyEquivalent: "")
+    private let fatigueStatsItem = NSMenuItem(title: "", action: #selector(openFatigueStats), keyEquivalent: "")
     private let quitItem = NSMenuItem(title: "", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
     /// The menu holds things to do now and windows to open, in groups: where they stand, what
@@ -932,14 +993,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add([actionsItem, activitiesItem, diveItem, weatherItem, stopWeatherItem, stopActivityItem])
         menu.addItem(.separator())
         // The tools.
-        add([chatItem, toolsItem, translateItem, readAloudItem, stopReadingItem, dictationItem,
+        add([chatItem, toolsItem, fatigueItem, translateItem, readAloudItem, stopReadingItem, dictationItem,
              shotItem, shotFullItem, shotLastItem, clipHistoryItem, clipSnippetsItem, editSnippetsItem])
         menu.addItem(.separator())
         // The one switch kept here: toggled often, as the talk starts and stops being welcome.
         add([voiceItem])
         menu.addItem(.separator())
         // Windows.
-        add([chatsItem, relationshipsItem, spendItem, settingsItem])
+        add([chatsItem, relationshipsItem, fatigueStatsItem, spendItem, settingsItem])
         menu.addItem(.separator())
         menu.addItem(quitItem)
         item.menu = menu
@@ -1032,6 +1093,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let chatKey = GlobalShortcut.keyName(settings.chatShortcut.keyCode).lowercased()
         chatItem.keyEquivalent = settings.chatShortcutEnabled && chatKey.count == 1 ? chatKey : ""
         chatItem.keyEquivalentModifierMask = GlobalShortcut.flags(settings.chatShortcut.modifiers)
+        fatigueItem.title = tr("Fatigue Check…")
+        fatigueItem.isHidden = !settings.fatigueEnabled
+        let fatigueKey = GlobalShortcut.keyName(settings.fatigueShortcut.keyCode).lowercased()
+        fatigueItem.keyEquivalent = settings.fatigueShortcutEnabled && fatigueKey.count == 1 ? fatigueKey : ""
+        fatigueItem.keyEquivalentModifierMask = GlobalShortcut.flags(settings.fatigueShortcut.modifiers)
+        fatigueStatsItem.title = tr("Fatigue Stats…")
+        fatigueStatsItem.isHidden = !settings.fatigueEnabled
         stopReadingItem.title = tr("Stop Reading")
         stopReadingItem.isHidden = !readAloud.player.isActive
         toolsItem.title = tr("Tools…")
@@ -1092,6 +1160,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openTranslate() { Task { @MainActor in try? await Task.sleep(for: .milliseconds(250)); translate.sheet.show() } }
     @objc private func openReadAloud() { Task { @MainActor in try? await Task.sleep(for: .milliseconds(250)); if !readAloud.sheet.isUp { readAloud.sheet.toggle() } } }
     @objc private func stopReading() { readAloud.player.stop() }
+    @objc private func openFatigue() { Task { @MainActor in try? await Task.sleep(for: .milliseconds(250)); if !fatigue.isUp { fatigue.show() } } }
+    @objc private func openFatigueStats() { fatigueStats.show() }
     @objc private func openChat() { Task { @MainActor in try? await Task.sleep(for: .milliseconds(250)); if !chat.isUp { chat.show() } } }
 
     /// The chat shortcut from any app, for `--shortcut`: said, then quit once the window is closed.
@@ -1198,6 +1268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .reminder: openReminders()
             case .dive: toggleDive()
             case .chat: chat.show()
+            case .fatigue: fatigue.show()
             }
         }
         toolsScreen.isOn = { [weak self] tool in
@@ -1211,6 +1282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .reminder: return s.remindersEnabled
             case .dive: return true
             case .chat: return s.chatEnabled
+            case .fatigue: return s.fatigueEnabled
             }
         }
         toolsScreen.shortcutLabel = { [weak self] tool in
@@ -1219,6 +1291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .translate: (s.translateShortcutEnabled, s.translateShortcut)
             case .readAloud: (s.readAloudShortcutEnabled, s.readAloudShortcut)
             case .chat: (s.chatShortcutEnabled, s.chatShortcut)
+            case .fatigue: (s.fatigueShortcutEnabled, s.fatigueShortcut)
             case .dictation: (s.dictationShortcutEnabled, s.dictationShortcut)
             case .screenshot: (s.shotCaptureShortcutEnabled, s.shotCaptureShortcut)
             case .fullScreen: (s.shotFullShortcutEnabled, s.shotFullShortcut)
@@ -1231,6 +1304,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         toolsScreen.openSettings = { [weak self] in self?.settingsWindow.show($0) }
         toolsScreen.takeShortcut { [weak self] in self?.toolsShortcutPressed() }
+    }
+
+    /// The fatigue check: its shortcut, its stats, the Settings page's buttons and the daily reminder.
+    private func setUpFatigue() {
+        fatigue.openStats = { [weak self] in self?.fatigueStats.show() }
+        fatigue.takeShortcut { [weak self] in self?.fatigueShortcutPressed() }
+        settingsWindow.startFatigue = { [weak self] in self?.fatigue.show() }
+        settingsWindow.openFatigueStats = { [weak self] in self?.fatigueStats.show() }
+        fatigueReminder = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.remindOfFatigue() }
+        }
+    }
+
+    /// Once a day at the chosen time, while there is no check yet today, a paper plane says so.
+    private func remindOfFatigue(now: Date = Date()) {
+        guard settings.fatigueEnabled, settings.fatigueReminderEnabled, let colony, !fatigue.isUp,
+              Fatigue.reminderDue(now: now, minute: settings.fatigueReminderMinute, lastDay: settings.fatigueReminderDay, sessions: fatigueBook.sessions)
+        else { return }
+        settings.fatigueReminderDay = Fatigue.dayKey(now)
+        colony.deliverNow(Reminders.Reminder(text: tr("Time for your fatigue check: Fatigue Check… in the menu"), time: now))
+    }
+
+    /// The check's shortcut from any app, for `--shortcut`: said, then quit once the check is closed.
+    private func fatigueShortcutPressed() {
+        guard CommandLine.arguments.contains("--shortcut") else { return }
+        FileHandle.standardError.write(Data("shortcut pressed: fatigue check\n".utf8))
+        Task { @MainActor in try? await Task.sleep(for: .seconds(2)); while fatigue.isUp { try? await Task.sleep(for: .seconds(0.2)) }; exit(0) }
     }
 
     /// The Tools screen's shortcut from any app, for `--shortcut`: said, then quit once the screen is closed.

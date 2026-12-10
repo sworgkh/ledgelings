@@ -29,6 +29,7 @@ extension Strings {
         "translate": ruTranslate,
         "readAloud": ruReadAloud,
         "chat": ruChat,
+        "fatigue": ruFatigue,
         "relationships": ruRelationships,
         "gang": ruGang,
         "diving": ruDiving,

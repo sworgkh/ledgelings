@@ -771,9 +771,9 @@ greyed out under a *Needs a model* note.
 ## Tools
 
 Tools the creatures run for you rather than for themselves, a page each under the
-sidebar's *Tools* heading: **Tools screen**, **Reminders**, **Clipboard**, **Screenshots**, **Dictation**, **Translate**, **Saved translations**, **Read aloud**.
+sidebar's *Tools* heading: **Tools screen**, **Reminders**, **Clipboard**, **Screenshots**, **Dictation**, **Translate**, **Saved translations**, **Read aloud**, **Fatigue meter**.
 `--settings tools` opens the first, `--settings reminders` the next (`productivity` too, the old tab's name);
-`--settings clipboard`, `--settings screenshots`, `--settings dictation`, `--settings translate`, `--settings savedtranslations`, `--settings readaloud` the others.
+`--settings clipboard`, `--settings screenshots`, `--settings dictation`, `--settings translate`, `--settings savedtranslations`, `--settings readaloud`, `--settings fatigue` the others.
 On Windows the same pages, but Screenshots, under the same heading.
 
 ### Tools screen
@@ -1261,6 +1261,34 @@ Start with, Try it (a line in the chosen preset), and the chosen one's fields:
 | **Pace** | 1× | 0.5× to 2× | Asked of the model; a model that refuses a pace is stretched on this Mac, the pitch kept. On Windows a model that refuses reads at its own, and the sheet's new pace starts with the next part |
 | **Rest after a paragraph** | 0.6 s | 0 to 3 s | |
 | **Language** | Told by its letters | English, Russian, Hebrew | Forced: every part is read as that language |
+
+### Fatigue meter
+
+A daily check of about four minutes against your own usual (SPEC §7.21): a few questions, how sleepy you feel
+(the Karolinska Sleepiness Scale), and a reaction test after PVT-B: a counter starts at random moments in the
+middle of a dark screen, and Space, a click or a tap stops it. The first days only learn your usual; after them
+each check gets a verdict (Sharp, Normal for you, Below your usual, Significantly impaired) with the raw numbers
+beside it. A check where the window lost focus, the screen locked or another app came to the front is kept,
+marked invalid, and never counts. Opened by **Fatigue Check…** in the menu, the Tools screen's 12th tile,
+**Check Now** here, or the shortcut once switched on; **Fatigue Stats…** in the menu and **Open the Stats** open
+the trend, every check, the week with its links, and *How this works*, with export and import (CSV, JSON). No
+model is called and nothing is sent anywhere: every check stays in `fatigue.json` on this Mac. `--settings fatigue`.
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Fatigue meter** (`fatigueEnabled`) | on | | Off: the shortcut is let go, the menu items go, the tile goes grey, no reminder |
+| **Start the check** (`fatigueShortcutEnabled`, `fatigueShortcutKeyCode`, `fatigueShortcutModifiers`) | **off**, Control + Option + F | any key with ⌘, ⌃ or ⌥ | Free in the system and among ours. Refused by the system: a red line says so |
+| **Test length** (`fatigueMinutes`) | 3 min | 1 to 10 | 3 is the published PVT-B. A different length is another measure: it calibrates again and keeps its own baseline |
+| **A lapse is a reaction of** (`fatigueLapseMs`) | 355 ms | 250 to 700, step 5 | Every past check is recounted from its raw times |
+| **Ask about sleep and caffeine first** (`fatigueContext`) | on | | Hours slept, sleep quality, caffeine in the last 4 hours, the tags |
+| **Days before a verdict** (`fatigueCalibrationDays`) | 5 | 2 to 14 | Days with a valid check; people get faster with practice at first |
+| **Baseline from the last** (`fatigueBaselineSessions`) | 14 | 5 to 60 | Valid checks the median and spread come from |
+| **Remind me each day** (`fatigueReminderEnabled`) | off | | A paper plane on a day with no check yet, once |
+| **At** (`fatigueReminderMinute`) | 09:00 | any time of day | Saved as minutes after midnight |
+| **Tags** (`fatigueTags`) | alcohol last night, hard workout, sick, stressed | at most 12, 30 characters each | Separated by commas; **Reset tags** puts these back |
+
+Not on the page: `fatigueNoteSeen` (the one-time note was read), `fatigueReminderDay` (the day the reminder was last
+thrown). Mac only for now; Windows follows.
 
 ## Voice tab
 

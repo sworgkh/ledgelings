@@ -9,7 +9,7 @@ look: if something is missing, it is added here and in `Design.swift` first.
 | Kind | Screens | Drawn with |
 |---|---|---|
 | Ordinary window | Settings, Relationships, Snippets | the system's own controls, laid out by `Look` |
-| Pixel paper | Creature Actions, the reminder note, the clipboard picker, Tools, Translate, Read aloud, Chat, the screenshot toolbar | Blocky's style, by `Pixel` |
+| Pixel paper | Creature Actions, the reminder note, the clipboard picker, Tools, Translate, Read aloud, Chat, the fatigue check and its stats, the screenshot toolbar | Blocky's style, by `Pixel` |
 
 ## Spacing
 
@@ -100,6 +100,8 @@ plainly so on a 1× monitor (the clipboard picker, 0.74.2).
 | Clipboard picker | 600×484 |
 | Translate, Read aloud, Chat | 760×470 |
 | Tools | as many 124×128 tiles as there are tools, four to a row |
+| The fatigue check | the whole screen, dark, with a 760×470 sheet in its middle |
+| Fatigue stats | 880×580 |
 
 ## Windows
 

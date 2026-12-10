@@ -28,7 +28,7 @@ import Testing
             [.creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather],
             [.chases, .play, .ballGames, .surfing, .diving],
             [.talk, .chatWithYou, .voice, .characterVoices, .bonds, .relationships, .twists],
-            [.tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud],
+            [.tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud, .fatigue],
             [.costs, .chats],
         ])
     }

@@ -43,6 +43,8 @@ public struct Shortcut: Equatable, Sendable {
     public static let readAloud = Shortcut(keyCode: 15, modifiers: [.control, .option])
     /// Chat with the creatures: Control-Option-C, C for chat. Free in the system and among ours.
     public static let chat = Shortcut(keyCode: 8, modifiers: [.control, .option])
+    /// The fatigue check: Control-Option-F, F for fatigue. Free in the system and among ours; off until switched on.
+    public static let fatigue = Shortcut(keyCode: 3, modifiers: [.control, .option])
 
     /// Stop activity: Control-Option-Q, Q for quit, beside the others. Free in the system (⌃⌘Q, not this,
     /// locks the screen) and among ours.

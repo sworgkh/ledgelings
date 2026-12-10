@@ -109,7 +109,7 @@ with `scripts/make-app.sh`, installed and seen working.
 
 - `build/Ledgelings.app/Contents/MacOS/Ledgelings --settings <page> --snapshot out.png`
   writes a settings page to a PNG (pages: creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather, chases, play, ballgames, surfing, diving,
-  talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, clipboardpasting, screenshots, dictation, translate, savedtranslations, readaloud, costs, chats;
+  talk, chatwithyou, voice, charactervoices, bonds, relationships, twists, tools, reminders, clipboard, clipboardpasting, screenshots, dictation, translate, savedtranslations, readaloud, fatigue, costs, chats;
   `--settings-search <words>` searches and opens the first place; `weather` (or `snow`) is the Snow page;
   `productivity`, the old tools tab, still opens Reminders).
 - `--layout-check` opens every settings page in turn and prints whether a column scrolls
@@ -221,16 +221,24 @@ with `scripts/make-app.sh`, installed and seen working.
   opens the sheet on the real screen, reads, writes the paper and closes. All priced under Read aloud. `--engine system`
   reads with the Mac's voices: no key, no keychain prompt, free (headless, with `brainProvider` set to `script`).
 - `--drag-check [name]` opens every window that moves (or the one named: settings, relationships, snippets, actions,
-  reminder, tools, translate, readAloud, clipPicker, chat) on the real screen, drags it 90 points right and 70 down with real
+  reminder, tools, translate, readAloud, clipPicker, chat, fatigueStats) on the real screen, drags it 90 points right and 70 down with real
   mouse events, closes and reopens it, and prints each step (`drag tools: top-left (412, 801) → (502, 731), moved 90, -70; saved (502, 731)`,
   `drag tools: reopened at (502, 731), where it was left`); exit 1 if one stayed put or forgot its place. Needs Accessibility
   (as `--paste-check`), an unlocked screen, `LEDGELINGS_FAKE_TRANSLATE=1` and `brainProvider` = `script`; it saves places, so back up the preferences.
+- `--fatigue-film out.mp4` films the fatigue check offscreen with scripted presses on a pretend 120 Hz clock: the
+  one-time note, the questions, the sleepiness scale, a 24 s reaction test with a false start and a lapse, the result
+  against 24 made-up past days, a check stopped by another app, then the stats' four pages; prints each step with its
+  time (`film  23.80  press 391 ms: a lapse`) and writes stills beside it (`…-context.png`, `…-counter.png`,
+  `…-too-early.png`, `…-result.png`, `…-stopped.png`, `…-stats-trend.png`…); exit 1 if a step never happened. It touches
+  none of the owner's checks. `--fatigue-stats [--page trend|sessions|week|how] [--snapshot out.png]` opens the stats
+  over the real checks and prints the last ten; `--fatigue-check [--step context|kss|ready] [--snapshot out.png]` opens
+  the check on the real screen (it takes the front and hushes the creatures) and closes it before any test, keeping nothing.
 - `--tools [--snapshot out.png]` opens the Tools screen on the real screen, prints each tile with its tag
   (`tools 1 translate: Type to translate (1 · ⌃⌥T)`), writes the paper to a PNG and closes.
 - `--shortcut` says whether the system took the shortcuts from any app (`shortcut ⌃⌥L registered`,
   `shortcut ⌃⌥V history registered`, `shortcut ⌃⌥B snippets registered`, `shortcut ⌃⌥S screenshot registered`,
   `shortcut ⇧⌘8 full screen registered`, `shortcut ⇧⌘\ last rectangle registered`, `shortcut ⌃⌥D dictation registered`, `shortcut ⌃⌥T translate registered`, `shortcut ⌃⌥K tools registered`,
-  `shortcut ⌃⌥R read aloud registered`, `shortcut ⌃⌥C chat registered`),
+  `shortcut ⌃⌥R read aloud registered`, `shortcut ⌃⌥C chat registered`, `shortcut ⌃⌥F fatigue check off` until switched on),
   then `shortcut pressed: sheet up` when it is pressed, and quits; nothing in 30 s is exit 2.
 - `--shot-check` prints whether this build has Screen Recording and whether each monitor's capture
   shows the screen (`shot Built-in Retina Display: 3024×1964 px at 2×, 412 colours in a sample`); exit 1 if
