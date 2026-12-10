@@ -2257,6 +2257,29 @@ The geometry, stitching, blur and naming are `Shot` in the core.
   drawn, and every text placed, typed, moved, turned, sized, recoloured, re-fonted or
   deleted, is one step; picking R or L again forgets them). Square ends and sharp corners,
   nothing round. A drag under 4 pt (8 for an arrow) leaves no mark.
+- **Resizing the selection** (`Shot.Handle`, `Shot.resized`, with `shotHandles`): a chosen
+  rectangle (dragged, or the screen under the cursor) shows eight square handles,
+  `shotHandleSize` points a side, on its corners and the middles of its edges, drawn as
+  pixel plates (dark rim, cut corners, cream fill: they read on light and dark screens),
+  the one under the pointer or being dragged filled with ink. They are drawn on the canvas
+  only, never in the picture. A corner resizes both ways, an edge one that edge only; ⇧
+  keeps the shape (the side pulled further leads; an edge handle grows the other side from
+  its middle), ⌥ moves the opposite edges too, the middle staying put. The pointer is the
+  system's resize arrow for that handle; resting on one puts a tag beside it, "Drag to
+  resize (⇧ keeps its shape, ⌥ from the middle)" (drawn in the canvas: the system's
+  tooltip would open under the frozen screens). A handle comes before the tool under it
+  (the text's own turn and size handles come first). The selection stays on its monitor,
+  and never shrinks below 8 × 8 pt (`Shot.minimumSelection`): dragged past the opposite
+  edge it **stops there** rather than flipping. The **Move** tool (`M`, four arrows, the first
+  tool) drags the whole rectangle about, kept on its monitor; with Move a press outside it
+  does nothing. Marks stay where they are on the screen: what falls outside the selection
+  is left out of the picture (drawn at 35 % there, so it can be seen) and is back whole when
+  the selection grows over it again; a blur is baked from the pixels of the area as it is
+  when the shot is taken. The toolbar slides along the top of its screen as far as the
+  selection's middle moves (`Shot.toolbarFollowing`), when both are on the same monitor.
+  Each resize or move is one undo step (`Shot.History` keeps the marks and the rectangle);
+  the last rectangle (`shotLastRect`) is the area as resized. A lasso and all monitors have
+  no handles.
 - **Text** (`T`, `Shot.Text`): a click places a text whose first line starts there and
   types into it in place, in the mark colour, `shotTextFont` and `shotTextSize` (the last
   used: the toolbar keeps both). Every key goes into the text while it is typed: ⏎ ends
@@ -3624,6 +3647,8 @@ An error for want of a model reads as that note, never as a server refusal.
 | shotTextSize | 24 | 12–96 pt, clamped on load: a new text's size, the last used on the toolbar |
 | shotTextOutline | true | texts get a rim in a contrasting colour, to read on any background |
 | shotTextSnap | 15 | 5–90°, clamped on load: what ⌘[ ⌘] and the turn buttons turn by, and ⇧'s steps on the handle |
+| shotHandles | true | a chosen rectangle shows eight handles that resize it (§7.12); off, a press there draws as anywhere else |
+| shotHandleSize | 10 | 6–16 pt, clamped on load: the handles' side |
 | dictationEnabled | true | dictation (§7.13); off, its shortcut is let go and the menu item hides |
 | dictationShortcutEnabled / dictationShortcutKeyCode / dictationShortcutModifiers | true / D / ⌃⌥ | start and stop, as `shortcut` |
 | dictationHoldToTalk | false | listen only while the shortcut is held; letting go sends |

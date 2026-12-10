@@ -633,6 +633,10 @@ final class AppSettings: ObservableObject {
     @Published var shotTextOutline: Bool { didSet { save(shotTextOutline, "shotTextOutline") } }
     /// How far a text turns with ⇧ held or a turn button, in degrees (`Shot.snapRange`).
     @Published var shotTextSnap: Int { didSet { save(shotTextSnap, "shotTextSnap") } }
+    /// A chosen rectangle shows eight handles that resize it (§7.12).
+    @Published var shotHandles: Bool { didSet { save(shotHandles, "shotHandles") } }
+    /// The handles' side, in points (6–16).
+    @Published var shotHandleSize: Int { didSet { save(shotHandleSize, "shotHandleSize") } }
     /// Why a screenshot shortcut does nothing, when the system refused it; empty while all is well. Not saved.
     @Published var shotShortcutProblem = ""
 
@@ -1356,6 +1360,9 @@ final class AppSettings: ObservableObject {
         shotTextOutline = defaults.object(forKey: "shotTextOutline") as? Bool ?? true
         let snap = defaults.object(forKey: "shotTextSnap") as? Int ?? Shot.defaultSnap
         shotTextSnap = min(max(snap, Shot.snapRange.lowerBound), Shot.snapRange.upperBound)
+        shotHandles = defaults.object(forKey: "shotHandles") as? Bool ?? true
+        let handleSize = defaults.object(forKey: "shotHandleSize") as? Int ?? Shot.defaultHandleSize
+        shotHandleSize = min(max(handleSize, Shot.handleSizeRange.lowerBound), Shot.handleSizeRange.upperBound)
         dictationEnabled = defaults.object(forKey: "dictationEnabled") as? Bool ?? true
         dictationShortcutEnabled = defaults.object(forKey: "dictationShortcutEnabled") as? Bool ?? true
         dictationShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "dictationShortcutKeyCode") as? Int,

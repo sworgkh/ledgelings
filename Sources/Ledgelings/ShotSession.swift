@@ -6,8 +6,9 @@ import SwiftUI
 /// One screenshot being taken with the toolbar (§7.12): every monitor frozen as it
 /// was, dimmed, a crosshair, and the pixel toolbar at the top of the screen under the
 /// cursor. First an area (R rectangle, L lasso, W the screen, A all monitors), then
-/// marks on it (B box, → arrow, H highlight, X blur, F freehand blur, T text; 1–6
-/// colours, ⌘Z undo, ⇧⌘Z redo). ⏎ takes it as the settings say, ⌘C copies it, ⌘S
+/// marks on it (M moves the area, B box, → arrow, H highlight, X blur, F freehand blur, T text; 1–6
+/// colours, ⌘Z undo, ⇧⌘Z redo). A chosen rectangle has eight handles that resize it
+/// (⇧ keeps its shape, ⌥ from the middle), and the Move tool (M) drags it about. ⏎ takes it as the settings say, ⌘C copies it, ⌘S
 /// saves it; ⎋ lets go. While a text is typed, every key goes into it instead.
 @MainActor
 final class ShotSession {
@@ -38,6 +39,8 @@ final class ShotSession {
         model.textSize = settings.shotTextSize
         model.outline = settings.shotTextOutline
         model.snap = settings.shotTextSnap
+        model.handles = settings.shotHandles
+        model.handleSize = CGFloat(settings.shotHandleSize)
         model.pickColour = { [weak settings] in settings?.shotColour = $0 }
         model.remember = { [weak settings] font, size in
             if settings?.shotTextFont != font { settings?.shotTextFont = font }
@@ -55,13 +58,36 @@ final class ShotSession {
     /// On screen, or being filmed.
     private(set) var isUp = false
 
+    /// Where the toolbar stands, in global points (its bottom-left), how big, and on which monitor.
+    private(set) var toolbarOrigin = CGPoint.zero
+    private var toolbarSize = CGSize.zero
+    private var toolbarScreen = 0
+
     /// Driven by `--shot-film` with no windows at all: the toolbar, `size` points, stands where it would.
     func startOffscreen(cursor: CGPoint, toolbar size: CGSize) {
         model.cursor = cursor
         isUp = true
         let here = Shot.monitor(at: cursor, in: frames.map(\.monitor)) ?? 0
         let origin = Shot.toolbarOrigin(cursorX: cursor.x, screen: frames[here].monitor.frame, size: size)
+        place(origin, size: size, screen: here)
+    }
+
+    private func place(_ origin: CGPoint, size: CGSize, screen: Int) {
+        toolbarOrigin = origin
+        toolbarSize = size
+        toolbarScreen = screen
         spot = CGPoint(x: origin.x + size.width / 2, y: origin.y)
+    }
+
+    /// The selection went from `old` to `new`: the toolbar slides along the top of its
+    /// screen as far as the selection's middle went, when they are on the same screen.
+    private func follow(from old: CGRect, to new: CGRect) {
+        guard case .rect(_, let m) = model.area, m == toolbarScreen, old != new else { return }
+        let screen = frames[m].monitor.frame
+        let width = toolbar?.frame.width ?? toolbarSize.width
+        let origin = Shot.toolbarFollowing(toolbarOrigin, from: old, to: new, screen: screen, width: width)
+        place(origin, size: toolbarSize, screen: m)
+        if let toolbar { toolbar.frame.origin.x = origin.x - screen.minX }
     }
 
     func start(cursor: CGPoint = NSEvent.mouseLocation) {
@@ -91,7 +117,7 @@ final class ShotSession {
         hosting.frame = CGRect(origin: CGPoint(x: origin.x - screen.minX, y: origin.y - screen.minY), size: size)
         panels[here].canvas.addSubview(hosting)
         toolbar = hosting
-        spot = CGPoint(x: origin.x + size.width / 2, y: origin.y)
+        place(origin, size: size, screen: here)
         panels[here].panel.makeKeyAndOrderFront(nil)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let code = Int(event.keyCode), flags = event.modifierFlags, characters = event.characters
@@ -152,6 +178,7 @@ final class ShotSession {
         case kVK_ANSI_L: act(.mode(.lasso))
         case kVK_ANSI_W: act(.mode(.screen))
         case kVK_ANSI_A: act(.mode(.all))
+        case kVK_ANSI_M: act(.tool(.move))
         case kVK_ANSI_B: act(.tool(.box))
         case kVK_RightArrow: act(.tool(.arrow))
         case kVK_ANSI_H: act(.tool(.highlight))
@@ -222,6 +249,8 @@ final class ShotSession {
             model.marks = []
             model.history = Shot.History()
             model.drag = nil
+            model.reshape = nil
+            model.hoveredHandle = nil
             switch mode {
             case .rectangle, .lasso:
                 model.area = nil
@@ -235,6 +264,7 @@ final class ShotSession {
             trace?("mode \(mode.rawValue)")
         case .tool(let tool):
             guard model.stage == .marking else { NSSound.beep(); return }
+            if tool == .move { model.hoveredHandle = nil }
             if tool != .text { endText() }
             model.tool = tool
             trace?("tool \(tool.rawValue)")
@@ -245,10 +275,16 @@ final class ShotSession {
             trace?("colour \(n + 1)")
         case .undo, .redo:
             endText()
-            let back = request == .undo ? model.history.undo(model.marks) : model.history.redo(model.marks)
+            let back = request == .undo ? model.history.undo(model.snapshot) : model.history.redo(model.snapshot)
             guard let back else { NSSound.beep(); return }
-            model.marks = back
-            trace?("\(request == .undo ? "undo" : "redo"), \(model.marks.count) marks")
+            let old = model.rect
+            model.restore(back)
+            if let old, let new = model.rect, old != new {
+                follow(from: old, to: new)
+                trace?("\(request == .undo ? "undo" : "redo"), the area back to \(Self.describe(new))")
+            } else {
+                trace?("\(request == .undo ? "undo" : "redo"), \(model.marks.count) marks")
+            }
         case .font(let font):
             model.font = font
             model.fontsOpen = false
@@ -328,18 +364,54 @@ final class ShotSession {
 
     func moved(_ p: CGPoint) {
         model.cursor = p
-        if model.stage == .choosing || model.drag != nil { model.changed() }
+        let handle = model.canReshape ? model.rect.flatMap { Shot.Handle.at(p, on: $0, size: model.handleSize) } : nil
+        if handle != model.hoveredHandle {
+            model.hoveredHandle = handle
+            model.changed()
+        } else if model.stage == .choosing || model.drag != nil { model.changed() }
     }
 
-    func down(_ p: CGPoint, shift: Bool = false) {
+    /// What the pointer looks like at `p`: a crosshair, a resize arrow over a handle, a hand over the area with Move.
+    enum Pointer: Equatable { case crosshair, resize(Shot.Handle), hand(grabbing: Bool) }
+
+    func pointer(at p: CGPoint) -> Pointer {
+        if let r = model.reshape { return r.handle.map(Pointer.resize) ?? .hand(grabbing: true) }
+        guard model.stage == .marking, let rect = model.rect, model.gesture == nil else { return .crosshair }
+        if model.canReshape, !nearTextHandle(p), let h = Shot.Handle.at(p, on: rect, size: model.handleSize) { return .resize(h) }
+        if model.tool == .move, rect.contains(p) { return .hand(grabbing: false) }
+        return .crosshair
+    }
+
+    /// On a handle of the text being worked on, which comes before the area's.
+    private func nearTextHandle(_ p: CGPoint) -> Bool {
+        guard model.tool == .text, let t = model.selectedText else { return false }
+        let box = model.measure(t)
+        return [t.turnHandle(box), t.sizeHandle(box)].contains { hypot($0.x - p.x, $0.y - p.y) <= 9 }
+    }
+
+    static func describe(_ r: CGRect) -> String { "\(Int(r.minX.rounded())),\(Int(r.minY.rounded())) \(Int(r.width.rounded()))×\(Int(r.height.rounded())) pt" }
+
+    func down(_ p: CGPoint, shift: Bool = false, option: Bool = false) {
         model.cursor = p
+        if model.stage == .marking, let rect = model.rect, case .rect(_, let m) = model.area {
+            let handle = model.canReshape && !nearTextHandle(p) ? Shot.Handle.at(p, on: rect, size: model.handleSize) : nil
+            if handle != nil || (model.tool == .move && rect.contains(p)) {
+                endText()
+                model.reshape = ShotModel.Reshape(handle: handle, start: p, from: rect, monitor: m, before: model.snapshot)
+                model.hoveredHandle = handle
+                model.changed()
+                return
+            }
+        }
+        if model.stage == .marking, model.tool == .move { return }
         if model.stage == .marking, model.tool == .text { textDown(p); return }
         model.drag = ShotModel.Drag(start: p, now: p, lasso: Shot.Lasso(points: [p]), stroke: [p])
         model.changed()
     }
 
-    func dragged(_ p: CGPoint, shift: Bool = false) {
+    func dragged(_ p: CGPoint, shift: Bool = false, option: Bool = false) {
         model.cursor = p
+        if let r = model.reshape { reshape(r, to: p, shift: shift, option: option); return }
         if model.gesture != nil { textDragged(p, shift: shift); return }
         guard var drag = model.drag else { return }
         drag.now = p
@@ -349,7 +421,18 @@ final class ShotSession {
         model.changed()
     }
 
-    func up(_ p: CGPoint, shift: Bool = false) {
+    func up(_ p: CGPoint, shift: Bool = false, option: Bool = false) {
+        if let r = model.reshape {
+            reshape(r, to: p, shift: shift, option: option)
+            model.reshape = nil
+            if let now = model.rect, now != r.from {
+                model.history.record(r.before)
+                trace?("area \(r.handle == nil ? "moved" : "resized by the \(r.handle!.rawValue) handle") to \(Self.describe(now))")
+            }
+            model.hoveredHandle = model.canReshape ? model.rect.flatMap { Shot.Handle.at(p, on: $0, size: model.handleSize) } : nil
+            model.changed()
+            return
+        }
         if model.gesture != nil { textDragged(p, shift: shift); textUp(); return }
         dragged(p)
         guard let drag = model.drag else { return }
@@ -368,11 +451,24 @@ final class ShotSession {
             }
         case .marking:
             if let mark = model.pending(drag), !mark.isTiny {
-                model.history.record(model.marks)
+                model.history.record(model.snapshot)
                 model.marks.append(mark)
                 trace?("mark \(model.tool.rawValue), \(model.marks.count) in all")
             }
         }
+        model.changed()
+    }
+
+    /// A handle (or, with Move, the whole area) dragged to `p`: the area resized or moved
+    /// on its own monitor, the marks left where they are on the screen.
+    private func reshape(_ r: ShotModel.Reshape, to p: CGPoint, shift: Bool, option: Bool) {
+        let bounds = frames[r.monitor].monitor.frame
+        let delta = CGVector(dx: p.x - r.start.x, dy: p.y - r.start.y)
+        let new = r.handle.map { Shot.resized(r.from, handle: $0, by: delta, keepRatio: shift, fromCentre: option, within: bounds) }
+            ?? Shot.moved(r.from, by: delta, within: bounds)
+        guard let old = model.rect, new != old else { return }
+        model.area = .rect(new, monitor: r.monitor)
+        follow(from: old, to: new)
         model.changed()
     }
 
@@ -518,6 +614,19 @@ final class ShotModel: ObservableObject {
         var lasso: Shot.Lasso
         var stroke: [CGPoint]
     }
+    /// The marks and the area they are on, as undo brings them back.
+    struct Snapshot: Equatable, Sendable {
+        var marks: [Shot.Mark]
+        var rect: CGRect?
+    }
+    /// A handle being dragged (nil: the whole area, with Move): from where, the area as it was, and how things were.
+    struct Reshape {
+        var handle: Shot.Handle?
+        var start: CGPoint
+        var from: CGRect
+        var monitor: Int
+        var before: Snapshot
+    }
     /// What a press on a text is doing: moving it, turning it by its handle, sizing it by its corner.
     enum Gesture {
         case move(from: CGPoint, start: CGPoint, moved: Bool)
@@ -532,7 +641,7 @@ final class ShotModel: ObservableObject {
     @Published var stage = Stage.choosing
     @Published var marks: [Shot.Mark] = []
     /// What the marks were before each change, for ⌘Z and ⇧⌘Z.
-    @Published var history = Shot.History()
+    @Published var history = Shot.History<Snapshot>()
     /// The toolbar item the pointer rests on, whose name and key show under it.
     @Published var hovered: ShotToolbar.Item?
     /// A new text's font and size (the last used), whether texts get an outline, and the turn step.
@@ -548,6 +657,14 @@ final class ShotModel: ObservableObject {
     /// Where the caret is in the text being typed, in characters.
     var caret = 0
     var gesture: Gesture?
+    /// A chosen rectangle shows its eight handles, this many points a side.
+    var handles = true
+    var handleSize = CGFloat(Shot.defaultHandleSize)
+    /// The handle the pointer rests on, whose tag shows beside it.
+    var hoveredHandle: Shot.Handle?
+    @Published var reshape: Reshape? { didSet { if (oldValue == nil) != (reshape == nil) { reshaping = reshape != nil } } }
+    /// A handle or the area is being dragged.
+    @Published private(set) var reshaping = false
     /// The marks as they were when the change under way began.
     var before: [Shot.Mark]?
     /// Where each toolbar item stands, in the toolbar's points from its top-left.
@@ -573,12 +690,25 @@ final class ShotModel: ObservableObject {
 
     var selectedText: Shot.Text? { selected.flatMap { marks.indices.contains($0) ? marks[$0].text : nil } }
 
+    /// The chosen rectangle, if the area is one.
+    var rect: CGRect? { if case .rect(let r, _) = area { r } else { nil } }
+    /// Its handles are up: a rectangle is chosen and the setting is on.
+    var canReshape: Bool { handles && stage == .marking && rect != nil }
+
+    var snapshot: Snapshot { Snapshot(marks: marks, rect: rect) }
+
+    /// Back to how things were: the marks, and the rectangle on its monitor.
+    func restore(_ s: Snapshot) {
+        marks = s.marks
+        if let r = s.rect, case .rect(_, let m) = area { area = .rect(r, monitor: m) }
+    }
+
     /// A change starts: the marks as they are are what undo goes back to.
     func begin() { if before == nil { before = marks } }
 
     /// The change is done: one step for undo, if anything changed.
     func commit() {
-        if let before, before != marks { history.record(before) }
+        if let before, before != marks { history.record(Snapshot(marks: before, rect: rect)) }
         before = nil
     }
 
@@ -591,7 +721,7 @@ final class ShotModel: ObservableObject {
         case .highlight: return .highlight(rect, colour: colour)
         case .blur: return .blur(rect)
         case .brush: return .brush(drag.stroke, width: Shot.brushWidth(thickness: thickness))
-        case .text: return nil
+        case .text, .move: return nil
         }
     }
 }
@@ -635,25 +765,58 @@ final class ShotCanvas: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func cursorUpdate(with event: NSEvent) { ShotCanvas.crosshair.set() }
+    override func cursorUpdate(with event: NSEvent) { setPointer(global(event)) }
+
+    /// The crosshair, a resize arrow over a handle, or a hand over the area with Move.
+    private func setPointer(_ p: CGPoint) {
+        let pointer = MainActor.assumeIsolated { session?.pointer(at: p) } ?? .crosshair
+        Self.cursor(pointer).set()
+    }
+
+    static func cursor(_ pointer: ShotSession.Pointer) -> NSCursor {
+        switch pointer {
+        case .crosshair: crosshair
+        case .hand(let grabbing): grabbing ? .closedHand : .openHand
+        case .resize(let h):
+            .frameResize(position: {
+                switch h {
+                case .topLeft: .topLeft
+                case .top: .top
+                case .topRight: .topRight
+                case .right: .right
+                case .bottomRight: .bottomRight
+                case .bottom: .bottom
+                case .bottomLeft: .bottomLeft
+                case .left: .left
+                }
+            }(), directions: .all)
+        }
+    }
 
     private func global(_ event: NSEvent) -> CGPoint {
         let p = event.locationInWindow, o = window?.frame.origin ?? .zero
         return CGPoint(x: p.x + o.x, y: p.y + o.y)
     }
 
-    override func mouseMoved(with event: NSEvent) { ShotCanvas.crosshair.set(); MainActor.assumeIsolated { session?.moved(global(event)) } }
+    override func mouseMoved(with event: NSEvent) {
+        let p = global(event)
+        MainActor.assumeIsolated { session?.moved(p) }
+        setPointer(p)
+    }
     override func mouseDown(with event: NSEvent) {
-        let shift = event.modifierFlags.contains(.shift)
-        MainActor.assumeIsolated { session?.down(global(event), shift: shift) }
+        let p = global(event), shift = event.modifierFlags.contains(.shift), option = event.modifierFlags.contains(.option)
+        MainActor.assumeIsolated { session?.down(p, shift: shift, option: option) }
+        setPointer(p)
     }
     override func mouseDragged(with event: NSEvent) {
-        let shift = event.modifierFlags.contains(.shift)
-        MainActor.assumeIsolated { session?.dragged(global(event), shift: shift) }
+        let p = global(event), shift = event.modifierFlags.contains(.shift), option = event.modifierFlags.contains(.option)
+        MainActor.assumeIsolated { session?.dragged(p, shift: shift, option: option) }
+        setPointer(p)
     }
     override func mouseUp(with event: NSEvent) {
-        let shift = event.modifierFlags.contains(.shift)
-        MainActor.assumeIsolated { session?.up(global(event), shift: shift) }
+        let p = global(event), shift = event.modifierFlags.contains(.shift), option = event.modifierFlags.contains(.option)
+        MainActor.assumeIsolated { session?.up(p, shift: shift, option: option) }
+        setPointer(p)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -704,34 +867,85 @@ final class ShotCanvas: NSView {
 
         var marks = model.marks
         if let drag = model.drag, model.stage == .marking, let mark = model.pending(drag) { marks.append(mark) }
-        for mark in Shot.drawingOrder(marks) {
-            let shown = mark.mapped(local, scale: 1)
-            switch shown {
-            case .blur(let r):
-                block(blocks, bounds: bounds, context) { $0.addRect(r) }
-            case .brush(let points, let width):
-                block(blocks, bounds: bounds, context) { c in
-                    c.addLines(between: points.count == 1 ? [points[0], points[0]] : points)
-                    c.setLineWidth(width)
-                    c.setLineCap(.square)
-                    c.setLineJoin(.miter)
-                    c.replacePathWithStrokedPath()
+        func drawMarks() {
+            for mark in Shot.drawingOrder(marks) {
+                let shown = mark.mapped(local, scale: 1)
+                switch shown {
+                case .blur(let r):
+                    block(blocks, bounds: bounds, context) { $0.addRect(r) }
+                case .brush(let points, let width):
+                    block(blocks, bounds: bounds, context) { c in
+                        c.addLines(between: points.count == 1 ? [points[0], points[0]] : points)
+                        c.setLineWidth(width)
+                        c.setLineCap(.square)
+                        c.setLineJoin(.miter)
+                        c.replacePathWithStrokedPath()
+                    }
+                default:
+                    ShotRenderer.draw(shown, in: context)
                 }
-            default:
-                ShotRenderer.draw(shown, in: context)
             }
+        }
+        if let r = model.rect?.offsetBy(dx: -origin.x, dy: -origin.y) {
+            // A rectangle: what lies outside it is left out of the picture, so it shows faint
+            // there; it stays a mark, and comes back whole when the area grows over it again.
+            context.saveGState()
+            context.addRect(bounds)
+            context.addRect(r)
+            context.clip(using: .evenOdd)
+            context.setAlpha(0.35)
+            drawMarks()
+            context.restoreGState()
+            context.saveGState()
+            context.clip(to: r)
+            drawMarks()
+            context.restoreGState()
+        } else {
+            drawMarks()
         }
 
         if let t = model.selectedText, let shown = Shot.Mark.text(t).mapped(local, scale: 1).text {
             selection(shown, box: model.measure(t), caret: model.editing ? model.caret : nil, context)
         }
 
-        // The size in the picture's pixels, under the area's bottom-right corner.
-        if let r = sized, frame.monitor.frame.intersects(r) {
+        // The eight handles on a chosen rectangle: never in the picture, which is made from the frozen screens.
+        let handles = model.canReshape ? model.rect : nil
+        if let r = handles, frame.monitor.frame.intersects(r.insetBy(dx: -model.handleSize, dy: -model.handleSize)) {
+            let active = model.reshape.map { $0.handle } ?? model.hoveredHandle
+            for h in Shot.Handle.allCases {
+                let square = h.square(on: r, size: model.handleSize).offsetBy(dx: -origin.x, dy: -origin.y)
+                pixelPlate(square, context)
+                if h == active {
+                    context.setFillColor(ScreenOverlay.ink)
+                    context.fill(square.insetBy(dx: 3, dy: 3))
+                }
+            }
+        }
+
+        // Resting on a handle: what it does, on a tag beside it (the system's tooltips would open under the frozen screens).
+        let tagged = handles.flatMap { r in model.reshape == nil ? model.hoveredHandle.map { (r, $0) } : nil }
+
+        // The size in the picture's pixels, under the area's bottom-right corner (the tag stands there instead).
+        if tagged == nil, let r = sized, frame.monitor.frame.intersects(r) {
             let px = CGSize(width: (r.width * frame.monitor.scale).rounded(), height: (r.height * frame.monitor.scale).rounded())
             let corner = local(CGPoint(x: r.maxX, y: r.minY))
-            label(Shot.sizeLabel(px), at: CGPoint(x: min(max(corner.x, 70), bounds.width - 4), y: max(corner.y - 6, 30)), context)
+            let below = handles == nil ? 6 : max(6, model.handleSize / 2 + 3)
+            label(Shot.sizeLabel(px), at: CGPoint(x: min(max(corner.x, 70), bounds.width - 4), y: max(corner.y - below, 30)), context)
         }
+
+        if let (r, h) = tagged, frame.monitor.frame.contains(h.point(on: r)) {
+            tag(Shot.handleTooltip, beside: h.square(on: r, size: model.handleSize).offsetBy(dx: -origin.x, dy: -origin.y), bounds: bounds, context)
+        }
+    }
+
+    /// A tag on a pixel plate right of `square` and under it, or left of it where the screen ends.
+    static func tag(_ text: String, beside square: CGRect, bounds: CGRect, _ context: CGContext) {
+        let width = plateWidth(text)
+        var right = square.maxX + 6 + width
+        if right > bounds.maxX - 4 { right = square.minX - 6 }
+        var top = square.minY - 4
+        if top - 20 < 4 { top = square.maxY + 24 }
+        label(text, at: CGPoint(x: max(right, width + 4), y: min(top, bounds.maxY - 4)), context)
     }
 
     /// The text picked out: its turned box's rim, a handle on a stalk above it that
@@ -799,12 +1013,18 @@ final class ShotCanvas: NSView {
         context.restoreGState()
     }
 
+    private static func labelLine(_ text: String) -> CTLine {
+        CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .heavy), .foregroundColor: NSColor(cgColor: ScreenOverlay.ink) ?? .black,
+        ]))
+    }
+
+    /// How wide `label` draws `text`'s plate.
+    static func plateWidth(_ text: String) -> CGFloat { (CGFloat(CTLineGetTypographicBounds(labelLine(text), nil, nil, nil)) + 14).rounded(.up) }
+
     /// "1280×720" on a little pixel plate, its right edge at `at`.
     static func label(_ text: String, at: CGPoint, _ context: CGContext) {
-        let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .heavy)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: NSColor(cgColor: ScreenOverlay.ink) ?? .black,
-        ]))
+        let line = labelLine(text)
         let width = CTLineGetTypographicBounds(line, nil, nil, nil)
         let plate = CGRect(x: at.x - CGFloat(width) - 14, y: at.y - 20, width: CGFloat(width) + 14, height: 20).integral
         pixelPlate(plate, context)
@@ -1008,6 +1228,8 @@ struct ShotToolbar: View {
         if model.stage == .marking, model.tool == .text {
             return tr("TEXT · CLICK TO TYPE · CLICK A TEXT TO CHANGE IT · ⌘Z UNDO · ⇧⌘Z REDO · ⏎ COPY · ⎋ CANCEL")
         }
+        if model.reshaping { return tr("RESIZING · ⇧ KEEPS ITS SHAPE · ⌥ FROM THE MIDDLE · ⌘Z UNDOES IT") }
+        if model.stage == .marking, model.tool == .move { return tr("MOVE · DRAG THE AREA TO MOVE IT · ⌘Z UNDO · ⏎ COPY · ⌘S SAVE · ⎋ CANCEL") }
         guard model.stage == .marking else {
             switch model.mode {
             case .lasso: return tr("DRAW A LOOP AROUND IT · ⏎ THE WHOLE SCREEN · ⎋ CANCEL")
@@ -1031,6 +1253,7 @@ struct ShotToolbar: View {
 
     static func title(_ tool: Shot.Tool) -> String {
         switch tool {
+        case .move: tr("Move")
         case .box: tr("Box")
         case .arrow: tr("Arrow")
         case .highlight: tr("Highlight")

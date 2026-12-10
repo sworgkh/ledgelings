@@ -59,12 +59,14 @@ struct ScreenshotSettingsView: View {
             .disabled(!settings.shotEnabled)
 
             Section {
-                Toggle(tr("Hide the creatures while capturing"), isOn: $settings.shotHideCreatures)
-                Toggle(tr("A creature brings the shot home"), isOn: $settings.shotCreatureBrings)
+                Toggle(tr("Resize the selection with handles"), isOn: $settings.shotHandles)
+                SliderRow(tr("Handle size"), value: Binding(get: { Double(settings.shotHandleSize) }, set: { settings.shotHandleSize = Int($0) }),
+                          in: Double(Shot.handleSizeRange.lowerBound)...Double(Shot.handleSizeRange.upperBound), step: 1, unit: tr(" pt"))
+                    .disabled(!settings.shotHandles)
             } header: {
-                SettingsHeader("Creatures")
+                SettingsHeader("Selection")
             } footer: {
-                Text(tr("Hidden, they are out of the picture too. Once it is taken, one hops up to where the toolbar was and carries a tiny picture of it back to its edge."))
+                Text(tr("Drag a square on a corner or an edge to resize it (⇧ keeps its shape, ⌥ from the middle); Move (M) drags it. Marks left outside come back when it grows."))
             }
             .disabled(!settings.shotEnabled)
         } right: {
@@ -114,6 +116,16 @@ struct ScreenshotSettingsView: View {
                 SettingsHeader("Text")
             } footer: {
                 Text(tr("Click a text to change it: drag it, turn it by the handle above it (⇧ in steps), size it by its corner. A new one starts in the last font and size used."))
+            }
+            .disabled(!settings.shotEnabled)
+
+            Section {
+                Toggle(tr("Hide the creatures while capturing"), isOn: $settings.shotHideCreatures)
+                Toggle(tr("A creature brings the shot home"), isOn: $settings.shotCreatureBrings)
+            } header: {
+                SettingsHeader("Creatures")
+            } footer: {
+                Text(tr("Hidden, they are out of the picture too. One carries a tiny copy of the shot home."))
             }
             .disabled(!settings.shotEnabled)
         }

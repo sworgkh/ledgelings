@@ -1064,6 +1064,8 @@ A shortcut another app already holds is refused, and a red line under the shortc
 | **Size** (`shotTextSize`) | 24 pt | 12 to 96 pt | A new text's size; the last size used on the toolbar changes it |
 | **An outline, so it reads on any background** (`shotTextOutline`) | on | | A rim round the letters: dark round light colours, white round dark ones |
 | **Turn in steps of** (`shotTextSnap`) | 15° | 5° to 90°, in fives | How far ⌘[ ⌘] and the turn buttons turn a text, and the steps it turns in while ⇧ is held on its handle |
+| **Resize the selection with handles** (`shotHandles`) | on | | A rectangle taken gets a square on each corner and edge: drag one to resize (⇧ keeps its shape, ⌥ from the middle). It stops at 8 × 8 pt and stays on its monitor. Marks stay put; what falls outside is left out until it grows back. ⌘Z undoes it. The Move tool (M) drags the area about either way |
+| **Handle size** (`shotHandleSize`) | 10 pt | 6 to 16 pt | The handles' side |
 
 The last rectangle (`shotLastRect`) is remembered across relaunches; it has no switch.
 

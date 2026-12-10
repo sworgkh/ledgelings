@@ -6,7 +6,9 @@ import LedgelingsCore
 /// The screenshot tool filmed offscreen on two simulated monitors side by side, the
 /// left one 2× and the right one 1×: a rectangle with a box, an arrow, a blur over a
 /// card number and a freehand blur over a password, then a text typed over the blur,
-/// given another font, made bigger and turned by its handle; a lasso; all monitors at once;
+/// given another font, made bigger and turned by its handle; the area resized by a corner
+/// handle (the marks outside it left out) and an edge one (they come back), moved and the move
+/// undone; a lasso; all monitors at once;
 /// then the last rectangle again with no toolbar. A creature carries each shot home.
 /// Every step is printed with its time, and every picture is written beside the film.
 ///
@@ -100,7 +102,7 @@ enum ShotFilm {
             if let session, session.isUp {
                 let m = session.model
                 let text = m.selectedText.map { "\($0.font)\($0.size)" } ?? ""
-                let key = "\(m.mode)\(m.tool)\(m.colour)\(m.stage)\(m.history.canUndo)\(String(describing: m.hovered))"
+                let key = "\(m.mode)\(m.tool)\(m.colour)\(m.stage)\(m.history.canUndo)\(String(describing: m.hovered))\(m.reshaping)"
                     + "\(m.font)\(m.textSize)\(m.fontsOpen)\(String(describing: m.selected))\(m.editing)\(text)"
                 if key != toolbarKey {
                     toolbarKey = key
@@ -111,6 +113,8 @@ enum ShotFilm {
                     toolbar.bounds = CGRect(origin: .zero, size: size)
                     toolbar.position.y = top - size.height * toolbarFit
                 }
+                // It follows the area as it is resized or moved.
+                toolbar.position.x = session.toolbarOrigin.x
                 toolbar.isHidden = false
             } else {
                 toolbar.isHidden = true
@@ -242,9 +246,37 @@ enum ShotFilm {
         }
         write(try await picture(ShotToolbar(model: s.model)), "toolbar-tip")
         s.model.hovered = nil
+
+        // The area resized by its handles, the marks staying where they are on the screen.
+        func at(_ h: Shot.Handle) -> CGPoint { h.point(on: s.model.rect ?? .zero) }
+        func taken(_ what: String) { if let (image, _) = s.picture() { write(image, what) } }
+        s.moved(at(.bottomRight))
+        log("hover the bottom-right handle: \(Shot.handleTooltip)")
+        try await wait(0.8)
+        still("resize-tag")
+        log("a corner in: the freehand blur and the arrow's tail fall outside")
+        try await drag(s, at(.bottomRight), CGPoint(x: 330, y: 190), seconds: 0.9)
+        still("resize-corner")
+        taken("resize-clipped")
+        log("the right edge and the bottom edge out again: the marks come back")
+        try await drag(s, at(.right), CGPoint(x: 500, y: at(.right).y), seconds: 0.7)
+        try await drag(s, at(.bottom), CGPoint(x: at(.bottom).x, y: 56), seconds: 0.7)
+        still("resize-mid")
+        taken("resize-back")
+        s.act(.tool(.move))
+        log("Move: the area dragged right and up, the toolbar following")
+        try await drag(s, CGPoint(x: 240, y: 240), CGPoint(x: 300, y: 270), seconds: 0.8)
+        still("resize-moved")
+        try await wait(0.3)
+        s.act(.undo)
+        try await wait(0.5)
+        s.act(.tool(.box))
+        let last = s.model.rect ?? .zero
         log("⏎: copy")
         s.act(.finish(.enter))
-        settings.shotLastRect = Shot.save(CGRect(x: 70, y: 70, width: 400, height: 260))
+        // The last rectangle again is the area as it was resized.
+        settings.shotLastRect = Shot.save(last)
+        log("the last rectangle is \(settings.shotLastRect)")
         try await waitForCarrier()
 
         // 2. A lasso round the chart on the 1× monitor.
