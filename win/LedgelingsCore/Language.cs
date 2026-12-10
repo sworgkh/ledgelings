@@ -229,6 +229,10 @@ public sealed class Shared
     /// <summary>What the creatures say about the weather (SPEC §7.20), by character and kind (<c>snow</c>, <c>rain</c>…).</summary>
     public Dictionary<string, Dictionary<string, string[]>> WeatherLines { get; init; } = new();
     public Dictionary<string, string[]> WeatherAnyone { get; init; } = new();
+    /// <summary>What the creatures say over the holidays (SPEC §7.22), by character and kind (<c>hanukkiah</c>, <c>light</c>,
+    /// <c>tree</c>, <c>presents</c>), and for anyone, by kind (with <c>gather</c>).</summary>
+    public Dictionary<string, Dictionary<string, string[]>> HolidayLines { get; init; } = new();
+    public Dictionary<string, string[]> HolidayAnyone { get; init; } = new();
     /// <summary>Surfing's lines (<c>surf</c>): each character's start, wave, wipeout, trick, win, invite, yes and no, and for anyone.</summary>
     public Dictionary<string, Dictionary<string, string>> SurfVoices { get; init; } = new();
     public Dictionary<string, string>? SurfAnyone { get; init; }
@@ -301,6 +305,8 @@ public sealed class Shared
         var diveLines = Get(dive, "lines");
         var weather = Get(root, "weather");
         var weatherLines = Get(weather, "lines");
+        var holidayLines = Get(root, "holidayLines");
+        var holidayCast = Get(holidayLines, "lines");
         var playStart = Get(plays, "start");
         var playCheer = Get(plays, "cheer");
         var deeds = Get(root, "deeds");
@@ -366,6 +372,8 @@ public sealed class Shared
             DiveAnyone = Lists(Get(dive, "anyone")),
             WeatherLines = weatherLines.ValueKind == JsonValueKind.Object ? weatherLines.EnumerateObject().ToDictionary(p => p.Name, p => Lists(p.Value)) : new(),
             WeatherAnyone = Lists(Get(weather, "anyone")),
+            HolidayLines = holidayCast.ValueKind == JsonValueKind.Object ? holidayCast.EnumerateObject().ToDictionary(p => p.Name, p => Lists(p.Value)) : new(),
+            HolidayAnyone = Lists(Get(holidayLines, "anyone")),
             RevengeLinesByMood = allMoods.ToDictionary(m => m, m => Lists(Get(Get(revenge, m), "lines"))),
             RevengeAnyoneByMood = allMoods.ToDictionary(m => m, m => List(Get(Get(revenge, m), "anyone"))),
             RevengeLastWordsByMood = allMoods.ToDictionary(m => m, m => Lists(Get(Get(revenge, m), "lastWords"))),

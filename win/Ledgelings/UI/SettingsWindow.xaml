@@ -1549,6 +1549,99 @@
         </Grid>
       </ScrollViewer>
     </TabItem>
+    <TabItem ui:Tr.Header="Holidays">
+      <!-- Hanukkah and Christmas (SPEC §7.22), the Mac's HolidaysSettingsView: Hanukkah and where you are on the left (the
+           sunset is worked out from it), Christmas and the talk on the right. Putting a prop away and lighting the candles
+           now are the tray's (Holidays), not settings. -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0">
+            <GroupBox ui:Tr.Header="Hanukkah">
+              <StackPanel>
+                <CheckBox ui:Tr.Content="Light a hanukkiah at sunset" IsChecked="{Binding HanukkahEnabled, Mode=TwoWay}" Margin="0,2"/>
+                <DockPanel Margin="0,2" IsEnabled="{Binding HanukkahEnabled}">
+                  <TextBlock ui:Tr.Text="Who lights" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="HanukkahLighterBox" DisplayMemberPath="Title" SelectedValuePath="Name" SelectedValue="{Binding HanukkahLighter, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding HanukkahEnabled}">
+                  <TextBlock ui:Tr.Text="Candles burn" Style="{StaticResource RowLabel}"/>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="HanukkahBurnUntil" ui:Tr.Content="Until an hour" Tag="0" Checked="HanukkahBurn_Checked" Margin="0,0,12,0"/>
+                    <RadioButton x:Name="HanukkahBurnFor" ui:Tr.Content="For a while" Tag="1" Checked="HanukkahBurn_Checked"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel x:Name="HanukkahUntilRow" Margin="0,2" IsEnabled="{Binding HanukkahEnabled}">
+                  <TextBlock ui:Tr.Text="Out at" Style="{StaticResource RowLabel}"/>
+                  <TextBlock x:Name="HanukkahUntilClock" Style="{StaticResource RowValue}"/>
+                  <Slider Minimum="18" Maximum="26" TickFrequency="0.5" IsSnapToTickEnabled="True" Value="{Binding HanukkahUntilHour, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel x:Name="HanukkahMinutesRow" Margin="0,2" IsEnabled="{Binding HanukkahEnabled}">
+                  <TextBlock ui:Tr.Text="Burn for" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Style="{StaticResource RowValue}" ui:Tr.Value="{Binding HanukkahMinutes}" ui:Tr.Unit=" min"/>
+                  <Slider Minimum="30" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding HanukkahMinutes, Mode=TwoWay}"/>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="They carry a hanukkiah out on the first day. Each of the eight nights, at sunset (Friday a little before, Saturday after dark), a creature lights the shamash and then that night's candles, added from the right and lit newest first. Burnt out, they go dark; the hanukkiah stays until you put it away (the tray, or right-click it), and next year it comes out again. Drag it to move it."/>
+              </StackPanel>
+            </GroupBox>
+            <GroupBox ui:Tr.Header="Where you are">
+              <StackPanel>
+                <DockPanel Margin="0,2">
+                  <TextBlock ui:Tr.Text="City" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="HolidayCityBox" DisplayMemberPath="Title" SelectedValuePath="Id" SelectedValue="{Binding HolidayCity, Mode=TwoWay}"/>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2" IsEnabled="{Binding HolidayCustomPlace}">
+                  <TextBlock ui:Tr.Text="Latitude" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBox Width="80" TextAlignment="Right" Text="{Binding HolidayLatitude, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=0.####}" Margin="0,0,16,0"/>
+                  <TextBlock ui:Tr.Text="Longitude" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBox Width="80" TextAlignment="Right" Text="{Binding HolidayLongitude, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=0.####}"/>
+                </StackPanel>
+                <TextBlock x:Name="HolidaySunsetToday" Foreground="Gray" Margin="0,4,0,0"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="The sunset is worked out on this computer from where you are, with no network and no location service. The first guess comes from Windows' time zone."/>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+          <StackPanel Grid.Column="2">
+            <GroupBox ui:Tr.Header="Christmas">
+              <StackPanel>
+                <CheckBox ui:Tr.Content="Put up a Christmas tree" IsChecked="{Binding ChristmasEnabled, Mode=TwoWay}" Margin="0,2"/>
+                <DockPanel Margin="0,2" IsEnabled="{Binding ChristmasEnabled}">
+                  <TextBlock ui:Tr.Text="Goes up on" Style="{StaticResource RowLabel}"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ComboBox x:Name="ChristmasUpDayBox" SelectedItem="{Binding ChristmasUpDay, Mode=TwoWay}" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="ChristmasUpMonthBox" DisplayMemberPath="Title" SelectedValuePath="Number" SelectedValue="{Binding ChristmasUpMonth, Mode=TwoWay}"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding ChristmasEnabled}">
+                  <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" IsEnabled="{Binding ChristmasComesDown}">
+                    <ComboBox x:Name="ChristmasDownDayBox" SelectedItem="{Binding ChristmasDownDay, Mode=TwoWay}" Margin="0,0,4,0"/>
+                    <ComboBox x:Name="ChristmasDownMonthBox" DisplayMemberPath="Title" SelectedValuePath="Number" SelectedValue="{Binding ChristmasDownMonth, Mode=TwoWay}"/>
+                  </StackPanel>
+                  <CheckBox ui:Tr.Content="Comes down by itself" IsChecked="{Binding ChristmasComesDown, Mode=TwoWay}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,2" IsEnabled="{Binding ChristmasEnabled}">
+                  <TextBlock ui:Tr.Text="Lights twinkle until" Style="{StaticResource RowLabel}"/>
+                  <TextBlock x:Name="ChristmasLightsClock" Style="{StaticResource RowValue}"/>
+                  <Slider Minimum="18" Maximum="26" TickFrequency="0.5" IsSnapToTickEnabled="True" Value="{Binding ChristmasLightsUntilHour, Mode=TwoWay}"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Presents under it on 24 and 25 December" IsChecked="{Binding ChristmasPresents, Mode=TwoWay}" IsEnabled="{Binding ChristmasEnabled}" Margin="0,2"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="On its day they carry a tree out and dress it with lights and a star; from sunset the lights twinkle. It stays until you put it away (the tray, or right-click it), or until the day it comes down, if you choose one. Drag it to move it."/>
+              </StackPanel>
+            </GroupBox>
+            <GroupBox ui:Tr.Header="Holiday words">
+              <StackPanel>
+                <CheckBox ui:Tr.Content="They say something as they do it" IsChecked="{Binding HolidayTalk, Mode=TwoWay}" Margin="0,2"/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="A line in each one's own voice as it sets things up and lights the candles, and a friend or two drifts over to look. Built-in lines: no model calls."/>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </TabItem>
     <!-- The Tools group: things the creatures do for you, a page each in the sidebar. -->
     <TabItem ui:Tr.Header="Reminders">
       <ScrollViewer VerticalScrollBarVisibility="Auto">

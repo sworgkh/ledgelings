@@ -191,6 +191,7 @@ public sealed partial class Colony
         LiveTogether(dt);
         UpdateEffects(dt);
         UpdateWeather(dt);
+        UpdateHolidays();
         Render();
         SetFrameRate(hideout.CurrentPhase == Hideout.Phase.Hidden || (held is null && CurrentGrab is null && clipHelp is null && dictationHelp is null && creatures.Count > 0 && creatures.All(c => c.IsSleeping)));
     }

@@ -52,7 +52,8 @@ public sealed partial class Colony
         var plane = MailSnapshot();
         var reminder = DeliverySnapshot();
         var table = TeaTableSnapshot();
-        var props = PlayProps();
+        var props = HolidayProps();
+        props.AddRange(PlayProps());
         props.AddRange(MoveProps());
         props.AddRange(DiveProps());
         props.AddRange(WeatherProps());

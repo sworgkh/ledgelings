@@ -233,14 +233,14 @@ core tests are the Swift tests line for line.
 ## Not on Windows
 
 - **The films and the promo video** (`--garden-film`, `--tea-film`, `--bed-film`,
-  `--play-film`, `--screens-film`, the reminder film, `scripts/make-promo.sh`): they render offscreen
+  `--play-film`, `--screens-film`, `--holiday-film`, the reminder film, `scripts/make-promo.sh`): they render offscreen
   with the Mac's video APIs.
 - **The command-line checks** (`--settings … --snapshot`, `--actions --activities`, `--screens`, `--say`, `--cast`,
   `--converse` (and `--converse --invite`), `--tea`, `--plot`, `--remind`, `--note`, `--memory`, `--memory-seed`, `--diary`,
   `--relationships --snapshot`, `--invite-film`, `--twist`); the seed runs from the Relationships tab, its log on the console. A Windows colony always
   opens real overlay windows, so the Mac's colony-level tests (`ColonyTalkTests`)
   are not ported either (nor the Mac's colony-level play tests in `PlaySettingsTests` and `RelationshipsSettingsTests`, nor
-  `HomeScreenSettingsTests` beyond its settings test); the core tests are, `PlaysTests` and `HomeScreenTests` among them.
+  `HomeScreenSettingsTests` beyond its settings test, nor the colony on a fake clock in `HolidaysSettingsTests`); the core tests are, `PlaysTests` and `HomeScreenTests` among them.
 
 ## Layout
 
