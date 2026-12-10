@@ -8,13 +8,13 @@ import Testing
     let monitor = CGRect(x: 1440, y: 0, width: 1920, height: 1055)
 
     @Test func everyWindowMovesButTheOverlaysOverTheScreen() {
-        let fixed: Set<WindowPlaces.Window> = [.overlay, .shotScreens, .shotToolbar, .clipToast, .clipGhost]
+        let fixed: Set<WindowPlaces.Window> = [.overlay, .shotScreens, .shotToolbar, .clipToast, .clipGhost, .fatigueCheck]
         for window in WindowPlaces.Window.allCases {
             #expect(window.movable == !fixed.contains(window), "\(window)")
             #expect(window.remembered == window.movable, "\(window)")
         }
         let movable: Set<WindowPlaces.Window> = [.settings, .relationships, .snippets, .actions, .reminder,
-                                                 .tools, .translate, .readAloud, .clipPicker, .chat]
+                                                 .tools, .translate, .readAloud, .clipPicker, .chat, .fatigueStats]
         #expect(Set(WindowPlaces.Window.allCases.filter(\.movable)) == movable)
     }
 

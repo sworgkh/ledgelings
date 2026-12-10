@@ -6,7 +6,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
     case creatures, actions, sprites, beds, flowers, calendar, effects, moments, weather
     case chases, play, ballGames, surfing, diving
     case talk, chatWithYou, voice, characterVoices, bonds, relationships, twists
-    case tools, reminders, clipboard, clipboardPasting, screenshots, dictation, translate, savedTranslations, readAloud
+    case tools, reminders, clipboard, clipboardPasting, screenshots, dictation, translate, savedTranslations, readAloud, fatigue
     case costs, chats
 
     public var title: String {
@@ -40,6 +40,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .translate: tr("Translate")
         case .savedTranslations: tr("Saved translations")
         case .readAloud: tr("Read aloud")
+        case .fatigue: tr("Fatigue meter")
         case .tools: tr("Tools screen")
         case .costs: tr("Costs")
         case .chats: tr("Chats")
@@ -51,7 +52,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .creatures, .actions, .sprites, .beds, .flowers, .calendar, .effects, .moments, .weather: .creaturesAndWorld
         case .chases, .play, .ballGames, .surfing, .diving: .games
         case .talk, .chatWithYou, .voice, .characterVoices, .bonds, .relationships, .twists: .talkAndFriends
-        case .tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud: .tools
+        case .tools, .reminders, .clipboard, .clipboardPasting, .screenshots, .dictation, .translate, .savedTranslations, .readAloud, .fatigue: .tools
         case .costs, .chats: .moneyAndHistory
         }
     }
@@ -123,6 +124,8 @@ public enum SettingsIndex {
     public static let unshown: [String: String] = [
         "memoryTokensMoved": "a one-time move of the memory budget, done at launch",
         "shotLastRect": "the last rectangle taken, remembered for ⇧⌘\\",
+        "fatigueNoteSeen": "the fatigue meter's one-time not-a-medical-device note was read",
+        "fatigueReminderDay": "the day the fatigue reminder was last thrown, so a relaunch does not throw it twice",
         "toolsScreenKnown": "the tools there were when the Tools screen's list was last read, so a new one joins it once",
     ]
 
@@ -305,6 +308,11 @@ public enum SettingsIndex {
         Section(.readAloud, "Read aloud", labels: ["Read aloud", "Open the sheet", "Start with the clipboard's text", "Start reading at once", "Keep reading when the sheet closes"], footer: "The shortcut works in every app: a creature brings a sheet with the clipboard's text in it and reads it out, the parts playing as they come. ⏎ reads and pauses, ⌘. stops, ⌘S saves the sound, ⌘⇧C copies it as a file. With Keep reading on, closing the sheet lets it read on; the menu's Stop Reading ends it.", keys: ["readAloudEnabled", "readAloudFromClipboard", "readAloudKeepReading", "readAloudShortcutEnabled", "readAloudShortcutKeyCode", "readAloudShortcutModifiers", "readAloudStartAtOnce"]),
         Section(.readAloud, "Presets", labels: ["Start with", "Add", "Delete", "Name", "Reads with", "Model", "Voice", "Chosen for the reader", "Reader", "A narrator", "Pace", "Rest after a paragraph", "Language", "Told by its letters", "Try it"], footer: "A preset is who reads and how: the voice, a character or a narrator, the pace and the rest after each paragraph. ⌘1–9 picks one on the sheet. A character reads in a voice cast from its persona and species, the one it has on the Voice page when that is the same model. Each part's language is told by its letters, and a voice that speaks it is found; if the model has none, the Mac's own voice reads that part, free.", keys: ["readAloudDefaultPreset", "readAloudPresets"]),
         Section(.readAloud, "Saving and safety", labels: ["Save in", "Choose…", "Format", "Ask before sending more than", "Read-aloud button in the clipboard picker", "Who brings the sheet", "Whoever is nearest the middle", "Nobody: it unfolds by itself"], footer: "Save writes the whole reading as one file in this folder, named by the time and its first words. Copy puts the file on the clipboard, to drop into a chat or a mail. Every call to a speech model shows on Costs as Read aloud, a stopped one too. Longer texts wait for ⏎ and say their parts and price first; never more than 50 000 characters. Protected snippets are never read.", keys: ["readAloudFolder", "readAloudFormat", "readAloudHelper", "readAloudHelperEnabled", "readAloudLongLimit", "readAloudPickerButton"]),
+        Section(.fatigue, "Fatigue meter", labels: ["Fatigue meter", "Start the check", "Check Now", "Open the Stats"], footer: "A check of about four minutes against your own usual: a few questions, how sleepy you feel, and a reaction test. From the Tools screen, the menu (Fatigue Check…, Fatigue Stats…) or this shortcut, off until you switch it on. Nothing is sent anywhere: every check stays in fatigue.json on this Mac.", keys: ["fatigueEnabled", "fatigueShortcutEnabled", "fatigueShortcutKeyCode", "fatigueShortcutModifiers"]),
+        Section(.fatigue, "The test", labels: ["Test length", "A lapse is a reaction of", "Ask about sleep and caffeine first"], footer: "The reaction test after PVT-B: a counter starts at random moments, 1 to 4 seconds apart, and a press stops it. 3 minutes is the published version; a longer test finds more, a shorter one less. A reaction this slow or slower is a lapse (355 ms in PVT-B); changing it recounts every past check from its raw times.", keys: ["fatigueContext", "fatigueLapseMs", "fatigueMinutes"]),
+        Section(.fatigue, "Your baseline", labels: ["Days before a verdict", "Baseline from the last"], footer: "The first days show the numbers but no verdict: people get faster with practice at first. After them, each check is compared with the middle and spread of your last valid checks. A check where the window lost focus, the screen locked or another app came to the front is kept, marked invalid, and never counts.", keys: ["fatigueBaselineSessions", "fatigueCalibrationDays"]),
+        Section(.fatigue, "Reminder", labels: ["Remind me each day", "At"], footer: "A paper plane at this time on each day with no check yet. Once a day; nothing if the check is done.", keys: ["fatigueReminderEnabled", "fatigueReminderMinute"]),
+        Section(.fatigue, "Tags", labels: ["Tags", "Reset tags"], footer: "Ticked before the test, when anything else may matter: alcohol last night, a hard workout. Separated by commas, at most 12. With 20 checks or more the stats compare checks with and without each tag.", keys: ["fatigueTags"]),
 
         // translate
         Section(.translate, "Translate", labels: ["Translator", "Type to translate", "Translate the last copy", "The last copy", "Opens the sheet, already translated", "Puts it on the clipboard quietly"], footer: "Both work in every app. Type to translate opens the sheet: your words on the left, the translation on the right as you type. The last copy opens in the sheet already translated, or quietly replaces the clipboard with its translation and says so by the text cursor. ⏎ copies the translation, ⌘⏎ pastes it into the app you were in.", keys: ["translateClipMode", "translateClipShortcutEnabled", "translateClipShortcutKeyCode", "translateClipShortcutModifiers", "translateEnabled", "translateShortcutEnabled", "translateShortcutKeyCode", "translateShortcutModifiers"]),

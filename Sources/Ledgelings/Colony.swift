@@ -72,6 +72,8 @@ final class Colony: NSObject {
     var moves: [Int: Move] = [:]
 
     var link: CADisplayLink?
+    /// The fatigue check is running: see `hush`.
+    var hushed = false
     var lastTick: CFTimeInterval?
     /// The creature in the user's hand, and where on its body it was grabbed.
     var held: (index: Int, grab: CGVector)?
@@ -421,6 +423,20 @@ final class Colony: NSObject {
         link.add(to: .main, forMode: .common)
         self.link = link
         setFrameRate(asleep: false)
+        if hushed { overlays.forEach { $0.setHidden(true) }; link.isPaused = true }
+    }
+
+    /// The fatigue check is on (§7.21): nothing moves, nothing is said, nobody is
+    /// drawn, so nothing passes in front of the test or tempts the eye. The world
+    /// stops rather than running on unseen, and picks up where it was after.
+    func hush(_ on: Bool) {
+        guard hushed != on else { return }
+        hushed = on
+        overlays.forEach { $0.setHidden(on) }
+        link?.isPaused = on
+        lastTick = nil
+        if on { voice?.stop() }
+        trace?(on ? "hushed for the fatigue check" : "awake again after the fatigue check")
     }
 
     func spawn(size: Double) -> Creature {

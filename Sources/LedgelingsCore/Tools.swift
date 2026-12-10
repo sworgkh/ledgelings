@@ -6,7 +6,7 @@ import Foundation
 /// its tag saying where to switch it on.
 public enum Tools {
     public enum Tool: String, CaseIterable, Sendable {
-        case translate, dictation, screenshot, fullScreen, lastRectangle, clipHistory, snippets, reminder, readAloud, dive, chat
+        case translate, dictation, screenshot, fullScreen, lastRectangle, clipHistory, snippets, reminder, readAloud, dive, chat, fatigue
 
         public var title: String {
             switch self {
@@ -21,6 +21,7 @@ public enum Tools {
             case .reminder: tr("ADD A REMINDER")
             case .dive: tr("SCUBA DIVING")
             case .chat: tr("CHAT WITH THEM")
+            case .fatigue: tr("FATIGUE CHECK")
             }
         }
 
@@ -38,6 +39,7 @@ public enum Tools {
             case .reminder: tr("A reminder, thrown at you by paper plane")
             case .dive: tr("Water over the screen and a dive among the fish; again to stop")
             case .chat: tr("Write to one creature or to all of them")
+            case .fatigue: tr("A 4-minute check of how alert you are against your own usual")
             }
         }
 
@@ -52,6 +54,7 @@ public enum Tools {
             case .reminder: .reminders
             case .dive: .diving
             case .chat: .chatWithYou
+            case .fatigue: .fatigue
             }
         }
 
@@ -76,6 +79,7 @@ public enum Tools {
             case .clipHistory: ["...###.....", "####.####..", "#.......#..", "#.#####.#..", "#.......#..", "#.###...#..", "#.......#..", "#.#####.#..", "#.......#..", "#########..", "..........."]
             case .snippets: ["#########..", "#.......##.", "#.#####.#.#", "#.......###", "#.#####...#", "#.........#", "#.###.....#", "#.........#", "#.#####...#", "#.........#", "###########"]
             case .chat: OwnerChat.icon
+            case .fatigue: Fatigue.icon
             case .dive: ["...........", "...........", ".....####..", "#...#....#.", "##.#...#..#", "#.#.......#", "##.#......#", "#...#....#.", ".....####..", "...........", "#.#.#.#.#.#"]
             case .reminder: ["..........#", "........##.", "......##.#.", "....##..#..", "..##...#...", "##....#....", "..##.#.....", "....##.....", "....#.#....", "....#..#...", "....#......"]
             }

@@ -19,7 +19,8 @@ struct SettingsSidebar: View {
                     if navigation.query.trimmingCharacters(in: .whitespaces).isEmpty { pages } else { hits }
                 }
                 .padding(.horizontal, 8)
-                .padding(.bottom, 12)
+                // Little below the last page: every page fits without scrolling (`--layout-check`).
+                .padding(.bottom, Look.Space.xs)
             }
         }
         .background(.background.secondary)

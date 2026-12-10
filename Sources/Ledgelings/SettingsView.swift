@@ -63,6 +63,9 @@ struct SettingsView: View {
     var playWeather: ((String) -> Void)? = nil
     /// The saved translations, for the Translate page's count and Delete all; nil in a test.
     var savedTranslations: SavedTranslations? = nil
+    /// The fatigue check and its stats, for the page's buttons.
+    var startFatigue: (() -> Void)? = nil
+    var openFatigueStats: (() -> Void)? = nil
     /// What the creatures remember of chatting with the owner, for its Forget buttons; nil in a test.
     var ownerChats: OwnerChatBook? = nil
 
@@ -126,6 +129,7 @@ struct SettingsView: View {
         case .translate: TranslateSettingsView(settings: settings, library: library)
         case .savedTranslations: SavedTranslationsSettingsView(settings: settings, saved: savedTranslations)
         case .readAloud: ReadAloudSettingsView(settings: settings, voice: voice, library: library, readAloud: readAloud)
+        case .fatigue: FatigueSettingsView(settings: settings, start: { startFatigue?() }, openStats: { openFatigueStats?() })
         case .tools: ToolsScreenSettingsView(settings: settings)
         case .costs: CostsSettingsView(spend: spend)
         case .chats: ChatHistoryView(history: history)
@@ -393,6 +397,8 @@ final class SettingsWindowController {
     var allowCalendar: (() -> Void)?
     var playWeather: ((String) -> Void)?
     var savedTranslations: SavedTranslations?
+    var startFatigue: (() -> Void)?
+    var openFatigueStats: (() -> Void)?
     var ownerChats: OwnerChatBook?
 
     init(settings: AppSettings, history: ChatHistory, library: SpriteLibrary, spend: SpendLedger, bonds: BondBook,
@@ -425,7 +431,7 @@ final class SettingsWindowController {
             if let first = SettingsIndex.search(search).first { navigation.open(first) }
         }
         if window == nil {
-            let hosting = NSHostingController(rootView: SettingsView(settings: settings, history: history, library: library, spend: spend, bonds: bonds, reminders: reminders, hunts: hunts, beds: beds, voice: voice, navigation: navigation, clips: clips, send: send, editSnippets: editSnippets, clearGarden: clearGarden, openRelationships: openRelationships, seedMemory: seedMemory, readAloud: readAloud, startDive: startDive, previewEffect: previewEffect, allowCalendar: allowCalendar, playWeather: playWeather, savedTranslations: savedTranslations, ownerChats: ownerChats))
+            let hosting = NSHostingController(rootView: SettingsView(settings: settings, history: history, library: library, spend: spend, bonds: bonds, reminders: reminders, hunts: hunts, beds: beds, voice: voice, navigation: navigation, clips: clips, send: send, editSnippets: editSnippets, clearGarden: clearGarden, openRelationships: openRelationships, seedMemory: seedMemory, readAloud: readAloud, startDive: startDive, previewEffect: previewEffect, allowCalendar: allowCalendar, playWeather: playWeather, savedTranslations: savedTranslations, startFatigue: startFatigue, openFatigueStats: openFatigueStats, ownerChats: ownerChats))
             let made = NSWindow(contentViewController: hosting)
             made.title = tr("Ledgelings Settings")
             retitle = settings.$language.dropFirst().receive(on: RunLoop.main).sink { [weak made] _ in made?.title = tr("Ledgelings Settings") }
