@@ -19,7 +19,8 @@ namespace Ledgelings.Core;
 /// fingerprint of them, so a copy of those words in the history is shown masked, <c>PWD:Wi-Fi: [16] chars</c>, and
 /// searched by that label. It still pastes its own words.
 ///
-/// Nothing in here is ever sent anywhere: no model sees a clip or a snippet.
+/// Nothing in here is sent anywhere on its own. Texts copied often are suggested as snippets (<see cref="SnippetSuggest"/>),
+/// secrets left out first, by counting and a model on this computer only.
 /// </summary>
 public static partial class Clipboard
 {
@@ -59,6 +60,13 @@ public static partial class Clipboard
         public bool Pinned { get; init; }
         /// <summary>An image clip's size and kept formats.</summary>
         public Picture? Picture { get; init; }
+        /// <summary>When the same words were copied before <see cref="CopiedAt"/>, oldest first, the last <see cref="CopiesCounted"/>
+        /// of them: what the snippet suggestions count. Null until a second copy.</summary>
+        public List<DateTimeOffset>? Earlier { get; init; }
+
+        /// <summary>Every time it was copied, oldest first.</summary>
+        [JsonIgnore]
+        public IEnumerable<DateTimeOffset> CopyTimes => (Earlier ?? new()).Append(CopiedAt);
 
         /// <summary>A picture copied from <paramref name="app"/>, labelled by its size.</summary>
         public static Clip FromPicture(Picture picture, DateTimeOffset copiedAt, string? app = null) =>
@@ -82,6 +90,8 @@ public static partial class Clipboard
     public const int LongestClip = 100_000;
     /// <summary>Most RTF a rich clip keeps, in bytes; past it the clip keeps only its words.</summary>
     public const int LargestRtf = 512 * 1024;
+    /// <summary>How many earlier copies of the same words a clip remembers the time of.</summary>
+    public const int CopiesCounted = 200;
 
     public sealed class History
     {
@@ -101,6 +111,7 @@ public static partial class Clipboard
                 var old = Clips[at];
                 Clips.RemoveAt(at);
                 clip = clip with { Id = old.Id, Pinned = old.Pinned, Rtf = clip.Rtf ?? (clip.Kind == old.Kind ? old.Rtf : null) };
+                if (clip.Kind is Kind.Text or Kind.Rich) clip = clip with { Earlier = old.CopyTimes.TakeLast(CopiesCounted).ToList() };
                 // Its files are under the old id, in the old formats.
                 if (clip.Kind == Kind.Image) clip = clip with { Picture = old.Picture };
             }

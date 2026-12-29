@@ -11,6 +11,7 @@ public sealed partial class App
     private ClipBook? clipBook;
     private ClipWatcher? clipWatcher;
     private ClipPickerController? clipPicker;
+    private SnippetSuggester? suggester;
     private readonly List<GlobalHotkey> clipKeys = new();
 
     private void StartClipboard()
@@ -38,6 +39,9 @@ public sealed partial class App
             if (e.Mode == Microsoft.Win32.PowerModes.Suspend) Dispatcher.BeginInvoke(() => clipBook?.Owner.LockedOrSlept());
         };
         clipPicker = new ClipPickerController(settings, clipBook, () => colony, EditSnippets);
+        suggester = new SnippetSuggester(settings, clipBook, spend);
+        clipPicker.UseSuggester(suggester);
+        suggester.Watch();
         settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(AppSettings.ClipboardEnabled) or nameof(AppSettings.ClipHistoryEnabled)) HoldClipWatcher();
@@ -54,6 +58,7 @@ public sealed partial class App
 
     private void StopClipboard()
     {
+        suggester?.Dispose();
         clipWatcher?.Dispose();
         foreach (var key in clipKeys) key.Dispose();
         clipKeys.Clear();
@@ -128,6 +133,6 @@ public sealed partial class App
     /// <summary>The settings window's Clipboard tool, handed the book once.</summary>
     private void AttachClipboard(SettingsWindow window)
     {
-        if (clipBook is not null) window.AttachClipboard(clipBook, EditSnippets);
+        if (clipBook is not null) window.AttachClipboard(clipBook, EditSnippets, suggester);
     }
 }

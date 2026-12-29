@@ -32,6 +32,14 @@ public sealed partial class AppSettings
     private Clipboard.JoinWith clipJoinWith;
     private string clipJoinCustom = " | ";
 
+    // Suggested snippets (SPEC §7.11.2)
+    public const int SnippetSuggestDaysMin = 1, SnippetSuggestDaysMax = 365;
+    public const int SnippetSuggestMinCountMin = 2, SnippetSuggestMinCountMax = 30;
+    public const int SnippetSuggestMinLengthMin = 4, SnippetSuggestMinLengthMax = 100;
+    private bool snippetSuggestEnabled, snippetSuggestDaily;
+    private int snippetSuggestDays, snippetSuggestMinCount, snippetSuggestMinLength;
+    private SnippetSuggest.Model snippetSuggestModel;
+
     private void LoadClipboard()
     {
         clipboardEnabled = store.Get<bool?>("clipboardEnabled") ?? true;
@@ -64,6 +72,14 @@ public sealed partial class AppSettings
         clipJoinWith = Clipboard.JoinWithNamed(store.Get<string>("clipJoinWith"));
         clipJoinCustom = store.Get<string>("clipJoinCustom") ?? " | ";
         clipClearTicks = store.Get<bool?>("clipClearTicks") ?? true;
+        snippetSuggestEnabled = store.Get<bool?>("snippetSuggestEnabled") ?? true;
+        snippetSuggestDaily = store.Get<bool?>("snippetSuggestDaily") ?? true;
+        // The Mac's: a month, three times is a habit, and ten characters is where picking beats typing.
+        snippetSuggestDays = Math.Clamp(store.Get<int?>("snippetSuggestDays") ?? 30, SnippetSuggestDaysMin, SnippetSuggestDaysMax);
+        snippetSuggestMinCount = Math.Clamp(store.Get<int?>("snippetSuggestMinCount") ?? 3, SnippetSuggestMinCountMin, SnippetSuggestMinCountMax);
+        snippetSuggestMinLength = Math.Clamp(store.Get<int?>("snippetSuggestMinLength") ?? 10, SnippetSuggestMinLengthMin, SnippetSuggestMinLengthMax);
+        // Windows has no model of its own to call: LM Studio when it is here, else counting alone.
+        snippetSuggestModel = SnippetSuggest.Named(store.Get<string>("snippetSuggestModel")) == SnippetSuggest.Model.Off ? SnippetSuggest.Model.Off : SnippetSuggest.Model.LmStudio;
     }
 
     /// <summary>The clipboard manager. Off: nothing is watched, no clipboard shortcut is taken.</summary>
@@ -124,6 +140,23 @@ public sealed partial class AppSettings
     public string ClipJoinCustom { get => clipJoinCustom; set => Put(ref clipJoinCustom, value, "clipJoinCustom"); }
     /// <summary>The ticks go once the ticked ones are pasted; off, they stay for the next paste.</summary>
     public bool ClipClearTicks { get => clipClearTicks; set => Put(ref clipClearTicks, value, "clipClearTicks"); }
+
+    /// <summary>Texts copied again and again are suggested as snippets, found on this PC only.</summary>
+    public bool SnippetSuggestEnabled { get => snippetSuggestEnabled; set => Put(ref snippetSuggestEnabled, value, "snippetSuggestEnabled"); }
+    /// <summary>Looks once a day by itself, while nobody is at the PC.</summary>
+    public bool SnippetSuggestDaily { get => snippetSuggestDaily; set => Put(ref snippetSuggestDaily, value, "snippetSuggestDaily"); }
+    /// <summary>How far back copies are counted.</summary>
+    public int SnippetSuggestDays { get => snippetSuggestDays; set => Put(ref snippetSuggestDays, Math.Clamp(value, SnippetSuggestDaysMin, SnippetSuggestDaysMax), "snippetSuggestDays"); }
+    /// <summary>How many times a text must have been copied in that time.</summary>
+    public int SnippetSuggestMinCount { get => snippetSuggestMinCount; set => Put(ref snippetSuggestMinCount, Math.Clamp(value, SnippetSuggestMinCountMin, SnippetSuggestMinCountMax), "snippetSuggestMinCount"); }
+    /// <summary>The shortest text suggested, in characters.</summary>
+    public int SnippetSuggestMinLength { get => snippetSuggestMinLength; set => Put(ref snippetSuggestMinLength, Math.Clamp(value, SnippetSuggestMinLengthMin, SnippetSuggestMinLengthMax), "snippetSuggestMinLength"); }
+    /// <summary>Which model on this PC names them; never one on the internet, whatever the brain is. Saved by the Mac's names.</summary>
+    public SnippetSuggest.Model SnippetSuggestModel
+    {
+        get => snippetSuggestModel;
+        set { if (snippetSuggestModel == value) return; snippetSuggestModel = value; store.Set("snippetSuggestModel", value.Raw()); Raise(nameof(SnippetSuggestModel)); }
+    }
 
     /// <summary>Seconds one Windows Hello check unlocks protected snippets for; 0 asks before every one.</summary>
     public int ClipUnlockFor { get => clipUnlockFor; set => Put(ref clipUnlockFor, Math.Clamp(value, ClipUnlockForMin, ClipUnlockForMax), "clipUnlockFor"); }

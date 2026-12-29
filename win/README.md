@@ -197,6 +197,10 @@ core tests are the Swift tests line for line.
   from the next part (no time-stretch here). Saving writes WAV only (no AAC encoder without a new
   dependency), and an MP3-only model's parts play but are left out of the file. The tray gains
   **Read Aloud…** and, while it reads, **Stop Reading**. The Mac's `--read*` flags have no Windows twin.
+- **Suggested snippets** (since 0.80.0): text copied again and again is offered as a snippet in the snippets picker (Ctrl+S adds, Delete
+  turns down) and on the Clipboard tab. The Mac's filter, counting and file (`snippet-suggestions.json`). LM Studio on this PC names them,
+  at a loopback address only and not while LM Link joins it to another machine; without it, the first words are the name. No on-device
+  Windows model is used. The Mac's `--snippet-suggest` has no Windows twin.
 - **The fatigue meter** (since 0.77.0): the tray's **Fatigue Check…** (and **Fatigue Stats…**), its tile on the Tools
   screen, or **Ctrl+Alt+F** once switched on. The Mac's check, verdicts, baseline and stats; `fatigue.json` in the
   Mac's format. The counter is timed with `CompositionTarget.Rendering` and the press when WPF hands it over: about

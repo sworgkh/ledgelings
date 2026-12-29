@@ -1747,7 +1747,7 @@
                   <TextBlock x:Name="ClipLargestImageValue" Style="{StaticResource RowValue}"/>
                   <Slider Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding ClipLargestImageMB, Mode=TwoWay}"/>
                 </DockPanel>
-                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this PC or reaches a model."/>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this PC on its own."/>
               </StackPanel>
             </GroupBox>
             <GroupBox ui:Tr.Header="Pasting">
@@ -1811,6 +1811,51 @@
                   <TextBlock x:Name="ClipUnlockState" Foreground="Gray" VerticalAlignment="Center"/>
                 </DockPanel>
                 <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="A protected snippet's words live in Windows Credential Manager, never in a file: shown as dots, kept out of the history and taken off the clipboard a second after pasting. One Windows Hello check (face, finger or PIN) unlocks them for the time chosen."/>
+              </StackPanel>
+            </GroupBox>
+            <GroupBox ui:Tr.Header="Suggested snippets">
+              <StackPanel>
+                <CheckBox ui:Tr.Content="Suggest snippets from what I copy often" IsChecked="{Binding SnippetSuggestEnabled, Mode=TwoWay}"/>
+                <DockPanel Margin="0,4" IsEnabled="{Binding SnippetSuggestEnabled}">
+                  <TextBlock ui:Tr.Text="Copied in the last" Style="{StaticResource RowLabel}"/>
+                  <TextBlock x:Name="SnippetSuggestDaysValue" Style="{StaticResource RowValue}"/>
+                  <Slider Minimum="1" Maximum="365" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SnippetSuggestDays, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,4" IsEnabled="{Binding SnippetSuggestEnabled}">
+                  <TextBlock ui:Tr.Text="At least this many times" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Text="{Binding SnippetSuggestMinCount}" Style="{StaticResource RowValue}"/>
+                  <Slider Minimum="2" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SnippetSuggestMinCount, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,4" IsEnabled="{Binding SnippetSuggestEnabled}">
+                  <TextBlock ui:Tr.Text="Shortest, in characters" Style="{StaticResource RowLabel}"/>
+                  <TextBlock Text="{Binding SnippetSuggestMinLength}" Style="{StaticResource RowValue}"/>
+                  <Slider Minimum="4" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding SnippetSuggestMinLength, Mode=TwoWay}"/>
+                </DockPanel>
+                <DockPanel Margin="0,4" IsEnabled="{Binding SnippetSuggestEnabled}">
+                  <TextBlock ui:Tr.Text="Named by" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="SnippetSuggestModelBox" DisplayMemberPath="Title" SelectedValuePath="Model" SelectionChanged="SnippetSuggestModel_Changed" Width="240" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <CheckBox ui:Tr.Content="Look once a day, while I am away" IsChecked="{Binding SnippetSuggestDaily, Mode=TwoWay}" IsEnabled="{Binding SnippetSuggestEnabled}"/>
+                <ItemsControl x:Name="SnippetSuggestList" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,4" ToolTip="{Binding Words}">
+                        <Button DockPanel.Dock="Right" ui:Tr.Content="Dismiss" Tag="{Binding Id}" Click="SnippetSuggestDismiss_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" ui:Tr.Content="Add" Tag="{Binding Id}" Click="SnippetSuggestAdd_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        <StackPanel>
+                          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Text="{Binding Why}" FontSize="11" Foreground="Gray"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="SnippetSuggestStatus" FontSize="11" Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <DockPanel Margin="0,8,0,0">
+                  <Button x:Name="SnippetSuggestForget" DockPanel.Dock="Right" Click="SnippetSuggestForget_Click"/>
+                  <Button x:Name="SnippetSuggestFind" ui:Tr.Content="Find snippets now" Click="SnippetSuggestFind_Click" HorizontalAlignment="Left"/>
+                </DockPanel>
+                <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Runs only on this PC. Passwords, keys, codes and anything a password manager marks as secret are skipped before anything looks at them."/>
               </StackPanel>
             </GroupBox>
             <GroupBox ui:Tr.Header="Never kept">

@@ -7,7 +7,8 @@ namespace Ledgelings.Core;
 /// </summary>
 public sealed class ClipPicker
 {
-    public enum Group { Recent, Snippets }
+    /// <summary><c>Suggested</c>: texts copied often that could be snippets (§7.11.2).</summary>
+    public enum Group { Recent, Snippets, Suggested }
 
     /// <param name="Text">The words on one line, or dots for a protected snippet.</param>
     /// <param name="Detail">Where it came from and when, or the snippet's folder.</param>
@@ -18,6 +19,9 @@ public sealed class ClipPicker
     private readonly Func<(Clipboard.History History, Clipboard.SnippetBook Snippets)> source;
 
     public ClipPicker(Func<(Clipboard.History, Clipboard.SnippetBook)> source) { this.source = source; }
+
+    /// <summary>The suggestions to show after the snippets; none until the app hands them over.</summary>
+    public Func<IReadOnlyList<SnippetSuggest.Suggestion>> Suggested { get; set; } = () => Array.Empty<SnippetSuggest.Suggestion>();
 
     public string Query { get; private set; } = "";
     public Group First { get; set; } = Group.Recent;
@@ -49,7 +53,9 @@ public sealed class ClipPicker
             ? new Row(c.Id, Group.Recent, mask, Detail(c, at), null, c.Pinned, false, Masked: true)
             : new Row(c.Id, Group.Recent, c.Preview(90), Detail(c, at), null, c.Pinned, false, Tickable: c.Kind != Clipboard.Kind.Image)).ToList();
         var saved = found.Snippets.Select(s => new Row(s.Id, Group.Snippets, s.Preview(90), snippets.FolderOf(s.Id)?.Title ?? "", s.Title, false, s.Protected)).ToList();
-        Rows = First == Group.Recent ? recent.Concat(saved).ToList() : saved.Concat(recent).ToList();
+        var offered = SnippetSuggest.Search(Query, Suggested())
+            .Select(s => new Row(s.Id, Group.Suggested, Clipboard.Preview(s.Text, 90), s.Why, s.Title, false, false, Tickable: false)).ToList();
+        Rows = First == Group.Recent ? recent.Concat(saved).Concat(offered).ToList() : saved.Concat(offered).Concat(recent).ToList();
         Counts = (recent.Count, saved.Count);
         // A tick on a copy forgotten or a snippet deleted goes; one hidden by the search stays.
         var existing = history.Clips.Where(c => c.Kind != Clipboard.Kind.Image).Select(c => c.Id).Concat(snippets.All.Select(x => x.Snippet.Id)).ToHashSet();
@@ -65,11 +71,12 @@ public sealed class ClipPicker
         Selected = Rows[Math.Clamp(at + by, 0, Rows.Count - 1)].Id;
     }
 
-    /// <summary>Tab: to the first row of the other group.</summary>
+    /// <summary>Tab: to the first row of the next group, and from the last one back to the first.</summary>
     public void JumpGroup()
     {
         var current = SelectedRow?.Group ?? First;
-        if (Rows.FirstOrDefault(r => r.Group != current) is { } row) Selected = row.Id;
+        var after = Rows.SkipWhile(r => r.Group != current).SkipWhile(r => r.Group == current);
+        if ((after.FirstOrDefault() ?? Rows.FirstOrDefault(r => r.Group != current)) is { } row) Selected = row.Id;
     }
 
     /// <summary>The row wearing number <paramref name="n"/> (1–9): the first nine rows.</summary>

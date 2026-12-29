@@ -74,6 +74,36 @@ public sealed class ClipPickerController
         readOn = on;
     }
 
+    // Suggested snippets (SPEC §7.11.2): texts copied often, taken or turned down from their rows.
+    private SnippetSuggester? suggester;
+
+    /// <summary>Handed the suggestions once they are made.</summary>
+    public void UseSuggester(SnippetSuggester made)
+    {
+        suggester = made;
+        model.Suggested = () => made.Suggestions;
+    }
+
+    /// <summary>Ctrl+S or the row's page with a plus: a suggestion becomes a snippet.</summary>
+    internal void Accept(ClipPicker.Row row)
+    {
+        if (row.Group != ClipPicker.Group.Suggested || suggester?.Accept(row.Id) is not { } made) { System.Media.SystemSounds.Beep.Play(); return; }
+        model.Refresh();
+        model.Selected = made;
+        Trace?.Invoke("suggestion added: " + row.Title);
+        window?.Redraw();
+    }
+
+    /// <summary>Delete or the row's bin: the suggestion is never made again.</summary>
+    internal void Dismiss(ClipPicker.Row row)
+    {
+        var at = model.Rows.ToList().FindIndex(r => r.Id == row.Id);
+        suggester?.Dismiss(row.Id);
+        model.Refresh(keeping: at);
+        Trace?.Invoke("suggestion dismissed");
+        window?.Redraw();
+    }
+
     /// <summary>Handed the translator once it is made.</summary>
     public void UseTranslator(Func<string, Translate.Lang?, Task<(Translate.Lang? Target, string? Text, string? Trouble)>> row,
                               Action<string, Translate.Lang?> sheet, Func<bool> on)
@@ -189,6 +219,9 @@ public sealed class ClipPickerController
                 else if (model.SelectedRow is { } row) Choose(row, alt && Translation?.Id != row.Id);
                 return true;
             case System.Windows.Input.Key.Tab: model.JumpGroup(); break;
+            case System.Windows.Input.Key.S when ctrl:
+                if (model.SelectedRow is { } toAdd) Accept(toAdd);
+                break;
             case System.Windows.Input.Key.E when ctrl: Close(); editSnippets(); return true;
             case System.Windows.Input.Key.Delete when fieldEmpty:
             case System.Windows.Input.Key.Back when fieldEmpty || ctrl:
@@ -230,6 +263,7 @@ public sealed class ClipPickerController
     /// <summary>A copy is forgotten; a snippet is edited in Edit Snippets, never deleted from here by a stray key.</summary>
     private void Forget(ClipPicker.Row row)
     {
+        if (row.Group == ClipPicker.Group.Suggested) { Dismiss(row); return; }
         if (row.Group != ClipPicker.Group.Recent) { System.Media.SystemSounds.Beep.Play(); return; }
         var at = model.Rows.ToList().FindIndex(r => r.Id == row.Id);
         book.Remove(row.Id);
@@ -382,6 +416,11 @@ public sealed class ClipPickerController
             }
             Paste(new ClipPaster.Item(clip.Text, clip.Rtf, clip.Paths, Images: images), plain, row);
             book.Bump(clip.Id);
+            return;
+        }
+        if (row.Group == ClipPicker.Group.Suggested)
+        {
+            if (suggester?.Suggestions.FirstOrDefault(s => s.Id == row.Id) is { } suggestion) Paste(new ClipPaster.Item(suggestion.Text), plain: true, row);
             return;
         }
         if (book.Snippets.Find(row.Id) is not { } snippet) return;
@@ -663,6 +702,7 @@ internal sealed class ClipPickerWindow : Window
     private string Hints()
     {
         if (model.MultiOn && !model.Ticks.IsEmpty) return L10n.Tr("CTRL + K: TICK  CTRL + ENTER: PASTE TICKED");
+        if (model.SelectedRow?.Group == ClipPicker.Group.Suggested) return L10n.Tr("CTRL + S: ADD TO SNIPPETS  DELETE: NEVER SUGGEST  ENTER PASTE  TAB GROUP  ESC CLOSE");
         var other = settings.ClipPlainText ? L10n.Tr("FORMATTED") : L10n.Tr("PLAIN");
         var keys = (controller.TranslateOn, controller.ReadOn) switch
         {
@@ -698,7 +738,7 @@ internal sealed class ClipPickerWindow : Window
             if (i == 0 || shown[i - 1].Group != row.Group)
                 rows.Children.Add(new TextBlock
                 {
-                    Text = row.Group == ClipPicker.Group.Recent ? L10n.Tr("RECENT") : L10n.Tr("SNIPPETS"),
+                    Text = row.Group switch { ClipPicker.Group.Recent => L10n.Tr("RECENT"), ClipPicker.Group.Suggested => L10n.Tr("SUGGESTED SNIPPETS"), _ => L10n.Tr("SNIPPETS") },
                     FontFamily = mono, FontSize = Pixel.Hint, FontWeight = FontWeights.Heavy, Foreground = softInk, Margin = new Thickness(0, 6, 0, 2),
                 });
             var line = Line(row, i < 9 ? i + 1 : null);
@@ -735,8 +775,14 @@ internal sealed class ClipPickerWindow : Window
         num.Width = 20;
         DockPanel.SetDock(num, Dock.Left);
         panel.Children.Add(num);
+        if (row.Group == ClipPicker.Group.Suggested)
+        {
+            // Docked right, so the bin comes first to stand last.
+            panel.Children.Add(SuggestionButton(SnippetSuggest.Button.Dismiss, chosen, () => controller.Dismiss(row)));
+            panel.Children.Add(SuggestionButton(SnippetSuggest.Button.Accept, chosen, () => controller.Accept(row)));
+        }
         // The trailing pictures keep fixed slots: a row without one keeps its place empty, so they line up.
-        if (controller.TranslateOn && controller.Words(row) is null) panel.Children.Add(Slot());
+        if (row.Group != ClipPicker.Group.Suggested && controller.TranslateOn && controller.Words(row) is null) panel.Children.Add(Slot());
         if (controller.Words(row) is not null)
         {
             // The translate picture: on hover its name and key; a click opens the translation under the row.
@@ -749,7 +795,7 @@ internal sealed class ClipPickerWindow : Window
             DockPanel.SetDock(button, Dock.Right);
             panel.Children.Add(button);
         }
-        if (controller.ReadOn && controller.ReadWords(row) is null) panel.Children.Add(Slot());
+        if (row.Group != ClipPicker.Group.Suggested && controller.ReadOn && controller.ReadWords(row) is null) panel.Children.Add(Slot());
         if (controller.ReadWords(row) is not null)
         {
             // The loudspeaker: on hover its name and key; a click reads the row aloud in the Read aloud sheet.
@@ -777,6 +823,19 @@ internal sealed class ClipPickerWindow : Window
         if (!chosen)
             return Hook(new Border { Child = panel, Margin = new Thickness(0, 1, 0, 1), Background = row.Masked ? maskTint : Brushes.Transparent }, row);
         return Hook(new PixelBox { Look = PixelBox.Finish.Chosen, Child = panel, Margin = new Thickness(0, 1, 0, 1) }, row);
+    }
+
+    /// <summary>Add it to the snippets, or never see it again: a picture, on hover its name and key.</summary>
+    private static Border SuggestionButton(SnippetSuggest.Button which, bool chosen, Action act)
+    {
+        var tip = which.Tooltip();
+        var picture = PixelGlyph.Image(which.Icon(), Color.FromRgb(40, 34, 58), 1.5);
+        picture.Opacity = chosen ? 1 : 0.55;
+        var button = new Border { Child = picture, Width = SlotWidth, Margin = new Thickness(Look.S, 0, 0, 0), Padding = new Thickness(3), Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = tip, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(button, tip);
+        button.MouseLeftButtonUp += (_, e) => { e.Handled = true; act(); };
+        DockPanel.SetDock(button, Dock.Right);
+        return button;
     }
 
     /// <summary>A tick box's side: the icon's 11 pixels at 2, a number fitting two digits.</summary>

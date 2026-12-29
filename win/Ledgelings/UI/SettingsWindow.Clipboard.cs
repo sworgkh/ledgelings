@@ -22,11 +22,17 @@ public sealed partial class SettingsWindow
     private bool showingClipHelper;
 
     /// <summary>Hand the tool its book and the way to the snippet editor. Called by the app, once per window.</summary>
-    public void AttachClipboard(ClipBook book, Action edit)
+    public void AttachClipboard(ClipBook book, Action edit, SnippetSuggester? suggestions = null)
     {
         if (ReferenceEquals(clipBook, book)) return;
         clipBook = book;
         editSnippets = edit;
+        suggester = suggestions;
+        if (suggestions is not null) suggestions.Changed += () => Dispatcher.BeginInvoke(ShowSuggestions);
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName?.StartsWith("SnippetSuggest", StringComparison.Ordinal) == true) ShowSuggestions();
+        };
         book.Changed += () => Dispatcher.BeginInvoke(ShowClipboard);
         book.Owner.Changed += () => Dispatcher.BeginInvoke(ShowClipboard);
         settings.PropertyChanged += (_, e) =>
@@ -56,6 +62,7 @@ public sealed partial class SettingsWindow
         ClipExcludedList.ItemsSource = settings.ClipExcludedApps.ToList();
         ClipClearHistory.Content = L10n.Tr("Clear History (%d)", clipBook.History.Clips.Count(c => !c.Pinned));
         ShowClipHelpers();
+        ShowSuggestions();
         var choices = AppSettings.ClipUnlockForChoices.Select(s => new UnlockChoice(s, Period(s))).ToList();
         if (ClipUnlockForBox.ItemsSource is not List<UnlockChoice> old || !old.SequenceEqual(choices)) ClipUnlockForBox.ItemsSource = choices;
         ClipUnlockForBox.SelectedValue = settings.ClipUnlockFor;
@@ -69,6 +76,43 @@ public sealed partial class SettingsWindow
         ClipJoinCustomBox.Visibility = settings.ClipJoinWith == Clipboard.JoinWith.Custom ? Visibility.Visible : Visibility.Collapsed;
         ClipJoinCustomBox.ToolTip = L10n.Tr("My own separator: \\n is a new line, \\t a tab");
     }
+
+    // MARK: Suggested snippets (SPEC §7.11.2)
+
+    private SnippetSuggester? suggester;
+    private sealed record NamedBy(SnippetSuggest.Model Model, string Title);
+    /// <summary>One suggestion as its row reads.</summary>
+    private sealed record SuggestedRow(Guid Id, string Title, string Why, string Words);
+
+    private void ShowSuggestions()
+    {
+        SnippetSuggestDaysValue.Text = settings.SnippetSuggestDays + L10n.Tr(" d");
+        var models = new[] { SnippetSuggest.Model.LmStudio, SnippetSuggest.Model.Off }.Select(m => new NamedBy(m, m.Title())).ToList();
+        if (SnippetSuggestModelBox.ItemsSource is not List<NamedBy> old || !old.SequenceEqual(models)) SnippetSuggestModelBox.ItemsSource = models;
+        SnippetSuggestModelBox.SelectedValue = settings.SnippetSuggestModel;
+        if (suggester is null) return;
+        var all = suggester.Suggestions;
+        SnippetSuggestList.ItemsSource = all.Select(s => new SuggestedRow(s.Id, s.Title, s.Why, s.Text.Length <= 600 ? s.Text : s.Text[..600])).ToList();
+        SnippetSuggestStatus.Text = suggester.IsLooking ? L10n.Tr("Looking…")
+            : (all.Count == 0 && suggester.Memory.LastRun is not null ? L10n.Tr("Nothing copied often enough yet.") + " " : "") + suggester.Status;
+        SnippetSuggestFind.IsEnabled = !suggester.IsLooking && settings.SnippetSuggestEnabled;
+        SnippetSuggestForget.Content = L10n.Tr("Forget dismissed (%d)", suggester.Memory.Dismissed.Count);
+        SnippetSuggestForget.IsEnabled = suggester.Memory.Dismissed.Count > 0;
+    }
+
+    private void SnippetSuggestModel_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (SnippetSuggestModelBox.SelectedValue is SnippetSuggest.Model model) settings.SnippetSuggestModel = model;
+    }
+
+    private async void SnippetSuggestFind_Click(object sender, RoutedEventArgs e)
+    {
+        if (suggester is not null) await suggester.Find();
+    }
+
+    private void SnippetSuggestForget_Click(object sender, RoutedEventArgs e) => suggester?.ForgetDismissed();
+    private void SnippetSuggestAdd_Click(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Guid id }) suggester?.Accept(id); }
+    private void SnippetSuggestDismiss_Click(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Guid id }) suggester?.Dismiss(id); }
 
     private void ClipJoinWith_Changed(object sender, SelectionChangedEventArgs e)
     {
