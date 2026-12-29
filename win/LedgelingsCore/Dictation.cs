@@ -14,7 +14,7 @@ namespace Ledgelings.Core;
 /// instruction to the model and the request around the audio, which models can listen, the WAV the samples
 /// are packed into, the meter, the clock, the bubble's words and the microphone's pixels.
 /// </summary>
-public static class Dictation
+public static partial class Dictation
 {
     // The recording
 
@@ -284,7 +284,7 @@ public static class Dictation
     }
 
     /// <summary>What went wrong, in the words the creature says it in.</summary>
-    public enum TroubleKind { NoKey, NoMicrophone, MicrophoneRefused, TooShort, NothingHeard, Network, Refused, Busy }
+    public enum TroubleKind { NoKey, NoMicrophone, MicrophoneRefused, TooShort, NothingHeard, Network, Refused, Busy, NoEngine, NoPack, Engine }
 
     public sealed record Trouble(TroubleKind Kind, string Why = "")
     {
@@ -297,6 +297,9 @@ public static class Dictation
             TroubleKind.NothingHeard => L10n.Tr("I didn't hear any words."),
             TroubleKind.Network => L10n.Tr("Couldn't reach OpenRouter: %@", Why),
             TroubleKind.Refused => L10n.Tr("OpenRouter said no: %@", Why),
+            TroubleKind.NoEngine => L10n.Tr("This build can't write it down by itself. Choose the cloud model in Settings › Tools › Dictation."),
+            TroubleKind.NoPack => L10n.Tr("Couldn't fetch the language: %@", Why),
+            TroubleKind.Engine => L10n.Tr("I couldn't write it down: %@", Why),
             _ => L10n.Tr("Still writing the last one down."),
         };
     }

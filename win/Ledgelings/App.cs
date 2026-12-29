@@ -138,6 +138,7 @@ public sealed partial class App : Application
         if (s.AllTime.Calls > 0)
             items.Add(new TrayIcon.Item(L10n.Tr("Spent: %@ today, %@ this month", Spend.Label(s.Today.Cost), Spend.Label(s.Month.Cost)), () => OpenSettings(SettingsPage.Costs)));
         items.Add(new TrayIcon.Item(L10n.Tr("Settings\u2026"), () => OpenSettings(null)));
+        items.Add(new TrayIcon.Item(L10n.Tr("About Ledgelings"), UI.AboutWindow.Open));
         items.Add(TrayIcon.Item.Separator);
         items.Add(new TrayIcon.Item(L10n.Tr("Quit Ledgelings"), Shutdown));
         return items;

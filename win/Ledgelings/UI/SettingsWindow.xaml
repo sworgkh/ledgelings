@@ -1863,6 +1863,25 @@
             </GroupBox>
             <GroupBox ui:Tr.Header="Writing it down">
               <StackPanel>
+                <DockPanel Margin="0,2,0,4">
+                  <TextBlock ui:Tr.Text="Written down by" Style="{StaticResource RowLabel}"/>
+                  <ComboBox x:Name="DictationEngineBox" DisplayMemberPath="Title" SelectedValuePath="Engine" SelectionChanged="DictationEngine_Changed" Width="280" HorizontalAlignment="Left">
+                    <ComboBox.ItemContainerStyle>
+                      <!-- Greyed when this build has no TinyASR. -->
+                      <Style TargetType="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsHere}"/></Style>
+                    </ComboBox.ItemContainerStyle>
+                  </ComboBox>
+                </DockPanel>
+                <StackPanel x:Name="DictationDevicePanel">
+                  <TextBlock x:Name="DictationNoEngine" ui:Tr.Text="This build has no TinyASR inside: win/publish.ps1 puts it there when Rust is installed." Foreground="DarkOrange" TextWrapping="Wrap"/>
+                  <DockPanel Margin="0,4">
+                    <TextBlock ui:Tr.Text="Spoken in" Style="{StaticResource RowLabel}"/>
+                    <ComboBox x:Name="DictationDeviceLanguageBox" DisplayMemberPath="Title" SelectedValuePath="Language" SelectionChanged="DictationDeviceLanguage_Changed" Width="240" HorizontalAlignment="Left"/>
+                  </DockPanel>
+                  <StackPanel x:Name="DictationPacks"/>
+                  <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="Telegram's TinyASR writes it down on this computer: free, offline, and the sound goes nowhere. It hears one language at a time and is weaker on foreign terms. A language is fetched once from Hugging Face, here or at the first dictation."/>
+                </StackPanel>
+                <StackPanel x:Name="DictationCloudPanel">
                 <DockPanel Margin="0,2">
                   <TextBlock ui:Tr.Text="Model" Style="{StaticResource RowLabel}"/>
                   <ComboBox x:Name="DictationModelBox" DisplayMemberPath="Title" SelectedValuePath="Id" SelectionChanged="DictationModel_Changed"/>
@@ -1874,6 +1893,7 @@
                 </DockPanel>
                 <CheckBox ui:Tr.Content="Tidy it up" IsChecked="{Binding DictationCleanUp, Mode=TwoWay}" Margin="0,4,0,0"/>
                 <TextBlock Style="{StaticResource Footer}" ui:Tr.Text="OpenRouter's models that listen to sound, cheapest first; each recording is priced in Settings › Costs as Dictation. Tidying leaves out um and uh, stutters and false starts, and adds punctuation, in the same call."/>
+                </StackPanel>
               </StackPanel>
             </GroupBox>
             <GroupBox ui:Tr.Header="The words and the creature">
