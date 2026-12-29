@@ -2388,14 +2388,15 @@ list, the WAV, the meter and the microphone's pixels are `Dictation` in the core
   others by their audio price alone, shown as `$x per M audio`. The default
   `google/gemini-2.5-flash-lite`: among the cheapest a minute (about $0.0007), not a
   preview, no thinking before it writes, good at Russian and Hebrew as well as English.
-- **On device** (`dictationEngine` = `tinyasr`; macOS since 0.79.0): Telegram's TinyASR (GPL v3 or
+- **On device** (`dictationEngine` = `tinyasr`; since 0.79.0): Telegram's TinyASR (GPL v3 or
   later, `vendor/tinyasr`) as `libtinyasr.dylib` in the app's Frameworks, loaded into the
   process (`TinyASR`) when first needed. No key, no call, no Spend record, no tidying. The language is
   `dictationDeviceLanguage` (`english`, `russian`, `hebrew`; one a recording). It keeps listening
   `Dictation.deviceTail` (0.25 s) after the stop, so the last word is whole. The finished recording goes
   through its file pass (full context, beam 4) on up to 4 fast cores, off the main thread; the
   models are loaded for it (about 0.2 s) and freed after. The words are joined with spaces. The
-  thinking bubble is *Hmm… writing it down myself*. A build without the library says so.
+  thinking bubble is *Hmm… writing it down myself*. A build without the library says so. Windows: `tinyasr.dll` beside the
+  exe through P/Invoke (`TinyAsr`), threads half the processors up to 4, packs in `%APPDATA%\Ledgelings\tinyasr`.
   **Packs** (`Dictation.Pack`): `en-ru-uk` (English and Russian) and `he`, each with the Silero
   voice detector, fetched as `.gz` from `TelegramMessenger/TinyASR` on Hugging Face at a pinned
   revision. A file is kept only if its SHA-256 and unpacked size are the published ones; it is unpacked into
@@ -3856,7 +3857,7 @@ An error for want of a model reads as that note, never as a server refusal.
 | dictationEnabled | true | dictation (§7.13); off, its shortcut is let go and the menu item hides |
 | dictationShortcutEnabled / dictationShortcutKeyCode / dictationShortcutModifiers | true / D / ⌃⌥ | start and stop, as `shortcut` |
 | dictationHoldToTalk | false | listen only while the shortcut is held; letting go sends |
-| dictationEngine | cloud | `cloud`, `tinyasr` (on device; macOS): who writes it down |
+| dictationEngine | cloud | `cloud`, `tinyasr` (on device): who writes it down |
 | dictationDeviceLanguage | english | `english`, `russian`, `hebrew`: what TinyASR listens in |
 | dictationModel | `google/gemini-2.5-flash-lite` | an OpenRouter model that takes audio; empty reads as the default |
 | dictationLanguage | `auto` | `auto`, `english`, `russian`, `hebrew`, `ukrainian`, `german`, `french`, `spanish`, `italian`, `portuguese`, `chinese`, `japanese`; unknown reads as `auto` |

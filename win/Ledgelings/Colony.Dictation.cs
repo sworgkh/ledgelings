@@ -19,6 +19,8 @@ public sealed partial class Colony
         public ClipHelper.Leap Leap = null!;
         public Pt Perch, Home;
         public double Level, Seconds, ThinkingSince, TellUntil;
+        /// <summary>TinyASR writes it down, not a model far away: the thinking bubble says so.</summary>
+        public bool OnDevice;
         /// <summary>A line to say once it has landed, when it was given one on the way.</summary>
         public (string Text, bool Voiced)? Waiting;
     }
@@ -86,10 +88,11 @@ public sealed partial class Colony
     }
 
     /// <summary>Stopped: it thinks while the model writes.</summary>
-    public void DictationThink()
+    public void DictationThink(bool onDevice = false)
     {
         if (dictationHelp is not { } help) return;
         help.Level = 0;
+        help.OnDevice = onDevice;
         if (help.Stage == DictationStage.Going) return;
         help.Stage = DictationStage.Thinking;
         help.ThinkingSince = Elapsed;
@@ -160,7 +163,7 @@ public sealed partial class Colony
                 break;
             case DictationStage.Thinking:
                 creatures[i].Carry(help.Perch, 0, "idle");
-                Show(Dictation.ThinkingBubble, 120);
+                Show(help.OnDevice ? Dictation.DeviceThinkingBubble : Dictation.ThinkingBubble, 120);
                 break;
             case DictationStage.Telling:
                 creatures[i].Carry(help.Perch, 0, "idle");

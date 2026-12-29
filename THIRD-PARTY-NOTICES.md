@@ -8,7 +8,7 @@ Its models, demo pages and benchmarks are not included. It is under the GNU Gene
 later ([vendor/tinyasr/LICENSE](vendor/tinyasr/LICENSE)), with an extra permission for app
 stores ([LICENSE-EXCEPTION.md](vendor/tinyasr/LICENSE-EXCEPTION.md)).
 
-The macOS app contains it as a library (`Contents/Frameworks/libtinyasr.dylib`), so **the built
+The apps contain it as a library (`Contents/Frameworks/libtinyasr.dylib` on macOS, `tinyasr.dll` on Windows), so **the built
 app as a whole is distributed under the GPL, version 3 or later**. Ledgelings' own source files stay
 under the MIT License. The complete source is this repository at the release's tag.
 

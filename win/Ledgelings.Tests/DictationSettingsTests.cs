@@ -52,4 +52,38 @@ public class DictationSettingsTests
         Assert.Equal(right.GetPixel(1, 0), left.GetPixel(16, 0));
         Assert.Equal(7, Colony.MicrophoneInks.Count);
     }
+
+    [Fact]
+    public void WhoWritesItDownSurvivesARelaunch()
+    {
+        var store = new MemorySettingsStore();
+        var secrets = new MemorySecretStore();
+        var s = new AppSettings(store, secrets);
+        Assert.True(s.DictationEngine == Dictation.Engine.Cloud && s.DictationDeviceLanguage == Dictation.DeviceLanguage.English);
+        s.DictationEngine = Dictation.Engine.TinyAsr; s.DictationDeviceLanguage = Dictation.DeviceLanguage.Hebrew;
+        var again = new AppSettings(store, secrets);
+        Assert.True(again.DictationEngine == Dictation.Engine.TinyAsr && again.DictationDeviceLanguage == Dictation.DeviceLanguage.Hebrew);
+        Assert.Equal("tinyasr", store.Get<string>("dictationEngine"));
+        store.Set("dictationEngine", "whisper"); store.Set("dictationDeviceLanguage", "klingon");
+        var odd = new AppSettings(store, secrets);
+        Assert.True(odd.DictationEngine == Dictation.Engine.Cloud && odd.DictationDeviceLanguage == Dictation.DeviceLanguage.English);
+    }
+
+    [Fact]
+    public async Task AWrongFileIsRefusedAndNothingIsKept()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "ledgelings-packs-" + Guid.NewGuid());
+        try
+        {
+            var packs = new TinyAsrPacks(folder, (_, _, _) => Task.FromResult(new byte[] { 1, 2, 3 }));
+            Assert.Equal(TinyAsrPacks.Stage.Missing, packs.StateOf(Dictation.Pack.Hebrew).Stage);
+            await Assert.ThrowsAsync<InvalidDataException>(() => packs.Get(Dictation.Pack.Hebrew));
+            Assert.Equal(TinyAsrPacks.Stage.Failed, packs.StateOf(Dictation.Pack.Hebrew).Stage);
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void AboutSaysTheAppIsUnderTheGpl() => Assert.True(AboutWindow.Words.Contains("GNU") && AboutWindow.Words.Contains("MIT"));
 }

@@ -66,7 +66,9 @@ powershell -ExecutionPolicy Bypass -File win/publish.ps1              # win/buil
 powershell -ExecutionPolicy Bypass -File win/publish.ps1 -SingleFile  # one exe that needs nothing installed
 ```
 
-Requires the .NET 10 SDK to build, Windows 10 or 11 to run. The sprite sheets are
+Requires the .NET 10 SDK to build, Windows 10 or 11 to run. `publish.ps1` also needs
+[Rust](https://rustup.rs) 1.85 or newer with the MSVC build tools, for TinyASR (GPL v3 or later: the published app
+as a whole is under the GPL, see the main README's Licence). The sprite sheets are
 not copied into this folder: the project links `Sources/Ledgelings/Resources/sprites`
 and copies them next to the exe at build time, so there is one set of art for both platforms.
 
@@ -173,6 +175,10 @@ core tests are the Swift tests line for line.
   memory only. Windows' hot keys report only presses, so **Hold to talk** watches the key itself.
   There is no microphone prompt on Windows: **Allow…** opens Settings › Privacy › Microphone. The
   Mac's `--mic-check`, `--dictate-demo` and `--dictate-film` have no Windows twin.
+  On device, `vendor/tinyasr` is loaded into the process as `tinyasr.dll` (`TinyAsr.cs`); its language packs
+  are in `%APPDATA%\Ledgelings\tinyasr` (`TinyAsrPacks.cs`). `publish.ps1` builds the DLL first
+  (`build-tinyasr.ps1`, into `win/build-tinyasr`), and the project copies it beside the exe when it is there. A
+  plain `dotnet build` has none, and says so in Settings. Hold to talk keeps listening 0.25 s after the key is up.
 - **Translate** is **Ctrl+Alt+T**, the last copy **Ctrl+Alt+Shift+T**: the Mac's sheet, keys the
   Windows way round (Clear is Ctrl+Shift+Backspace; the picker's next language Ctrl+Tab). The
   sheet takes the keyboard like the picker. The Mac's `--translate*` flags have no Windows twin.
@@ -269,4 +275,5 @@ win/
   LedgelingsCore.Tests/  the §14 acceptance tests
   Ledgelings.Tests/      app-side tests
   publish.ps1            a release build under win/build
+  build-tinyasr.ps1      TinyASR as win/build-tinyasr/tinyasr.dll; publish.ps1 runs it
 ```

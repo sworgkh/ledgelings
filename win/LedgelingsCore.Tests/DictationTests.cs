@@ -253,4 +253,49 @@ public class DictationTests
         Assert.Equal(Dictation.Ink.Unlit, thinking[8, 9]);
         Assert.Equal(Dictation.Ink.Unlit, thinking[8, 15]);
     }
+
+    // On device
+
+    [Fact]
+    public void EachDeviceLanguageHasItsPack()
+    {
+        Assert.Equal(new[] { "en", "ru", "he" }, Enum.GetValues<Dictation.DeviceLanguage>().Select(l => l.Code()));
+        Assert.Equal(Dictation.Pack.EnglishRussian, Dictation.DeviceLanguage.English.PackOf());
+        Assert.Equal(Dictation.Pack.EnglishRussian, Dictation.DeviceLanguage.Russian.PackOf());
+        Assert.Equal(Dictation.Pack.Hebrew, Dictation.DeviceLanguage.Hebrew.PackOf());
+        foreach (var file in Enum.GetValues<Dictation.Pack>().SelectMany(p => p.Files()))
+        {
+            Assert.True(file.Sha256.Length == 64 && file.Bytes < file.UnpackedBytes);
+            Assert.Equal($"https://huggingface.co/TelegramMessenger/TinyASR/resolve/fd84d0d9d53869464859e521b7e783ddae89f056/models/{file.Name}.gz", file.Url);
+        }
+    }
+
+    [Fact]
+    public void TinyAsrsAnswerIsReadWordByWord()
+    {
+        Assert.Equal(new[] { "Hello,", "мир" }, Dictation.DeviceWords("""[{"text":"Hello,","start":0.5,"end":0.9},{"text":"мир","start":1,"end":1.2}]"""));
+        Assert.Empty(Dictation.DeviceWords("[]"));
+        Assert.Empty(Dictation.DeviceWords("nonsense"));
+        Assert.Empty(Dictation.DeviceWords("{}"));
+    }
+
+    [Fact]
+    public void AFileIsKeptOnlyWithItsHashAndSize()
+    {
+        var packed = Convert.FromBase64String("H4sIAAAAAAAAA8tIzcnJVyhITM4GAMho5XIKAAAA");
+        var good = new Dictation.PackFile("x", packed.Length, "96220baa861d0040b41a0004825fbf9375fb963aa2a4fd09e016a732f1166004", 10);
+        Assert.Equal("hello pack", System.Text.Encoding.UTF8.GetString(good.Unpack(packed)));
+        Assert.Throws<InvalidDataException>(() => (good with { Sha256 = new string('0', 64) }).Unpack(packed));
+        Assert.Throws<InvalidDataException>(() => (good with { UnpackedBytes = 11 }).Unpack(packed));
+    }
+
+    [Fact]
+    public void TheEngineIsSavedAsTheMacSavesIt()
+    {
+        Assert.Equal(new[] { "cloud", "tinyasr" }, Enum.GetValues<Dictation.Engine>().Select(e => e.Raw()));
+        Assert.Equal(new[] { "english", "russian", "hebrew" }, Enum.GetValues<Dictation.DeviceLanguage>().Select(l => l.Raw()));
+        Assert.Null(Dictation.EngineFrom("whisper"));
+        Assert.Null(Dictation.DeviceLanguageFrom(null));
+        Assert.NotEqual(Dictation.Engine.Cloud.Source(), Dictation.Engine.TinyAsr.Source());
+    }
 }

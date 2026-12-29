@@ -10,6 +10,8 @@ public sealed partial class AppSettings
     private Shortcut dictationShortcut;
     private string dictationModel = Dictation.DefaultModel, dictationHelper = "", dictationShortcutProblem = "";
     private Dictation.Spoken dictationLanguage;
+    private Dictation.Engine dictationEngine;
+    private Dictation.DeviceLanguage dictationDeviceLanguage;
     private int dictationMaxSeconds;
 
     private void LoadDictation()
@@ -18,6 +20,8 @@ public sealed partial class AppSettings
         dictationShortcutEnabled = store.Get<bool?>("dictationShortcutEnabled") ?? true;
         dictationShortcut = Shortcut.Saved(store.Get<int?>("dictationShortcutKeyCode"), store.Get<int?>("dictationShortcutModifiers"), Shortcut.Dictation);
         dictationHoldToTalk = store.Get<bool?>("dictationHoldToTalk") ?? false;
+        dictationEngine = Dictation.EngineFrom(store.Get<string>("dictationEngine")) ?? Dictation.Engine.Cloud;
+        dictationDeviceLanguage = Dictation.DeviceLanguageFrom(store.Get<string>("dictationDeviceLanguage")) ?? Dictation.DeviceLanguage.English;
         var model = store.Get<string>("dictationModel");
         dictationModel = string.IsNullOrWhiteSpace(model) ? Dictation.DefaultModel : model;
         dictationLanguage = Dictation.SpokenFrom(store.Get<string>("dictationLanguage")) ?? Dictation.Spoken.Auto;
@@ -34,6 +38,18 @@ public sealed partial class AppSettings
     public Shortcut DictationShortcut { get => dictationShortcut; set => PutShortcut(ref dictationShortcut, value, "dictationShortcut"); }
     /// <summary>Record only while the shortcut is held down; let go and it is written down. Off: press to start, press again to stop.</summary>
     public bool DictationHoldToTalk { get => dictationHoldToTalk; set => Put(ref dictationHoldToTalk, value, "dictationHoldToTalk"); }
+    /// <summary>Who writes it down: the OpenRouter model, or TinyASR on this computer.</summary>
+    public Dictation.Engine DictationEngine
+    {
+        get => dictationEngine;
+        set { if (dictationEngine == value) return; dictationEngine = value; store.Set("dictationEngine", value.Raw()); Raise(nameof(DictationEngine)); }
+    }
+    /// <summary>The language TinyASR listens in; it hears one at a time.</summary>
+    public Dictation.DeviceLanguage DictationDeviceLanguage
+    {
+        get => dictationDeviceLanguage;
+        set { if (dictationDeviceLanguage == value) return; dictationDeviceLanguage = value; store.Set("dictationDeviceLanguage", value.Raw()); Raise(nameof(DictationDeviceLanguage)); }
+    }
     /// <summary>The OpenRouter model that listens (one that takes audio in).</summary>
     public string DictationModel { get => dictationModel; set => Put(ref dictationModel, value, "dictationModel"); }
     /// <summary>The language it is spoken in, or <c>auto</c> for the model to hear.</summary>

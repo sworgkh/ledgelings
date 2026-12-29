@@ -9,8 +9,9 @@ namespace Ledgelings;
 
 /// <summary>
 /// Dictation from the outside (SPEC §7.13), the Mac's <c>DictationController.swift</c>: the shortcut (and the tray
-/// item) start and stop a recording here; the audio goes to the chosen OpenRouter model, the words come back onto
-/// the clipboard and into the clipboard history, pasted into the app in front when asked, and every call is priced.
+/// item) start and stop a recording here; the audio goes to the chosen OpenRouter model, or to TinyASR in this process,
+/// which is free and sends nothing. The words come back onto
+/// the clipboard and into the clipboard history, pasted into the app in front when asked, and every call to a model is priced.
 /// A creature holds the microphone while it listens; without one, a toast says how it went.
 ///
 /// Windows' hot keys say only when they are pressed, so holding to talk watches the key itself every tick.
@@ -26,6 +27,10 @@ public sealed partial class App
     private double dictationLastTick;
     /// <summary>The window in front when it started: the words are pasted back into it.</summary>
     private IntPtr dictationFront;
+    /// <summary>Who writes this one down: as set when it started, whatever changes meanwhile.</summary>
+    private Dictation.Engine dictationEngine;
+    private Dictation.DeviceLanguage dictationDeviceLanguage;
+    private readonly TinyAsrPacks packs = TinyAsrPacks.Shared;
 
     private double DictationNow => dictationWatch.Elapsed.TotalSeconds;
     private bool IsDictating => dictationRecorder.IsRecording;
@@ -117,8 +122,18 @@ public sealed partial class App
     {
         if (settings is null) return;
         dictationFront = ClipboardNative.GetForegroundWindow();
-        settings.RetryOpenRouterKey();
-        if (settings.OpenRouterKey.Trim().Length == 0) { dictationRecorder.Done(); DictationFail(new(Dictation.TroubleKind.NoKey)); return; }
+        dictationEngine = settings.DictationEngine;
+        dictationDeviceLanguage = settings.DictationDeviceLanguage;
+        if (dictationEngine == Dictation.Engine.Cloud)
+        {
+            settings.RetryOpenRouterKey();
+            if (settings.OpenRouterKey.Trim().Length == 0) { dictationRecorder.Done(); DictationFail(new(Dictation.TroubleKind.NoKey)); return; }
+        }
+        else
+        {
+            if (!TinyAsr.IsHere) { dictationRecorder.Done(); DictationFail(new(Dictation.TroubleKind.NoEngine)); return; }
+            if (!packs.IsReady(dictationDeviceLanguage.PackOf())) { dictationRecorder.Done(); _ = DictationFetch(dictationDeviceLanguage.PackOf()); return; }
+        }
         var made = new DictationRecorder();
         try { made.Start(); }
         catch (DictationRecorder.Failure e)
@@ -136,6 +151,24 @@ public sealed partial class App
         dictationClock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
         dictationClock.Tick += (_, _) => DictationTick();
         dictationClock.Start();
+    }
+
+    /// <summary>The first dictation in a language: its pack comes first, and the creature says when it is here.</summary>
+    private async Task DictationFetch(Dictation.Pack pack)
+    {
+        DictationTell(Dictation.FetchingBubble(packs.ToFetch(pack)), voiced: false);
+        if (packs.StateOf(pack).Stage == TinyAsrPacks.Stage.Fetching) return;
+        try
+        {
+            await packs.Get(pack);
+            if (dictationRecorder.State == Dictation.Stage.Idle) DictationTell(Dictation.PackReadyBubble, voiced: false);
+        }
+        catch (Exception)
+        {
+            // Stopped by hand leaves no failure to tell.
+            if (packs.StateOf(pack) is { Stage: TinyAsrPacks.Stage.Failed } failed && dictationRecorder.State == Dictation.Stage.Idle)
+                DictationFail(new(Dictation.TroubleKind.NoPack, failed.Why));
+        }
     }
 
     private void DictationTick()
@@ -192,13 +225,32 @@ public sealed partial class App
 
     // Writing it down
 
-    private void DictationSend(double seconds)
+    private async void DictationSend(double seconds)
     {
+        // The last word is still coming through the microphone when the key goes down.
+        if (dictationEngine == Dictation.Engine.TinyAsr) await Task.Delay(TimeSpan.FromSeconds(Dictation.DeviceTail));
         var samples = StopListening();
         var heard = (double)samples.Length / Dictation.SampleRate;
         if (heard < Dictation.Shortest) { dictationRecorder.Done(); DictationFail(new(Dictation.TroubleKind.TooShort)); return; }
-        colony?.DictationThink();
-        _ = DictationTranscribe(Dictation.Wav(samples), heard);
+        colony?.DictationThink(onDevice: dictationEngine == Dictation.Engine.TinyAsr);
+        if (dictationEngine == Dictation.Engine.TinyAsr) await DictationTranscribeHere(samples, dictationDeviceLanguage);
+        else await DictationTranscribe(Dictation.Wav(samples), heard);
+    }
+
+    /// <summary>Written down by TinyASR in this process, off the UI thread. Free, so nothing is recorded in Costs.</summary>
+    private async Task DictationTranscribeHere(short[] samples, Dictation.DeviceLanguage language)
+    {
+        string model = packs.PathOf(language.PackOf().ModelFile()), detector = packs.PathOf(Dictation.VoiceDetector), text;
+        try { text = await Task.Run(() => TinyAsr.Transcribe(samples, language, model, detector)); }
+        catch (Exception e) when (e is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            dictationRecorder.Done();
+            DictationFail(new(Dictation.TroubleKind.Engine, e.Message));
+            return;
+        }
+        dictationRecorder.Done();
+        if (text.Length == 0) { DictationFail(new(Dictation.TroubleKind.NothingHeard)); return; }
+        DictationDeliver(text, Dictation.Engine.TinyAsr);
     }
 
     /// <summary>Sends a recording (a WAV) and delivers the words. The WAV lives only in this call: it is never written
@@ -219,7 +271,7 @@ public sealed partial class App
             dictationRecorder.Done();
             var text = Dictation.Cleaned(answer.Text);
             if (text.Length == 0) { DictationFail(new(Dictation.TroubleKind.NothingHeard)); return; }
-            DictationDeliver(text);
+            DictationDeliver(text, Dictation.Engine.Cloud);
         }
         catch (ChatClient.Failure e)
         {
@@ -229,13 +281,13 @@ public sealed partial class App
     }
 
     /// <summary>Onto the clipboard and into its history; into the app in front when asked.</summary>
-    private void DictationDeliver(string text)
+    private void DictationDeliver(string text, Dictation.Engine engine)
     {
         if (settings is null) return;
         // Marked as ours, so the watcher does not keep it a second time under another app's name.
         ClipPaster.Put(new ClipPaster.Item(text), plain: true);
         if (settings.ClipboardEnabled && settings.ClipHistoryEnabled)
-            clipBook?.Add(new Clipboard.Clip { Text = text, CopiedAt = DateTimeOffset.Now, App = L10n.Tr("Dictation") },
+            clipBook?.Add(new Clipboard.Clip { Text = text, CopiedAt = DateTimeOffset.Now, App = engine.Source() },
                           settings.ClipHistoryLimit, settings.ClipKeepDays);
         if (settings.DictationPaste && dictationFront != IntPtr.Zero)
         {

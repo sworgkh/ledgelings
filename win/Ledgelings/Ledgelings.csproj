@@ -35,6 +35,13 @@
     <Using Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
+    <!-- TinyASR, for dictation on this computer, when build-tinyasr.ps1 has made it. It is under the GPL, so the
+         build that has it is too: the licences go beside the exe (tray › About Ledgelings). -->
+    <Content Include="..\build-tinyasr\tinyasr.dll" Condition="Exists('..\build-tinyasr\tinyasr.dll')" Link="tinyasr.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\vendor\tinyasr\LICENSE" Link="licences\GPL-3.0.txt" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="..\..\vendor\tinyasr\LICENSE-EXCEPTION.md" Link="licences\TinyASR-app-store-exception.md" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="..\..\LICENSE" Link="licences\Ledgelings-source-MIT.txt" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="..\..\THIRD-PARTY-NOTICES.md" Link="licences\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- The sprite sheets are shared with the macOS app: one set of art, copied next to the exe. -->
     <Content Include="..\..\Sources\Ledgelings\Resources\sprites\*.png;..\..\Sources\Ledgelings\Resources\sprites\*.json"
              Link="sprites\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
