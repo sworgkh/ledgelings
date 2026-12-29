@@ -1,5 +1,5 @@
 # Build TinyASR (vendor/tinyasr, GPL v3 or later) as win/build-tinyasr/tinyasr.dll, which Ledgelings loads for
-# dictation on this computer. publish.ps1 runs it. Needs Rust 1.85 or newer with the MSVC build tools:
+# dictation on this computer. publish.ps1 runs it, and goes on without it when it fails. Needs Rust 1.85 or newer with the MSVC build tools:
 # https://rustup.rs. The source has no dependencies, so nothing is fetched from crates.io.
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent

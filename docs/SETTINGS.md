@@ -1138,7 +1138,7 @@ microphone not allowed, no network, OpenRouter refusing.
 
 | Setting | Default | Range | Notes |
 |---|---|---|---|
-| **Written down by** (`dictationEngine`) | Cloud model | Cloud model, On device (TinyASR) | The rows below change with it |
+| **Written down by** (`dictationEngine`) | Cloud model | Cloud model, On device (TinyASR) | The rows below change with it. Greyed on Windows in a build made without TinyASR |
 | **Spoken in**, on device (`dictationDeviceLanguage`) | English | English, Russian, Hebrew | TinyASR never guesses the language. Under it, each language pack: **Download**, or its size on disk and **Remove** |
 | **Model** (`dictationModel`) | `google/gemini-2.5-flash-lite` | OpenRouter's models that take audio | Listed from OpenRouter, cheapest a minute first (about $0.0007 a minute for the default); the price of each call comes back with it |
 | **Spoken in** (`dictationLanguage`) | Any (the model hears it) | English, Russian, Hebrew, Ukrainian, German, French, Spanish, Italian, Portuguese, Chinese, Japanese | Told to the model; mixed languages are kept each in its own |

@@ -85,5 +85,9 @@ public class DictationSettingsTests
     }
 
     [Fact]
-    public void AboutSaysTheAppIsUnderTheGpl() => Assert.True(AboutWindow.Words.Contains("GNU") && AboutWindow.Words.Contains("MIT"));
+    public void AboutSaysGplOnlyWithTinyAsrInside()
+    {
+        Assert.True(AboutWindow.Words(withTinyAsr: true).Contains("GNU") && AboutWindow.Words(withTinyAsr: true).Contains("MIT"));
+        Assert.True(!AboutWindow.Words(withTinyAsr: false).Contains("GNU") && AboutWindow.Words(withTinyAsr: false).Contains("MIT"));
+    }
 }

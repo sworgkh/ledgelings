@@ -10,7 +10,7 @@ stores ([LICENSE-EXCEPTION.md](vendor/tinyasr/LICENSE-EXCEPTION.md)).
 
 The apps contain it as a library (`Contents/Frameworks/libtinyasr.dylib` on macOS, `tinyasr.dll` on Windows), so **the built
 app as a whole is distributed under the GPL, version 3 or later**. Ledgelings' own source files stay
-under the MIT License. The complete source is this repository at the release's tag.
+under the MIT License. A build without the library (its file is absent) has no TinyASR in it, and this section does not apply to it. The complete source is this repository at the release's tag.
 
 The language packs are not in this repository or in the app. The app fetches them from
 [Telegram's page on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR), where they are under

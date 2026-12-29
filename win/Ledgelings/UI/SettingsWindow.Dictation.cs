@@ -10,7 +10,7 @@ public sealed partial class SettingsWindow
 {
     private sealed record ModelChoice(string Id, string Title);
     private sealed record SpokenChoice(Dictation.Spoken Language, string Title);
-    private sealed record DictationEngineChoice(Dictation.Engine Engine, string Title);
+    private sealed record DictationEngineChoice(Dictation.Engine Engine, string Title, bool IsHere);
     private sealed record DeviceLanguageChoice(Dictation.DeviceLanguage Language, string Title);
     private readonly TinyAsrPacks packs = TinyAsrPacks.Shared;
     private List<Dictation.Model> dictationModels = new();
@@ -43,7 +43,9 @@ public sealed partial class SettingsWindow
         DictationKeyNote.Visibility = settings.OpenRouterConnected || settings.DictationEngine != Dictation.Engine.Cloud ? Visibility.Collapsed : Visibility.Visible;
         DictationMicrophoneName.Text = DictationRecorder.MicrophoneName ?? L10n.Tr("none found");
 
-        DictationEngineBox.ItemsSource = Enum.GetValues<Dictation.Engine>().Select(e => new DictationEngineChoice(e, e.Title())).ToList();
+        DictationEngineBox.ItemsSource = Enum.GetValues<Dictation.Engine>().Select(e => e == Dictation.Engine.TinyAsr && !TinyAsr.IsHere
+            ? new DictationEngineChoice(e, L10n.Tr("On device (TinyASR): not in this build"), false)
+            : new DictationEngineChoice(e, e.Title(), true)).ToList();
         DictationEngineBox.SelectedValue = settings.DictationEngine;
         var onDevice = settings.DictationEngine == Dictation.Engine.TinyAsr;
         DictationCloudPanel.Visibility = onDevice ? Visibility.Collapsed : Visibility.Visible;

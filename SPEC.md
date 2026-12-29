@@ -2395,7 +2395,7 @@ list, the WAV, the meter and the microphone's pixels are `Dictation` in the core
   `Dictation.deviceTail` (0.25 s) after the stop, so the last word is whole. The finished recording goes
   through its file pass (full context, beam 4) on up to 4 fast cores, off the main thread; the
   models are loaded for it (about 0.2 s) and freed after. The words are joined with spaces. The
-  thinking bubble is *Hmm… writing it down myself*. A build without the library says so. Windows: `tinyasr.dll` beside the
+  thinking bubble is *Hmm… writing it down myself*. A build without the library says so; on Windows, where `publish.ps1` goes on without it when Rust or MSVC is missing, the choice is greyed (*not in this build*) and About names only the MIT licence. Windows: `tinyasr.dll` beside the
   exe through P/Invoke (`TinyAsr`), threads half the processors up to 4, packs in `%APPDATA%\Ledgelings\tinyasr`.
   **Packs** (`Dictation.Pack`): `en-ru-uk` (English and Russian) and `he`, each with the Silero
   voice detector, fetched as `.gz` from `TelegramMessenger/TinyASR` on Hugging Face at a pinned
