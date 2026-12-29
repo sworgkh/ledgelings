@@ -207,4 +207,33 @@ import Testing
         let thinking = Dictation.microphone(bars: 0, thinking: true, tick: 1)
         #expect(thinking[8][12] == .lit && thinking[8][9] == .unlit && thinking[8][15] == .unlit, "the second of three dots")
     }
+
+    // MARK: On device
+
+    @Test func eachDeviceLanguageHasItsPack() {
+        #expect(Dictation.DeviceLanguage.allCases.map(\.code) == ["en", "ru", "he"])
+        #expect(Dictation.DeviceLanguage.english.pack == .englishRussian && Dictation.DeviceLanguage.russian.pack == .englishRussian)
+        #expect(Dictation.DeviceLanguage.hebrew.pack == .hebrew)
+        for file in Dictation.Pack.allCases.flatMap(\.files) {
+            #expect(file.sha256.count == 64 && file.bytes < file.unpackedBytes)
+            #expect(file.url.absoluteString == "https://huggingface.co/TelegramMessenger/TinyASR/resolve/fd84d0d9d53869464859e521b7e783ddae89f056/models/\(file.name).gz")
+        }
+    }
+
+    @Test func tinyASRsAnswerIsReadWordByWord() {
+        #expect(Dictation.deviceWords(#"[{"text":"Hello,","start":0.5,"end":0.9},{"text":"мир","start":1,"end":1.2}]"#) == ["Hello,", "мир"])
+        #expect(Dictation.deviceWords("[]").isEmpty && Dictation.deviceWords("nonsense").isEmpty)
+    }
+
+    @Test func theHistorySaysWhichEngineWroteIt() {
+        for language in [Language.english, .russian] {
+            Language.$override.withValue(language) {
+                #expect(Dictation.Engine.cloud.source != Dictation.Engine.tinyasr.source)
+                #expect(Dictation.thinkingBubble != Dictation.deviceThinkingBubble)
+            }
+        }
+        Language.$override.withValue(.english) {
+            #expect(Dictation.fetchingBubble(35_337_796) == "I'm fetching the language first, 35 MB. I'll tell you when I can listen.")
+        }
+    }
 }

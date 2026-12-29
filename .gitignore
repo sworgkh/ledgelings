@@ -40,3 +40,7 @@ win/**/bin/
 win/**/obj/
 win/**/*.user
 win/.vs/
+
+# Written by cargo; TinyASR has no dependencies to lock
+vendor/tinyasr/Cargo.lock
+win/build-tinyasr/

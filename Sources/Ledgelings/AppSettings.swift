@@ -863,6 +863,10 @@ final class AppSettings: ObservableObject {
     }
     /// Record only while the shortcut is held down; let go and it is written down. Off: press to start, press again to stop.
     @Published var dictationHoldToTalk: Bool { didSet { save(dictationHoldToTalk, "dictationHoldToTalk") } }
+    /// Who writes it down: the OpenRouter model, or TinyASR on this Mac.
+    @Published var dictationEngine: Dictation.Engine { didSet { save(dictationEngine.rawValue, "dictationEngine") } }
+    /// The language TinyASR listens in; it hears one at a time.
+    @Published var dictationDeviceLanguage: Dictation.DeviceLanguage { didSet { save(dictationDeviceLanguage.rawValue, "dictationDeviceLanguage") } }
     /// The OpenRouter model that listens (one that takes audio in).
     @Published var dictationModel: String { didSet { save(dictationModel, "dictationModel") } }
     /// The language it is spoken in, or `auto` for the model to hear.
@@ -1483,6 +1487,8 @@ final class AppSettings: ObservableObject {
         dictationShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "dictationShortcutKeyCode") as? Int,
                                      savedModifiers: defaults.object(forKey: "dictationShortcutModifiers") as? Int, standard: .dictation)
         dictationHoldToTalk = defaults.object(forKey: "dictationHoldToTalk") as? Bool ?? false
+        dictationEngine = defaults.string(forKey: "dictationEngine").flatMap(Dictation.Engine.init(rawValue:)) ?? .cloud
+        dictationDeviceLanguage = defaults.string(forKey: "dictationDeviceLanguage").flatMap(Dictation.DeviceLanguage.init(rawValue:)) ?? .english
         dictationModel = defaults.string(forKey: "dictationModel").flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } ?? Dictation.defaultModel
         dictationLanguage = defaults.string(forKey: "dictationLanguage").flatMap(Dictation.Spoken.init(rawValue:)) ?? .auto
         dictationCleanUp = defaults.object(forKey: "dictationCleanUp") as? Bool ?? true

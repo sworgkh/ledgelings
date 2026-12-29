@@ -1,5 +1,22 @@
 # Third-party notices
 
+## TinyASR (GPL v3 or later)
+
+`vendor/tinyasr/` is [TinyASR](https://github.com/dkaraush/tinyasr) by Telegram, commit
+`8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0`, unchanged: its source, headers, README and licence.
+Its models, demo pages and benchmarks are not included. It is under the GNU General Public License, version 3 or
+later ([vendor/tinyasr/LICENSE](vendor/tinyasr/LICENSE)), with an extra permission for app
+stores ([LICENSE-EXCEPTION.md](vendor/tinyasr/LICENSE-EXCEPTION.md)).
+
+The macOS app contains it as a library (`Contents/Frameworks/libtinyasr.dylib`), so **the built
+app as a whole is distributed under the GPL, version 3 or later**. Ledgelings' own source files stay
+under the MIT License. The complete source is this repository at the release's tag.
+
+The language packs are not in this repository or in the app. The app fetches them from
+[Telegram's page on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR), where they are under
+the same licence. They were trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3)
+(CC BY 3.0). The voice detector fetched with them is [Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
+
 ## pixelfx
 
 The effects in `Sources/LedgelingsCore/PixelFX/` (and their Windows twins) are a port of

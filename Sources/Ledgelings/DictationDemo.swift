@@ -15,11 +15,22 @@ import LedgelingsCore
 /// It checks the words land on the clipboard and in the history, prints each
 /// step with its time and the price, then puts the clipboard and the history
 /// back. Exit 1 if anything is wrong. It needs the OpenRouter key.
+///
+/// `--dictate-demo --engine tinyasr` does the same on this Mac, with no key and no
+/// price: the Mac says a line in English, Russian and Hebrew, each fetched first if
+/// its pack is not here, and TinyASR writes each down.
 @MainActor
 enum DictationDemo {
     static let line = "Please send me the quarterly report by Friday, and book the meeting room for ten thirty."
     /// Words the transcript must hold, any case, for the demo to pass.
     static let expected = ["send", "report", "friday", "meeting", "room"]
+
+    /// TinyASR's lines: who says each, and the words that must come back.
+    static let deviceLines: [(language: Dictation.DeviceLanguage, voice: String, line: String, expected: [String])] = [
+        (.english, "Samantha", line, expected),
+        (.russian, "Milena", "Пожалуйста, пришли мне отчёт до пятницы и забронируй переговорную на утро.", ["пришли", "отчёт", "пятницы", "переговорную"]),
+        (.hebrew, "Carmit", "בבקשה תשלח לי את הדוח עד יום שישי, ותזמין את חדר הישיבות לבוקר.", ["תשלח", "הדוח", "שישי", "הישיבות"]),
+    ]
 
     static func check() async -> Bool {
         func log(_ line: String) { FileHandle.standardError.write(Data("mic \(line)\n".utf8)) }
@@ -49,7 +60,7 @@ enum DictationDemo {
     /// The settings the demo changes: put back after, and a key that was not saved before is removed again.
     static let touched = ["dictationModel", "dictationPaste"]
 
-    static func run(settings: AppSettings, controller: DictationController, clips: ClipBook, model: String?,
+    static func run(settings: AppSettings, controller: DictationController, clips: ClipBook, model: String?, engine: Dictation.Engine = .cloud,
                     defaults: UserDefaults = .standard) async -> Bool {
         let start = Date()
         func log(_ line: String) { FileHandle.standardError.write(Data(String(format: "dictate %5.2f  %@\n", Date().timeIntervalSince(start), line).utf8)) }
@@ -69,20 +80,43 @@ enum DictationDemo {
         settings.dictationPaste = false
         controller.trace = { log($0) }
 
+        guard engine == .tinyasr else {
+            return await one(line, voice: nil, expected: expected, settings: settings, controller: controller, clips: clips, log: log) { samples in
+                let wav = Dictation.wav(samples)
+                log(String(format: "%.0f KB of WAV", Double(wav.count) / 1024))
+                await controller.transcribe(wav, seconds: Double(samples.count) / Double(Dictation.sampleRate))
+            }
+        }
+        guard TinyASR.shared != nil else { log("FAILED: no TinyASR in this build"); return false }
+        var ok = true
+        for (language, voice, line, expected) in deviceLines {
+            if !controller.packs.isReady(language.pack) {
+                log("fetching \(language.pack.rawValue), \(Dictation.megabytes(controller.packs.toFetch(language.pack)))")
+                do { try await controller.packs.get(language.pack) } catch { log("FAILED: \(error)"); return false }
+                log("\(language.pack.rawValue) is here, checked against its hash")
+            }
+            if await !one(line, voice: voice, expected: expected, settings: settings, controller: controller, clips: clips, log: log, write: { samples in
+                await controller.transcribeHere(samples, language: language)
+            }) { ok = false }
+        }
+        return ok
+    }
+
+    /// The Mac says `line`, `write` has it written down, and what landed is checked.
+    private static func one(_ line: String, voice: String?, expected: [String], settings: AppSettings, controller: DictationController, clips: ClipBook,
+                            log: (String) -> Void, write: @escaping @MainActor ([Int16]) async -> Void) async -> Bool {
         log("the Mac says: \"\(line)\"")
-        let wav: Data, seconds: Double
+        let samples: [Int16]
         do {
-            let samples = try said(line)
-            seconds = Double(samples.count) / Double(Dictation.sampleRate)
-            wav = Dictation.wav(samples)
-            log(String(format: "%.1f s of speech, %.0f KB of WAV", seconds, Double(wav.count) / 1024))
+            samples = try said(line, voice: voice)
+            log(String(format: "%.1f s of speech", Double(samples.count) / Double(Dictation.sampleRate)))
         } catch {
             log("could not make the clip: \(error)")
             return false
         }
         let result: Result<String, DictationController.DictationFailure> = await withCheckedContinuation { done in
             controller.finished = { done.resume(returning: $0) }
-            Task { @MainActor in await controller.transcribe(wav, seconds: seconds) }
+            Task { @MainActor in await write(samples) }
         }
         controller.finished = nil
         switch result {
@@ -105,14 +139,14 @@ enum DictationDemo {
     }
 
     /// The Mac's voice saying `text`, as the 16 kHz mono samples the microphone would give.
-    static func said(_ text: String) throws -> [Int16] {
+    static func said(_ text: String, voice: String? = nil) throws -> [Int16] {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ledgelings-dictate-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("line.aiff")
         let say = Process()
         say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-        say.arguments = ["-o", file.path, text]
+        say.arguments = (voice.map { ["-v", $0] } ?? []) + ["-o", file.path, text]
         try say.run()
         say.waitUntilExit()
         let audio = try AVAudioFile(forReading: file)

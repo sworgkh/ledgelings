@@ -628,14 +628,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 exit(await TranslateDemo.sheet(text, into: value("--to").flatMap(Translate.language), drawer: args.contains("--drawer"), snapshot: value("--snapshot").map { URL(fileURLWithPath: $0) }, controller: translate) ? 0 : 1)
             }
         }
-        // `--dictate-demo [--model id]`: a line the Mac says, through the real call, onto the clipboard; put back after.
+        // `--dictate-demo [--model id] [--engine tinyasr]`: a line the Mac says, through the real call
+        // (or TinyASR here, a line a language), onto the clipboard; put back after.
         if CommandLine.arguments.contains("--dictate-demo") {
             let args = CommandLine.arguments
             let model = args.firstIndex(of: "--model").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+            let engine = args.firstIndex(of: "--engine").flatMap { args.indices.contains($0 + 1) ? Dictation.Engine(rawValue: args[$0 + 1]) : nil } ?? .cloud
             let dictation = dictation, clips = clips
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1))
-                exit(await DictationDemo.run(settings: settings, controller: dictation, clips: clips, model: model) ? 0 : 1)
+                exit(await DictationDemo.run(settings: settings, controller: dictation, clips: clips, model: model, engine: engine) ? 0 : 1)
             }
         }
         // `--twist join|leave|back <name>`: that change of the gang, made by hand as if
@@ -980,6 +982,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let chatItem = NSMenuItem(title: "", action: #selector(openChat), keyEquivalent: "")
     private let fatigueItem = NSMenuItem(title: "", action: #selector(openFatigue), keyEquivalent: "")
     private let fatigueStatsItem = NSMenuItem(title: "", action: #selector(openFatigueStats), keyEquivalent: "")
+    private let aboutItem = NSMenuItem(title: "", action: #selector(openAbout), keyEquivalent: "")
     private let quitItem = NSMenuItem(title: "", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
     /// The menu holds things to do now and windows to open, in groups: where they stand, what
@@ -1013,7 +1016,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add([voiceItem])
         menu.addItem(.separator())
         // Windows.
-        add([chatsItem, relationshipsItem, fatigueStatsItem, spendItem, settingsItem])
+        add([chatsItem, relationshipsItem, fatigueStatsItem, spendItem, settingsItem, aboutItem])
         menu.addItem(.separator())
         menu.addItem(quitItem)
         item.menu = menu
@@ -1116,6 +1119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fatigueStatsItem.isHidden = !settings.fatigueEnabled
         stopReadingItem.title = tr("Stop Reading")
         stopReadingItem.isHidden = !readAloud.player.isActive
+        aboutItem.title = tr("About Ledgelings")
         toolsItem.title = tr("Tools…")
         toolsItem.isHidden = !settings.toolsScreenEnabled
         let toolsKey = GlobalShortcut.keyName(settings.toolsScreenShortcut.keyCode).lowercased()
@@ -1148,6 +1152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    @objc private func openAbout() { About.show() }
     @objc private func openActions() { actions.show() }
     @objc private func openRelationships() { relationshipsWindow.show() }
 

@@ -80,6 +80,7 @@ choice is in Settings, where its search finds it. (*Cursor Revenge* and *Deeds f
 | *Spent: $a today, $b this month* | Shown once there is a record; opens the Costs page |
 | **Settings…** | The settings window |
 | — | |
+| **About Ledgelings** (Mac) | The version, whose work is inside, under which licences, and where the source is |
 | **Quit** | Everyone vanishes; nothing is persisted about the hide |
 
 ### Creature Actions
@@ -1108,11 +1109,19 @@ a pixel microphone, its green bars rising with your voice and the clock over its
 Press ⌃⌥D again (or ⏎) and it stops: the creature thinks (*Hmm… writing it down*, three dots
 on the microphone) while an OpenRouter model that listens to sound writes it down; then it
 says *Copied: …the first words…* and hops home. The words are on the clipboard and in the
-clipboard history (as copied from *Dictation*). **⎋** while it listens lets it go and sends
+clipboard history (as copied from *Dictation (cloud)* or *Dictation (on device)*). **⎋** while it listens lets it go and sends
 nothing; under 0.3 s is a slip and nothing is sent either.
 
-The sound is 16 kHz mono, kept in memory only, sent once and never saved. Every
-recording is priced on the Costs tab as **Dictation**, even one where no words came back.
+On the Mac, **Written down by › On device (TinyASR)** has Telegram's TinyASR, inside the app, do
+it instead: free, offline, the sound goes nowhere, and no key is needed. It hears one language at a
+time (English, Russian or Hebrew), does no tidying, and is weaker on foreign terms inside a
+sentence. English and Russian share a language pack, Hebrew has its own; each is fetched once
+from Hugging Face (35 and 40 MB with the voice detector both need), here or at the first
+dictation, when the creature says so and tells you once it can listen. A file that is not
+the published one is refused. They live in Application Support › Ledgelings › `tinyasr`.
+
+The sound is 16 kHz mono, kept in memory only, sent once (to a cloud model) and never saved. Every
+recording a cloud model hears is priced on the Costs tab as **Dictation**, even one where no words came back.
 Trouble is said by the creature in plain words: no OpenRouter key, no microphone, the
 microphone not allowed, no network, OpenRouter refusing.
 
@@ -1120,7 +1129,7 @@ microphone not allowed, no network, OpenRouter refusing.
 
 | Setting | Default | Range | Notes |
 |---|---|---|---|
-| **Dictation** (`dictationEnabled`) | on | | Off: the shortcut is let go and the menu item hides. Needs the **microphone** (macOS asks once; **Allow…** here asks, or opens System Settings once refused) and the OpenRouter key from the Talk tab |
+| **Dictation** (`dictationEnabled`) | on | | Off: the shortcut is let go and the menu item hides. Needs the **microphone** (macOS asks once; **Allow…** here asks, or opens System Settings once refused) and, for a cloud model, the OpenRouter key from the Talk tab |
 | **Start and stop** (`dictationShortcut…`) | on, ⌃⌥D | | Click the keys to record others. Refused by the system: a red line says so |
 | **Hold to talk** (`dictationHoldToTalk`) | off | | On: it listens only while the keys are held, and writes it down when you let go |
 | **Longest recording** (`dictationMaxSeconds`) | 120 s | 10 to 600 s | At the end it stops by itself and sends what it heard |
@@ -1129,6 +1138,8 @@ microphone not allowed, no network, OpenRouter refusing.
 
 | Setting | Default | Range | Notes |
 |---|---|---|---|
+| **Written down by** (`dictationEngine`; Mac) | Cloud model | Cloud model, On device (TinyASR) | The rows below change with it |
+| **Spoken in**, on device (`dictationDeviceLanguage`; Mac) | English | English, Russian, Hebrew | TinyASR never guesses the language. Under it, each language pack: **Download**, or its size on disk and **Remove** |
 | **Model** (`dictationModel`) | `google/gemini-2.5-flash-lite` | OpenRouter's models that take audio | Listed from OpenRouter, cheapest a minute first (about $0.0007 a minute for the default); the price of each call comes back with it |
 | **Spoken in** (`dictationLanguage`) | Any (the model hears it) | English, Russian, Hebrew, Ukrainian, German, French, Spanish, Italian, Portuguese, Chinese, Japanese | Told to the model; mixed languages are kept each in its own |
 | **Tidy it up** (`dictationCleanUp`) | on | | Leaves out um and uh, stutters and false starts, adds punctuation; in the same call. Off: every word as said |

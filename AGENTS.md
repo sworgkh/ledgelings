@@ -269,9 +269,14 @@ with `scripts/make-app.sh`, installed and seen working.
   dictation call, with the creature on screen; checks the words land on the clipboard and in the history, prints each
   step with its time and price (`dictate 2.31  answered in 1.4 s: 412 tokens in, 21 out, <$0.001`), and puts the
   clipboard, history and settings back. Exit 1 if wrong. Needs the OpenRouter key (the keychain prompt on a new build).
+  `--dictate-demo --engine tinyasr` has TinyASR write a line in English, Russian and Hebrew down on this Mac: no key, no
+  price (`dictate 2.61  written in 0.39 s, free`); a missing language pack is fetched first (`LEDGELINGS_TINYASR_PACKS=<folder
+  with the .gz files>` takes it from there). TinyASR is in the app only: `scripts/make-app.sh` builds it with Rust
+  (`scripts/build-tinyasr.sh`); a `swift build` finds it through `LEDGELINGS_TINYASR_LIB=build/tinyasr/libtinyasr.dylib`.
 - `--dictate-film out.mp4` films the dictation creature offscreen: the leap with the microphone, the bars following a
-  voice, the clock, thinking, *Copied: …* and the hop home, then a round with no key; stills beside it
-  (`…-listening.png`, `…-thinking.png`, `…-copied.png`).
+  voice, the clock, thinking, *Copied: …* and the hop home, then a round with no key, then one TinyASR writes down for
+  real (`film 0.00  TinyASR wrote it down in 0.41 s: …`); stills beside it (`…-listening.png`, `…-thinking.png`,
+  `…-copied.png`, `…-device-thinking.png`, `…-device-copied.png`).
 - `--kit-images <folder>` writes the sprite kit's two pictures and the prompt (from the saved
   form) and quits; `--kit-import <picture>` imports one picture with the saved form, as
   Import… does, and prints the name, colour and idle pose it read (it adds the species).
