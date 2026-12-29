@@ -890,7 +890,7 @@ copies and your snippets at once, ↑↓ to choose, ⏎ to paste it where you we
 **⌃⌥B** opens it with the snippets first. The sheet collapses into your text cursor as
 the words go in. One of the creatures brings it: it leaps to the middle of the screen
 and holds the sheet by its corner, then leaps back. Nothing you copy ever leaves the
-computer or reaches a model.
+computer on its own.
 
 | Key in the picker | What it does |
 |---|---|
@@ -998,6 +998,29 @@ a protected snippet is refused with a note to add a PIN in Settings › Accounts
 secret is also kept out of Windows' own clipboard history (Win+V) and cloud clipboard. A copy of a
 protected snippet's words in the history shows as `PWD:{Name}: [N] chars` on a faint tint, as on the
 Mac, and pastes its real words.
+
+#### Suggested snippets
+
+Text you copy again and again (an address, a command, a reply, a sign-off, a link) is offered as a snippet, with why:
+*copied 14 times in 9 days*. The first two are on this page with **Add** and **Dismiss**; all of them (up to ten) are in the
+snippets picker (⌃⌥B) under **SUGGESTED SNIPPETS**: Command + S or the page with a plus adds one, Delete or the bin turns it down
+for good, ⏎ just pastes it. **Find snippets now** looks at once; **Forget dismissed** lets the turned-down ones come back.
+
+It runs only on this computer, whatever the Brain is. Passwords, tokens, API keys, private keys, hashes, card numbers, one-time codes,
+links with a key in them, protected snippets' words and whatever a password manager marks are left out before anything counts them or any
+model sees them. It cannot know a password made of ordinary words with nothing beside it saying so. Copies are counted from
+version 0.80.0 on: the history before that kept only the last time of each.
+
+| Setting | Default | Range | Notes |
+|---|---|---|---|
+| **Suggest snippets from what I copy often** (`snippetSuggestEnabled`) | on | | Off: nothing is looked for or shown |
+| **Copied in the last** (`snippetSuggestDays`) | 30 d | 1–365 | No further back than the history itself reaches (**Copies kept**, **Kept for**) |
+| **At least this many times** (`snippetSuggestMinCount`) | 3 | 2–30 | The same words give or take case, spaces and punctuation; a command or a link exactly. Two copies within 10 seconds are one; picking a copy from the history counts too |
+| **Shortest, in characters** (`snippetSuggestMinLength`) | 10 | 4–100 | A single word is never suggested, unless it is an address, a link or a path |
+| **Named by** (`snippetSuggestModel`) | Apple's, on this Mac (`apple`) | or LM Studio on this computer (`lmStudio`), or counting only (`off`) | Names each one and joins near doubles; never changes the words. Without Apple Intelligence, LM Studio is tried; without that, the first words are the name. LM Studio must be at this computer's own address, have Talk's model, and not be linked to another machine (LM Link). Its calls are in Costs at $0. Windows: LM Studio or off, LM Studio by default |
+| **Look once a day, while I am away** (`snippetSuggestDaily`) | on | | After 3 minutes without a key or the mouse; coming back stops it, and it tries again later |
+
+What it found is in `snippet-suggestions.json` beside the history; dismissed ones are kept there as fingerprints, not words.
 
 ### Clipboard pasting
 

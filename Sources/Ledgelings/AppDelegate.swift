@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                  addReminder: { [weak self] in self?.openReminders() },
                                                  open: { [weak self] in self?.follow($0) })
     private let clips = ClipBook()
+    private lazy var suggester = SnippetSuggester(settings: settings, book: clips, spend: spend)
     private let savedTranslations = SavedTranslations()
     private var clipWatcher: ClipWatcher?
     private var clipShortcuts: ClipShortcuts?
@@ -316,6 +317,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
+        // `--snippet-suggest [--dry-run]`: what would be suggested from the real history, and each copy left out as its
+        // category only. Without `--dry-run` it is kept, as Find snippets now does.
+        if CommandLine.arguments.contains("--snippet-suggest") {
+            Task { @MainActor in
+                exit(await SnippetSuggestDemo.run(settings: settings, suggester: suggester, dryRun: CommandLine.arguments.contains("--dry-run")) ? 0 : 1)
+            }
+            return
+        }
         if let at = CommandLine.arguments.firstIndex(of: "--tea-film") {
             let args = CommandLine.arguments
             let out = args.indices.contains(at + 1) ? args[at + 1] : "build/tea.mp4"
@@ -343,6 +352,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // After an update from before 0.74.0: the keychain's last dialogs, together, once.
         DispatchQueue.main.async { [clips] in clips.sealOldSecrets() }
         clipWatcher = ClipWatcher(settings: settings, book: clips)
+        picker.suggester = suggester
+        settingsWindow.suggester = suggester
+        // A run from a terminal is for one thing: it looks for nothing on its own.
+        if CommandLine.arguments.count == 1 { suggester.watch() }
         clipShortcuts = ClipShortcuts(settings: settings, book: clips, open: { [weak self] in self?.clipShortcutPressed($0) },
                                       paste: { [weak self] in self?.picker.pasteNow($0) })
         shortcut = GlobalShortcut(settings: settings) { [weak self] in self?.shortcutPressed() }

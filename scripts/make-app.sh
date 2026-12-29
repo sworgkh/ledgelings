@@ -3,7 +3,7 @@
 #   scripts/make-app.sh && open build/Ledgelings.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-0.79.0}"
+VERSION="${VERSION:-0.80.0}"
 
 scripts/build-tinyasr.sh
 swift build -c release

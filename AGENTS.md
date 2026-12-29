@@ -198,6 +198,11 @@ with `scripts/make-app.sh`, installed and seen working.
   history, snippets and keychain secret (removed after, the pasteboard put back), never pressing ⌘V:
   copies kept and skipped, a picture kept as files and pasted back as the same PNG and TIFF, a search, ⇥ ↓ ⏎ in the picker, a protected paste concealed and taken back,
   each step with its time (`clip 1.94 picker: would paste Wi-Fi password after 70 ms, concealed`). Exit 1 if wrong.
+- `--snippet-suggest [--dry-run]` looks through the real clipboard history for snippets to suggest, through the model chosen in
+  Settings, and prints each copy left out as its category only (`suggest 0.01  skipped: looks like a card number`), who named them
+  (`suggest 5.44  named by apple`) and, on standard output alone, each suggestion with the owner's own words: never paste those into a
+  chat or a report (`>/dev/null` leaves the categories). `--dry-run` keeps nothing. The feature never calls a model on the
+  internet (`SnippetSuggesterTests`). To try it on made-up copies: `CFFIXED_USER_HOME=<folder>` with a `clipboard.json` in it.
 - `--paste-check` prints whether this build has Accessibility and presses a real ⌘V into a text
   field of its own (`paste ⌘V pressed, field now "…" after 327 ms`, `paste pasted for real`); exit 1
   if nothing landed. Started from a terminal it borrows the terminal's permission: to see the app's

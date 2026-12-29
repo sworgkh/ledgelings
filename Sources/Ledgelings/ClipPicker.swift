@@ -59,6 +59,8 @@ final class ClipPickerController {
     var openInSheet: ((String) -> Void)?
     /// The row's words read aloud, in the Read aloud sheet; nil: no read buttons.
     var readRow: ((String) -> Void)?
+    /// The snippet suggestions, taken or turned down from their rows (§7.11.2); nil: none are shown.
+    var suggester: SnippetSuggester? { didSet { model.suggested = { [weak suggester] in suggester?.suggestions ?? [] } } }
     private var translating: Task<Void, Never>?
 
     init(settings: AppSettings, book: ClipBook, watcher: @escaping () -> ClipWatcher?, editSnippets: @escaping () -> Void,
@@ -79,6 +81,8 @@ final class ClipPickerController {
         model.read = { [weak self] in self?.read($0) }
         model.tick = { [weak self] in self?.tick($0) }
         model.pasteTicked = { [weak self] in self?.pasteTicked() }
+        model.accept = { [weak self] in self?.accept($0) }
+        model.dismiss = { [weak self] in self?.forget($0) }
     }
 
     var isUp: Bool { panel != nil }
@@ -193,6 +197,7 @@ final class ClipPickerController {
         case kVK_Tab: model.jumpGroup()
         case kVK_ANSI_P where command: model.selectedRow.map(pin)
         case kVK_ANSI_E where command: model.edit()
+        case kVK_ANSI_S where command: model.selectedRow.map(accept)
         case kVK_Delete where command || model.query.isEmpty, kVK_ForwardDelete where model.query.isEmpty:
             model.selectedRow.map(forget)
         default:
@@ -214,8 +219,24 @@ final class ClipPickerController {
         trace?("pin \(row.text)")
     }
 
-    /// A copy is forgotten; a snippet is edited in the Snippets window, never deleted from here by a stray key.
+    /// Command + S or the row's page with a plus: a suggestion becomes a snippet.
+    func accept(_ row: ClipPickerModel.Row) {
+        guard row.group == .suggested, let made = suggester?.accept(row.id) else { NSSound.beep(); return }
+        model.refresh()
+        model.selected = made
+        trace?("suggestion added: \(row.title ?? "")")
+    }
+
+    /// A copy is forgotten, a suggestion never made again; a snippet is edited in the Snippets window, never deleted
+    /// from here by a stray key.
     func forget(_ row: ClipPickerModel.Row) {
+        if row.group == .suggested {
+            let at = model.rows.firstIndex { $0.id == row.id }
+            suggester?.dismiss(row.id)
+            model.refresh(keeping: at)
+            trace?("suggestion dismissed")
+            return
+        }
         guard row.group == .recent else { NSSound.beep(); return }
         book.remove(row.id)
         model.refresh(keeping: model.rows.firstIndex { $0.id == row.id })
@@ -274,6 +295,7 @@ final class ClipPickerController {
         switch row.group {
         case .recent: return book.history.clips.first { $0.id == row.id }?.text
         case .snippets: return book.snippets.snippet(row.id).flatMap { $0.protected ? nil : $0.text }
+        case .suggested: return nil
         }
     }
 
@@ -349,6 +371,9 @@ final class ClipPickerController {
             }
             paste(ClipPaster.Item(text: clip.text, rtf: clip.rtf, files: clip.paths, images: images), plain: plain, from: row)
             book.bump(clip.id)
+        case .suggested:
+            guard let s = suggester?.suggestions.first(where: { $0.id == row.id }) else { return }
+            paste(ClipPaster.Item(text: s.text), plain: true, from: row)
         case .snippets:
             guard let snippet = book.snippets.snippet(row.id) else { return }
             guard snippet.protected else {
@@ -585,14 +610,15 @@ enum ClipToast {
 
 @MainActor
 final class ClipPickerModel: ObservableObject {
-    enum Group { case recent, snippets }
+    /// `suggested`: texts copied often that could be snippets.
+    enum Group { case recent, snippets, suggested }
 
     struct Row: Identifiable, Equatable {
         let id: UUID
         let group: Group
         /// The words, folded to one line, or dots for a protected snippet.
         let text: String
-        /// Where it came from and when, or the snippet's folder.
+        /// Where it came from and when, the snippet's folder, or why it is suggested.
         let detail: String
         /// A snippet's title.
         let title: String?
@@ -654,6 +680,9 @@ final class ClipPickerModel: ObservableObject {
 
     var source: () -> (Clipboard.History, Clipboard.SnippetBook) = { (.init(), .init()) }
     var thumbnail: (Clipboard.Clip) -> NSImage? = { _ in nil }
+    var suggested: () -> [SnippetSuggest.Suggestion] = { [] }
+    var accept: (Row) -> Void = { _ in }
+    var dismiss: (Row) -> Void = { _ in }
     var choose: (Row, Bool) -> Void = { _, _ in }
     var close: () -> Void = {}
     var askTrust: () -> Void = {}
@@ -690,7 +719,10 @@ final class ClipPickerModel: ObservableObject {
                 translatable: translateOn && Translate.refusal(snippet, snippets: snippets) == nil,
                 readable: readOn && ReadAloud.refusal(snippet, snippets: snippets) == nil)
         }
-        rows = first == .recent ? recent + saved : saved + recent
+        let offered = SnippetSuggest.search(query, suggested()).map { s in
+            Row(id: s.id, group: .suggested, text: Clipboard.oneLine(s.text), detail: s.why, title: s.title, pinned: false, protected: false, tickable: false)
+        }
+        rows = first == .recent ? recent + saved + offered : saved + offered + recent
         // A tick on a copy forgotten or a snippet deleted goes; one hidden by the search stays.
         let existing = Set(history.clips.filter { $0.kind != .image }.map(\.id) + snippets.all.map(\.snippet.id))
         if ticks.order.contains(where: { !existing.contains($0) }) { ticks.keep(only: existing) }
@@ -708,10 +740,11 @@ final class ClipPickerModel: ObservableObject {
         selected = rows[min(max(at + by, 0), rows.count - 1)].id
     }
 
-    /// ⇥: to the first row of the other group.
+    /// ⇥: to the first row of the next group, and from the last one back to the first.
     func jumpGroup() {
         let current = selectedRow?.group ?? first
-        if let row = rows.first(where: { $0.group != current }) { selected = row.id }
+        let after = rows.lastIndex { $0.group == current }.map { rows[($0 + 1)...] } ?? []
+        if let row = after.first ?? rows.first(where: { $0.group != current }) { selected = row.id }
     }
 
     /// The row wearing number `n` (1–9): the first nine rows.
@@ -870,7 +903,7 @@ struct ClipPickerView: View {
     }
 
     private func header(_ group: ClipPickerModel.Group) -> some View {
-        Text(group == .recent ? tr("RECENT") : tr("SNIPPETS"))
+        Text(group == .recent ? tr("RECENT") : group == .snippets ? tr("SNIPPETS") : tr("SUGGESTED SNIPPETS"))
             .font(Pixel.Font.label).foregroundStyle(Self.softInk)
             .padding(.top, 6).padding(.bottom, 2).padding(.leading, 9)
     }
@@ -894,8 +927,12 @@ struct ClipPickerView: View {
             Text(row.protected ? tr("LOCKED · %@", row.detail) : row.detail)
                 .font(Pixel.Font.hint).foregroundStyle(chosen ? PixelBox.rim : Self.faintInk)
                 .lineLimit(1).fixedSize()
+            if row.group == .suggested {
+                suggestionButton(.accept, chosen) { model.accept(row) }
+                suggestionButton(.dismiss, chosen) { model.dismiss(row) }
+            }
             // Each picture in its own slot, there or not, so the pictures line up row under row.
-            if model.readOn { Group {
+            if model.readOn && row.group != .suggested { Group {
                 if row.readable {
                     Button { model.read(row) } label: { PixelIcon(rows: ReadAloud.Button.readRow.icon).opacity(chosen ? 1 : 0.55) }
                         .buttonStyle(.plain)
@@ -904,7 +941,7 @@ struct ClipPickerView: View {
                 } else { Color.clear }
             }
             .frame(width: Self.slot) }
-            if model.translateOn { Group {
+            if model.translateOn && row.group != .suggested { Group {
                 if row.translatable {
                     Button { model.translate(row) } label: { PixelIcon(rows: Translate.Button.translate.icon).opacity(chosen ? 1 : 0.55) }
                         .buttonStyle(.plain)
@@ -922,6 +959,15 @@ struct ClipPickerView: View {
         .contentShape(Rectangle())
         .onHover { if $0 { model.selected = row.id } }
         .onTapGesture { model.choose(row, NSEvent.modifierFlags.contains(.option)) }
+    }
+
+    /// Add it to the snippets, or never see it again.
+    private func suggestionButton(_ button: SnippetSuggest.Button, _ chosen: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { PixelIcon(rows: button.icon).opacity(chosen ? 1 : 0.55) }
+            .buttonStyle(.plain)
+            .modifier(PixelTag(text: button.tooltip))
+            .accessibilityLabel(button.tooltip)
+            .frame(width: Self.slot)
     }
 
     /// The row's tick box: empty, or Blocky's orange wearing its turn. A picture has none, its slot kept.
@@ -990,8 +1036,12 @@ struct ClipPickerView: View {
         tr("COMMAND + K: TICK  COMMAND + RETURN: PASTE TICKED")
     }
 
+    /// The keys line on a suggestion.
+    static var suggestedHints: String { tr("COMMAND + S: ADD TO SNIPPETS  DELETE: NEVER SUGGEST  ⏎ PASTE  ⇥ GROUP  ⎋ CLOSE") }
+
     private var hints: String {
         if model.checking { return tr("Waiting for Touch ID…") }
+        if model.selectedRow?.group == .suggested { return Self.suggestedHints }
         let way = model.plainFirst ? tr("FORMATTED") : tr("PLAIN")
         let keys = model.translateOn && model.readOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘R READ  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", way)
             : model.translateOn ? tr("⏎ PASTE  ⌥⏎ %@  ⌘1–9 PICK  ⇥ GROUP  ⌘T TRANSLATE  ⌘P PIN  ⌫ FORGET  ⌘E EDIT  ⎋ CLOSE", way)

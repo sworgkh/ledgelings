@@ -20,8 +20,11 @@ import Foundation
 /// history with exactly those words is shown masked, `PWD:Wi-Fi: [16] chars`,
 /// and searched by that label; it still pastes its own words.
 ///
+/// Texts copied again and again are suggested as snippets (`SnippetSuggest`), secrets left out
+/// first (`SecretFilter`), by counting and a model on this computer only.
+///
 /// Nothing in here is sent anywhere on its own. A clip or an ordinary snippet
-/// reaches a model only when the owner translates it (§7.14: the picker's ⌘T, the
+/// reaches a model on the internet only when the owner translates it (§7.14: the picker's ⌘T, the
 /// last-copy shortcut); a protected snippet, and a copy of its words, never do
 /// (`Translate.refusal`).
 public enum Clipboard {
@@ -70,6 +73,12 @@ public enum Clipboard {
         public var pinned: Bool
         /// An `image` clip's size and kept types.
         public var picture: Picture?
+        /// When the same words were copied before `copiedAt`, oldest first, the last `Clipboard.copiesCounted`
+        /// of them: what the snippet suggestions count (§7.11.2). Nil until a second copy.
+        public var earlier: [Date]?
+
+        /// Every time it was copied, oldest first.
+        public var copyTimes: [Date] { (earlier ?? []) + [copiedAt] }
 
         public init(id: UUID = UUID(), kind: Kind = .text, text: String, rtf: Data? = nil, copiedAt: Date,
                     app: String? = nil, pinned: Bool = false, picture: Picture? = nil) {
@@ -98,6 +107,8 @@ public enum Clipboard {
     public static let longestClip = 100_000
     /// Most RTF a rich clip keeps, in bytes; past it the clip keeps only its words.
     public static let largestRTF = 512 * 1024
+    /// How many earlier copies of the same words a clip remembers the time of.
+    public static let copiesCounted = 200
 
     public struct History: Codable, Equatable, Sendable {
         /// Newest first.
@@ -116,6 +127,7 @@ public enum Clipboard {
                 let old = clips.remove(at: at)
                 clip.id = old.id
                 clip.pinned = old.pinned
+                if clip.kind == .text || clip.kind == .rich { clip.earlier = old.copyTimes.suffix(Clipboard.copiesCounted) }
                 // Its files are under the old id, in the old types.
                 if clip.kind == .image { clip.picture = old.picture }
                 if clip.rtf == nil, old.rtf != nil, clip.kind == old.kind { clip.rtf = old.rtf }
@@ -355,6 +367,9 @@ public enum Clipboard {
     static func fold(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
+
+    /// The start of `text` on one line, for a list.
+    public static func oneLine(_ text: String, _ limit: Int = 90) -> String { preview(text, limit) }
 
     static func preview(_ text: String, _ limit: Int) -> String {
         let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
