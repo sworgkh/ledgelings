@@ -2019,7 +2019,8 @@ activity's shortcut, and exits 1 unless each stop clears everything within 0.5 s
 
 A clipboard manager in the game's style (Settings › Tools › Clipboard):
 a history of what was copied, snippets kept to paste again, and one picker that
-searches both. Nothing copied or kept is ever sent to a model or the network.
+searches both. Nothing copied or kept is sent to the network on its own; the snippet
+suggestions (§7.11.2) use a model on this computer only, secrets left out first.
 
 - **A clip**: `id`, `kind` (`text`; `rich`, with its `rtf` beside the words; `files`,
   whose `text` is their paths, one a line), `text`, `copiedAt`, `app` (the front app's
@@ -2217,6 +2218,34 @@ history, snippets and a secret of its own (all removed after, the clipboard put
 back), never pressing ⌘V, printing each step with its time (`clip 0.21 watch: skip …:
 concealed, passing or excluded`, `clip 1.94 picker: would paste Wi-Fi password after
 70 ms, concealed`) and exiting 1 if anything was wrong.
+
+#### 7.11.2 Suggested snippets
+
+Texts copied again and again are offered as snippets (`SnippetSuggest`, `SecretFilter` in the core; `SnippetSuggester`, `LocalNamer` in the app).
+
+- **What is counted**: a clip of text keeps the times of its earlier copies (`earlier`, ISO-8601, the last 200), added when the same words are copied
+  again or picked from the history. A history from before 0.80.0 has none, so counting starts then.
+- **The filter first** (`SecretFilter.reason`), before counting or any model. A copy is left out when it carries a concealed or passing marker, is a
+  protected snippet's words, or holds: a private key or `otpauth://`; a JWT; a key by its service's prefix (`sk-`, `ghp_`, `AKIA`, `xoxb-`…); a
+  password said to be one (`password: …`, `DB_PASS=…`, `--token …`, `curl -u a:b`, `Authorization:`; also in Russian and Hebrew); a link with a login, a secret
+  parameter (`token`, `sig`, `pwd`…), a long random value, a webhook or a reset or invite link; a card number (13–19 digits, Luhn); nothing but 4–8 digits,
+  or a code said to be one; a 12–24 word recovery phrase; a hash (32 hex digits or more, base64 of a digest's length, a UUID, bcrypt and its kind); a word of
+  letters and digits shuffled together, or, when the copy is one word, any word mixing letters with digits or with `!#$%^&*~?+=|`.
+  **It can miss**: a password of ordinary words with nothing beside it saying so (a single word is never suggested, two or more may be); a share
+  link whose path is the key; ID and bank account numbers, which it takes for ordinary text. It also leaves out harmless text that looks alike (a commit's full hash, a link with `?code=`).
+- **Counting**: text and rich clips up to 4000 characters, at least `snippetSuggestMinLength` long and not a single word (an address, link, path or number is fine). Grouped by
+  normal form: letters and digits without case for prose; as it is, spaces folded, for anything with a command's, code's or link's signs. Copies within 10 s are one.
+  At least `snippetSuggestMinCount` in the last `snippetSuggestDays`; not a snippet already, nor dismissed or accepted before. Most different days first, then most copies; at most 10.
+- **The model** (`snippetSuggestModel`) only names them and says whether two that nearly match are one (prose only, one's words all in the other and at least 60 % of it). One question a
+  text, 600 characters of it at most. It never writes the words. An answer that is no name leaves the first words. `apple`: `SystemLanguageModel`, on the Mac, never Private Cloud
+  Compute; not available, LM Studio is tried. `lmStudio`: only at a loopback address, with no proxy and no redirect followed, with Talk's model installed, and only when
+  `lms link status --json` says no other machine is linked (LM Link serves another machine's model at the same address). Recorded at $0 under *Snippet suggestions*. `off`, or nobody there: counting alone.
+- **When**: *Find snippets now*, and with `snippetSuggestDaily` once a day after 3 minutes without input; input stops it and leaves the day open.
+- **Where**: the picker's third group, **SUGGESTED SNIPPETS**, after the snippets (Tab goes round the groups): name, words, *copied 14 times in 9 days*, a page with a plus (Command + S; Ctrl + S)
+  and a bin (Delete). The Clipboard page shows the first two with Add and Dismiss. Adding puts it at the end of the first folder.
+- **Kept** in `snippet-suggestions.json`: the suggestions, until every copy they came from is gone; dismissed and accepted normal forms as salted SHA-256.
+
+`--snippet-suggest [--dry-run]` runs it over the real history, printing a copy left out as its category only.
 
 ### 7.12 Screenshots
 
@@ -3812,6 +3841,9 @@ An error for want of a model reads as that note, never as a server refusal.
 | reminderReadAloud | true | with voice on, the thrower reads its note out loud |
 | reminderPaperNote | true | Add a Reminder… opens the paper note (§7.7); off, Tools › Reminders |
 | clipboardEnabled | true | the clipboard manager (§7.11); off, nothing is watched and no clipboard shortcut is taken |
+| snippetSuggestEnabled / snippetSuggestDaily | true / true | texts copied often are suggested as snippets, and looked for once a day while nobody is there (§7.11.2) |
+| snippetSuggestDays / snippetSuggestMinCount / snippetSuggestMinLength | 30 / 3 / 10 | how far back, how many copies and how many characters make one (1–365, 2–30, 4–100) |
+| snippetSuggestModel | `apple` (macOS), `lmStudio` (Windows) | who names them, on this computer only: `apple`, `lmStudio` or `off` |
 | clipHistoryEnabled | true | copies go into the history |
 | clipHistoryLimit | 200 | 10–2000, clamped on load: unpinned copies kept |
 | clipKeepDays | 30 | 0–365, clamped on load; 0 keeps them until the limit pushes them out |

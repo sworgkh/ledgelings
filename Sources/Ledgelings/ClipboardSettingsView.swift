@@ -11,6 +11,8 @@ struct ClipboardSettingsView: View {
     let library: SpriteLibrary
     /// Opens Edit Snippets….
     let editSnippets: () -> Void
+    /// Texts copied often, offered as snippets; nil in a test.
+    var suggester: SnippetSuggester? = nil
 
     var body: some View {
         TwoColumns {
@@ -32,7 +34,7 @@ struct ClipboardSettingsView: View {
             } header: {
                 SettingsHeader("History")
             } footer: {
-                Text(tr("Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this Mac or reaches a model."))
+                Text(tr("Every copy goes into the history, newest first; copying the same thing again moves it to the top. Pinned copies stay whatever the limits say. Pictures count as copies; one bigger than the largest size is left out. Nothing copied ever leaves this Mac on its own."))
             }
             .disabled(!settings.clipboardEnabled)
 
@@ -105,6 +107,15 @@ struct ClipboardSettingsView: View {
             }
             .disabled(!settings.clipboardEnabled)
 
+            Section {
+                SnippetSuggestRows(settings: settings)
+                if let suggester { SnippetSuggestionList(settings: settings, suggester: suggester) }
+            } header: {
+                SettingsHeader("Suggested snippets")
+            } footer: {
+                Text(tr("Runs only on this Mac. Passwords, keys, codes and anything a password manager marks as secret are skipped before anything looks at them."))
+            }
+            .disabled(!settings.clipboardEnabled)
         }
     }
 

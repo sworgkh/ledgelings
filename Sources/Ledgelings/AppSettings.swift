@@ -625,6 +625,24 @@ final class AppSettings: ObservableObject {
     @Published var clipJoinCustom: String { didSet { save(clipJoinCustom, "clipJoinCustom") } }
     /// The ticks go once the ticked ones are pasted; off, they stay for the next paste.
     @Published var clipClearTicks: Bool { didSet { save(clipClearTicks, "clipClearTicks") } }
+    // MARK: Snippet suggestions
+
+    static let snippetSuggestDaysRange = 1...365
+    static let snippetSuggestMinCountRange = 2...30
+    static let snippetSuggestMinLengthRange = 4...100
+    /// Texts copied again and again are suggested as snippets (`SnippetSuggester`), found on this Mac only.
+    @Published var snippetSuggestEnabled: Bool { didSet { save(snippetSuggestEnabled, "snippetSuggestEnabled") } }
+    /// How far back copies are counted.
+    @Published var snippetSuggestDays: Int { didSet { save(snippetSuggestDays, "snippetSuggestDays") } }
+    /// How many times a text must have been copied in that time.
+    @Published var snippetSuggestMinCount: Int { didSet { save(snippetSuggestMinCount, "snippetSuggestMinCount") } }
+    /// The shortest text suggested, in characters.
+    @Published var snippetSuggestMinLength: Int { didSet { save(snippetSuggestMinLength, "snippetSuggestMinLength") } }
+    /// Which model on this Mac names them; never one on the internet, whatever the brain is.
+    @Published var snippetSuggestModel: SnippetSuggest.Model { didSet { save(snippetSuggestModel.rawValue, "snippetSuggestModel") } }
+    /// Looks once a day by itself, while nobody is at the Mac.
+    @Published var snippetSuggestDaily: Bool { didSet { save(snippetSuggestDaily, "snippetSuggestDaily") } }
+
     /// Why a clipboard shortcut does nothing, when the system refused it; empty while all is well. Not saved.
     @Published var clipShortcutProblem = ""
     /// How long one check (Touch ID, or the password) unlocks protected snippets, in seconds; 0 asks every time.
@@ -1452,6 +1470,17 @@ final class AppSettings: ObservableObject {
         clipJoinWith = Clipboard.JoinWith.named(defaults.string(forKey: "clipJoinWith") ?? "")
         clipJoinCustom = defaults.string(forKey: "clipJoinCustom") ?? " | "
         clipClearTicks = defaults.object(forKey: "clipClearTicks") as? Bool ?? true
+        snippetSuggestEnabled = defaults.object(forKey: "snippetSuggestEnabled") as? Bool ?? true
+        // A month, as long as the history keeps copies; three times is a habit, twice may be chance;
+        // ten characters is about where picking becomes quicker than typing.
+        let suggestDays = defaults.object(forKey: "snippetSuggestDays") as? Int ?? 30
+        snippetSuggestDays = min(max(suggestDays, Self.snippetSuggestDaysRange.lowerBound), Self.snippetSuggestDaysRange.upperBound)
+        let suggestCount = defaults.object(forKey: "snippetSuggestMinCount") as? Int ?? 3
+        snippetSuggestMinCount = min(max(suggestCount, Self.snippetSuggestMinCountRange.lowerBound), Self.snippetSuggestMinCountRange.upperBound)
+        let suggestLength = defaults.object(forKey: "snippetSuggestMinLength") as? Int ?? 10
+        snippetSuggestMinLength = min(max(suggestLength, Self.snippetSuggestMinLengthRange.lowerBound), Self.snippetSuggestMinLengthRange.upperBound)
+        snippetSuggestModel = defaults.string(forKey: "snippetSuggestModel").flatMap(SnippetSuggest.Model.init(rawValue:)) ?? .apple
+        snippetSuggestDaily = defaults.object(forKey: "snippetSuggestDaily") as? Bool ?? true
         shotEnabled = defaults.object(forKey: "shotEnabled") as? Bool ?? true
         shotCaptureShortcutEnabled = defaults.object(forKey: "shotCaptureShortcutEnabled") as? Bool ?? true
         shotCaptureShortcut = Shortcut(savedKeyCode: defaults.object(forKey: "shotCaptureShortcutKeyCode") as? Int,

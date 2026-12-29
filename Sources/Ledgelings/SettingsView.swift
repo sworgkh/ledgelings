@@ -68,6 +68,8 @@ struct SettingsView: View {
     var openFatigueStats: (() -> Void)? = nil
     /// What the creatures remember of chatting with the owner, for its Forget buttons; nil in a test.
     var ownerChats: OwnerChatBook? = nil
+    /// The snippet suggestions, for the Clipboard page; nil in a test.
+    var suggester: SnippetSuggester? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -123,7 +125,7 @@ struct SettingsView: View {
         case .relationships: RelationshipsSettingsView(settings: settings, bonds: bonds, open: openRelationships, seed: seedMemory)
         case .twists: TwistsSettingsView(settings: settings, bonds: bonds)
         case .reminders: RemindersSettingsView(settings: settings, reminders: reminders, send: send)
-        case .clipboard: ClipboardSettingsView(settings: settings, clips: clips, library: library, editSnippets: editSnippets)
+        case .clipboard: ClipboardSettingsView(settings: settings, clips: clips, library: library, editSnippets: editSnippets, suggester: suggester)
         case .clipboardPasting: ClipboardPastingSettingsView(settings: settings, library: library)
         case .screenshots: ScreenshotSettingsView(settings: settings)
         case .dictation: DictationSettingsView(settings: settings, library: library)
@@ -401,6 +403,7 @@ final class SettingsWindowController {
     var startFatigue: (() -> Void)?
     var openFatigueStats: (() -> Void)?
     var ownerChats: OwnerChatBook?
+    var suggester: SnippetSuggester?
 
     init(settings: AppSettings, history: ChatHistory, library: SpriteLibrary, spend: SpendLedger, bonds: BondBook,
          reminders: ReminderBook, hunts: HuntBook, beds: BedBook, voice: Voice, clips: ClipBook, send: @escaping (Reminders.Reminder) -> Void,
@@ -432,7 +435,7 @@ final class SettingsWindowController {
             if let first = SettingsIndex.search(search).first { navigation.open(first) }
         }
         if window == nil {
-            let hosting = NSHostingController(rootView: SettingsView(settings: settings, history: history, library: library, spend: spend, bonds: bonds, reminders: reminders, hunts: hunts, beds: beds, voice: voice, navigation: navigation, clips: clips, send: send, editSnippets: editSnippets, clearGarden: clearGarden, openRelationships: openRelationships, seedMemory: seedMemory, readAloud: readAloud, startDive: startDive, previewEffect: previewEffect, allowCalendar: allowCalendar, playWeather: playWeather, savedTranslations: savedTranslations, startFatigue: startFatigue, openFatigueStats: openFatigueStats, ownerChats: ownerChats))
+            let hosting = NSHostingController(rootView: SettingsView(settings: settings, history: history, library: library, spend: spend, bonds: bonds, reminders: reminders, hunts: hunts, beds: beds, voice: voice, navigation: navigation, clips: clips, send: send, editSnippets: editSnippets, clearGarden: clearGarden, openRelationships: openRelationships, seedMemory: seedMemory, readAloud: readAloud, startDive: startDive, previewEffect: previewEffect, allowCalendar: allowCalendar, playWeather: playWeather, savedTranslations: savedTranslations, startFatigue: startFatigue, openFatigueStats: openFatigueStats, ownerChats: ownerChats, suggester: suggester))
             let made = NSWindow(contentViewController: hosting)
             made.title = tr("Ledgelings Settings")
             retitle = settings.$language.dropFirst().receive(on: RunLoop.main).sink { [weak made] _ in made?.title = tr("Ledgelings Settings") }

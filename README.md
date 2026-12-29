@@ -218,7 +218,9 @@ in turn, and **Command + Return** pastes them as one text in that order, a new l
 them (or a space, a comma, nothing, your own); on Windows, Ctrl + K and Ctrl + Enter. A **protected** snippet keeps its words sealed by the Mac's Secure Enclave and is
 pasted after one **Touch ID** (or password) check that lasts 30 days unless you choose otherwise; a copy of those words in the history is shown only as
 `PWD:{Name}: [N] chars` on a faint tint. Clipy's snippets import in one go. Nothing
-copied ever leaves the computer. Settings › Tools › Clipboard. On Windows
+copied ever leaves the computer on its own. What you copy again and again is offered as a **suggested
+snippet** ("copied 14 times in 9 days"), found by counting and named by a model on your own computer, passwords,
+keys and codes left out first. Settings › Tools › Clipboard. On Windows
 the same, with Ctrl+Alt+V / Ctrl+Alt+B, protected snippets in Credential Manager and no
 fingerprint step.
 
