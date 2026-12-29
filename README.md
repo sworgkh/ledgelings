@@ -248,7 +248,10 @@ voice and a clock counting. ⌃⌥D again or ⏎ stops, ⎋ throws it away; *Hol
 only while the keys are down. An OpenRouter audio model (by default Gemini 2.5 Flash Lite,
 about $0.0007 a minute) writes it down, leaving out the ums and false starts, and the text
 lands on the clipboard and in its history, or is pasted straight into the app you were in.
-The recording stays in memory and is never saved. Model, language, shortcut and longest
+The recording stays in memory and is never saved. On the Mac it can also be **written down
+on the device**: Telegram's TinyASR, built into the app, hears English, Russian or Hebrew
+for free and offline, in about a third of a second for a short line. Its language packs
+(35 to 40 MB each) are fetched the first time one is wanted. Who writes it down, model, language, shortcut and longest
 recording are in Settings › Tools › Dictation, with *Allow…* for the
 microphone.
 
@@ -329,6 +332,7 @@ Tests/                    macOS: unit tests for both
 win/LedgelingsCore/       Windows: the same logic, class for class
 win/Ledgelings/           Windows: the app
 win/*.Tests/              Windows: the same tests
+vendor/tinyasr/           TinyASR's source as published (GPL v3 or later), built by scripts/build-tinyasr.sh
 sprites/                  sprite recipes and the built-in creatures as text
 spritetool/               the sprite sheet tool (Python: Pillow + PyYAML)
 scripts/                  macOS packaging: make-app.sh, make-installer.sh
@@ -340,4 +344,17 @@ Not yet: sheets with a different cell size.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+**The source code of Ledgelings is MIT**, see [LICENSE](LICENSE): take it and do what you like.
+
+**The macOS app you download is under the GNU GPL, version 3 or later, as a whole.** From
+0.79.0 it has [TinyASR](https://github.com/dkaraush/tinyasr) by Telegram inside, the
+speech recogniser that writes dictation down on the device, and that is under the GPL. So
+whoever passes the built app on, changed or not, does so under the GPL, with the source.
+The source is all here: this repository at the release's tag, with TinyASR's own under
+[vendor/tinyasr](vendor/tinyasr), unchanged, and its licence in
+[vendor/tinyasr/LICENSE](vendor/tinyasr/LICENSE). `scripts/make-app.sh` builds the app from it.
+
+To build an app that is MIT only, leave TinyASR out: without `libtinyasr.dylib` in its
+Frameworks folder everything works except dictation on the device, which says so. The
+effects ported from pixelfx keep their MIT notice. Everything third-party is listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

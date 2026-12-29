@@ -3,14 +3,24 @@
 #   scripts/make-app.sh && open build/Ledgelings.app
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-0.78.0}"
+VERSION="${VERSION:-0.79.0}"
 
+scripts/build-tinyasr.sh
 swift build -c release
 APP=build/Ledgelings.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/Ledgelings" "$APP/Contents/MacOS/Ledgelings"
 cp -R Sources/Ledgelings/Resources/sprites "$APP/Contents/Resources/sprites"
+
+# TinyASR, loaded by the app for dictation on this Mac. It is under the GPL, so the
+# app as a whole is too: the licences go in with it (menu › About Ledgelings).
+mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources/licences"
+cp build/tinyasr/libtinyasr.dylib "$APP/Contents/Frameworks/"
+cp vendor/tinyasr/LICENSE "$APP/Contents/Resources/licences/GPL-3.0.txt"
+cp vendor/tinyasr/LICENSE-EXCEPTION.md "$APP/Contents/Resources/licences/TinyASR-app-store-exception.md"
+cp LICENSE "$APP/Contents/Resources/licences/Ledgelings-source-MIT.txt"
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/licences/"
 
 # The icon is the creature itself, drawn from the same atlas the app animates.
 python3 -m spritetool icon sprites/blocky.yaml --out build/AppIcon.iconset >/dev/null
@@ -32,7 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSCalendarsFullAccessUsageDescription</key><string>Clock ticking: a creature's clock starts ticking five minutes before a meeting in your calendar. Only the start times are read, on this Mac; nothing is sent anywhere.</string>
-    <key>NSMicrophoneUsageDescription</key><string>Dictation listens while you hold its shortcut, and sends the sound to the model you chose to write it down. Nothing is recorded otherwise, and nothing is saved.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Dictation listens while you hold its shortcut, and sends the sound to the model you chose to write it down, or writes it down on this Mac. Nothing is recorded otherwise, and nothing is saved.</string>
 </dict>
 </plist>
 PLIST
@@ -46,6 +56,8 @@ PLIST
 # Accessibility grant for that hash only: every rebuild silently lost it, so
 # picking a clip only copied (the switch in System Settings still showed on).
 # A fixed designated requirement makes every build the same app to the grant.
+# The library first: a signature covers what is inside the app.
+codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/Frameworks/libtinyasr.dylib" >/dev/null 2>&1
 if [ -z "${SIGN_IDENTITY:-}" ]; then
     codesign --force --sign - -r='designated => identifier "com.alterman.ledgelings"' "$APP" >/dev/null
 else

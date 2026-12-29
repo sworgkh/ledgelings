@@ -2388,8 +2388,21 @@ list, the WAV, the meter and the microphone's pixels are `Dictation` in the core
   others by their audio price alone, shown as `$x per M audio`. The default
   `google/gemini-2.5-flash-lite`: among the cheapest a minute (about $0.0007), not a
   preview, no thinking before it writes, good at Russian and Hebrew as well as English.
-- **Result**: onto the clipboard as text and into the clipboard history (app *Dictation*,
-  when the history is on); with `dictationPaste` the app in front at the start is brought
+- **On device** (`dictationEngine` = `tinyasr`; macOS since 0.79.0): Telegram's TinyASR (GPL v3 or
+  later, `vendor/tinyasr`) as `libtinyasr.dylib` in the app's Frameworks, loaded into the
+  process (`TinyASR`) when first needed. No key, no call, no Spend record, no tidying. The language is
+  `dictationDeviceLanguage` (`english`, `russian`, `hebrew`; one a recording). It keeps listening
+  `Dictation.deviceTail` (0.25 s) after the stop, so the last word is whole. The finished recording goes
+  through its file pass (full context, beam 4) on up to 4 fast cores, off the main thread; the
+  models are loaded for it (about 0.2 s) and freed after. The words are joined with spaces. The
+  thinking bubble is *Hmm… writing it down myself*. A build without the library says so.
+  **Packs** (`Dictation.Pack`): `en-ru-uk` (English and Russian) and `he`, each with the Silero
+  voice detector, fetched as `.gz` from `TelegramMessenger/TinyASR` on Hugging Face at a pinned
+  revision. A file is kept only if its SHA-256 and unpacked size are the published ones; it is unpacked into
+  `Application Support/Ledgelings/tinyasr`. Pressed with the pack missing, nothing is recorded: the
+  creature says it is fetching it, and again when it is here. The detector is removed with the last pack.
+- **Result**: onto the clipboard as text and into the clipboard history (app *Dictation (cloud)* or
+  *Dictation (on device)*, when the history is on); with `dictationPaste` the app in front at the start is brought
   back and ⌘V pressed (Accessibility, §7.11).
 - **The creature** (`dictationCreature`; `dictationHelper`, empty = any free creature by
   chance): leaps (§7.11.1's leap at speed 1) to the middle of the visible frame of the
@@ -2410,9 +2423,12 @@ level it heard (exit 1 if refused or silent). `--dictate-demo [--model id]` has 
 a test line into a file, makes the 16 kHz WAV of it and sends it through the real call,
 checks the words are on the clipboard and in the history, prints each step with its time
 and price, then puts the clipboard, history and settings back (exit 1 if wrong).
+`--dictate-demo --engine tinyasr` does it on device: a line in English, Russian and Hebrew, each
+in the Mac's own voice for it, fetching a missing pack first.
 `--dictate-film out.mp4` films the creature offscreen: the leap, the bars following a line
-the Mac says, the clock, thinking, *Copied: …*, the hop home, then a round with no key;
-stills beside it (`out-listening.png`, `out-thinking.png`, `out-copied.png`).
+the Mac says, the clock, thinking, *Copied: …*, the hop home, then a round with no key, then one
+TinyASR writes down for real; stills beside it (`out-listening.png`, `out-thinking.png`,
+`out-copied.png`, `out-device-thinking.png`, `out-device-copied.png`).
 
 ### 7.14 Translate
 
@@ -3840,6 +3856,8 @@ An error for want of a model reads as that note, never as a server refusal.
 | dictationEnabled | true | dictation (§7.13); off, its shortcut is let go and the menu item hides |
 | dictationShortcutEnabled / dictationShortcutKeyCode / dictationShortcutModifiers | true / D / ⌃⌥ | start and stop, as `shortcut` |
 | dictationHoldToTalk | false | listen only while the shortcut is held; letting go sends |
+| dictationEngine | cloud | `cloud`, `tinyasr` (on device; macOS): who writes it down |
+| dictationDeviceLanguage | english | `english`, `russian`, `hebrew`: what TinyASR listens in |
 | dictationModel | `google/gemini-2.5-flash-lite` | an OpenRouter model that takes audio; empty reads as the default |
 | dictationLanguage | `auto` | `auto`, `english`, `russian`, `hebrew`, `ukrainian`, `german`, `french`, `spanish`, `italian`, `portuguese`, `chinese`, `japanese`; unknown reads as `auto` |
 | dictationCleanUp | true | leave out fillers and stutters, add punctuation, in the same call |

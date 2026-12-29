@@ -16,6 +16,16 @@ extension Strings {
         "Couldn't reach OpenRouter: %@": "Не дозвался до OpenRouter: %@",
         "OpenRouter said no: %@": "OpenRouter отказал: %@",
         "Still writing the last one down.": "Ещё записываю предыдущее.",
+        "Hmm… writing it down myself": "Хм… записываю сам",
+        "I'm fetching the language first, %@. I'll tell you when I can listen.": "Сначала скачаю язык, %@. Скажу, когда смогу слушать.",
+        "The language is here. Press again and speak.": "Язык на месте. Нажмите ещё раз и говорите.",
+        "This build can't write it down by itself. Choose the cloud model in Settings › Tools › Dictation.": "Эта сборка не умеет записывать сама. Выберите облачную модель в Настройки › Инструменты › Диктовка.",
+        "Couldn't fetch the language: %@": "Не удалось скачать язык: %@",
+        "I couldn't write it down: %@": "Не получилось записать: %@",
+        "%@ is not the file that was published, so it was not kept.": "%@ — не тот файл, что был опубликован, поэтому он не сохранён.",
+        // Where a clip came from, in the history
+        "Dictation (cloud)": "Диктовка (облако)",
+        "Dictation (on device)": "Диктовка (на устройстве)",
         "The microphone would not start: %@": "Микрофон не включился: %@",
         // Models and languages
         "about %@ a minute": "около %@ в минуту",
@@ -46,6 +56,22 @@ extension Strings {
         "Longest recording": "Самая длинная запись",
         "It works in every app. Holding to talk, it listens while the keys are down and writes it down when you let go. At the longest length it stops by itself and sends what it heard.":
             "Работает в любом приложении. При удержании слушает, пока клавиши нажаты, и записывает, когда их отпустить. На самой длинной длине останавливается сама и отправляет услышанное.",
+        "Written down by": "Кто записывает",
+        "Cloud model": "Облачная модель",
+        "On device (TinyASR)": "На устройстве (TinyASR)",
+        "English and Russian": "Английский и русский",
+        "%@ MB": "%@ МБ",
+        "Download %@": "Скачать %@",
+        "%@ on disk": "%@ на диске",
+        "This build has no TinyASR inside: scripts/make-app.sh puts it there.": "В этой сборке нет TinyASR: его добавляет scripts/make-app.sh.",
+        "Telegram's TinyASR writes it down on this computer: free, offline, and the sound goes nowhere. It hears one language at a time and is weaker on foreign terms. A language is fetched once from Hugging Face, here or at the first dictation.":
+            "Записывает TinyASR от Telegram прямо на этом компьютере: бесплатно, без сети, звук никуда не уходит. Слышит один язык за раз и хуже понимает иностранные термины. Язык скачивается один раз с Hugging Face — здесь или при первой диктовке.",
+        // About
+        "About Ledgelings": "О Ledgelings",
+        "Ledgelings' own source code is under the MIT licence. This app has TinyASR by Telegram inside, so the app as a whole is given to you under the GNU General Public License, version 3 or later, with no warranty: you may use, study, share and change it.":
+            "Собственный исходный код Ledgelings распространяется по лицензии MIT. Внутри приложения есть TinyASR от Telegram, поэтому приложение целиком передаётся вам по лицензии GNU GPL версии 3 или новее, без гарантий: его можно использовать, изучать, распространять и изменять.",
+        "Source code": "Исходный код",
+        "Licences": "Лицензии",
         "Spoken in": "Язык речи",
         "Tidy it up": "Причесать текст",
         "Writing it down": "Как записывать",

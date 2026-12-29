@@ -25,6 +25,14 @@ section it restores.
 
 Requires Xcode 26 (Swift 6). No Xcode project; Swift Package Manager does it all.
 
+`scripts/make-app.sh` also needs Rust 1.85 or newer, to build TinyASR (dictation on the
+device) from `vendor/tinyasr`: `brew install rustup`, then
+`/opt/homebrew/opt/rustup/bin/rustup toolchain install stable --profile minimal`. `swift build`
+and `swift test` need no Rust: a build without TinyASR works and says it has none. `vendor/tinyasr`
+is the published source, unchanged and under the GPL: do not edit it, and do not copy code from it into
+ours, which is MIT. To update it, replace the folder from a pinned commit and change the commit in
+`THIRD-PARTY-NOTICES.md`, the packs' revision, hashes and sizes in `Dictation+OnDevice.swift`.
+
 ```bash
 swift build
 swift run Ledgelings                       # Ctrl-C to stop

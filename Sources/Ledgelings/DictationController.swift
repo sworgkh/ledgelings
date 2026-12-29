@@ -4,9 +4,9 @@ import Combine
 import LedgelingsCore
 
 /// Dictation from the outside (§7.13): the shortcut (and the menu item) start
-/// and stop a recording here; the audio goes to the chosen OpenRouter model, the
-/// words come back onto the clipboard and into the clipboard history, pasted
-/// into the app in front when asked, and every call is priced. A creature holds
+/// and stop a recording here; the audio goes to the chosen OpenRouter model, or to
+/// TinyASR in this process, which is free and sends nothing. The words come back onto the clipboard and into the clipboard history, pasted
+/// into the app in front when asked, and every call to a model is priced. A creature holds
 /// the microphone while it listens; without one, a toast says how it went.
 @MainActor
 final class DictationController {
@@ -15,6 +15,10 @@ final class DictationController {
     private let colony: () -> Colony?
     private let clips: ClipBook
     private let watcher: () -> ClipWatcher?
+    let packs: TinyASRPacks
+    /// Who writes this one down: as set when it started, whatever changes meanwhile.
+    private var engine = Dictation.Engine.cloud
+    private var language = Dictation.DeviceLanguage.english
     private var shortcut: GlobalShortcut?
     private var recorder = Dictation.Recorder()
     private var microphone: DictationRecorder?
@@ -33,12 +37,14 @@ final class DictationController {
 
     struct DictationFailure: Error { let trouble: Dictation.Trouble }
 
-    init(settings: AppSettings, spend: SpendLedger, clips: ClipBook, colony: @escaping () -> Colony?, watcher: @escaping () -> ClipWatcher?) {
+    init(settings: AppSettings, spend: SpendLedger, clips: ClipBook, colony: @escaping () -> Colony?, watcher: @escaping () -> ClipWatcher?,
+         packs: TinyASRPacks = .shared) {
         self.settings = settings
         self.spend = spend
         self.clips = clips
         self.colony = colony
         self.watcher = watcher
+        self.packs = packs
     }
 
     var isRecording: Bool { recorder.isRecording }
@@ -98,9 +104,16 @@ final class DictationController {
 
     private func begin() {
         front = NSWorkspace.shared.frontmostApplication
-        settings.retryOpenRouterKey()
-        let key = settings.openRouterKey.trimmingCharacters(in: .whitespaces)
-        guard !key.isEmpty else { recorder.done(); fail(.noKey); return }
+        engine = settings.dictationEngine
+        language = settings.dictationDeviceLanguage
+        switch engine {
+        case .cloud:
+            settings.retryOpenRouterKey()
+            guard !settings.openRouterKey.trimmingCharacters(in: .whitespaces).isEmpty else { recorder.done(); fail(.noKey); return }
+        case .tinyasr:
+            guard TinyASR.shared != nil else { recorder.done(); fail(.noEngine); return }
+            guard packs.isReady(language.pack) else { recorder.done(); fetch(language.pack); return }
+        }
         switch DictationRecorder.permission {
         case .granted: listen()
         case .refused: recorder.done(); fail(.microphoneRefused)
@@ -109,6 +122,22 @@ final class DictationController {
             trace?("asking for the microphone")
             Task { @MainActor in
                 if await DictationRecorder.askForPermission(), recorder.isRecording { listen() } else { recorder.done(); fail(.microphoneRefused) }
+            }
+        }
+    }
+
+    /// The first dictation in a language: its pack comes first, and the creature says when it is here.
+    private func fetch(_ pack: Dictation.Pack) {
+        trace?("fetching \(pack.rawValue), \(Dictation.megabytes(packs.toFetch(pack)))")
+        tell(Dictation.fetchingBubble(packs.toFetch(pack)), voiced: false)
+        if case .fetching = packs.state(pack) { return }
+        Task { @MainActor in
+            do {
+                try await packs.get(pack)
+                trace?("\(pack.rawValue) is here")
+                if !isBusy { tell(Dictation.packReadyBubble, voiced: false) }
+            } catch {
+                if !(error is CancellationError), !isBusy, case .failed(let why) = packs.state(pack) { fail(.noPack(why)) }
             }
         }
     }
@@ -161,12 +190,46 @@ final class DictationController {
     // MARK: Writing it down
 
     private func send(seconds: Double, cut: Bool) {
+        guard engine == .tinyasr, !cut else { write(cut: cut); return }
+        // The last word is still coming through the microphone when the key goes down.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Dictation.deviceTail))
+            write(cut: cut)
+        }
+    }
+
+    private func write(cut: Bool) {
         let samples = stopListening()
         let heard = Double(samples.count) / Double(Dictation.sampleRate)
         trace?(String(format: "stopped%@ after %.1f s: %d samples", cut ? " at the longest length" : "", heard, samples.count))
         guard heard >= Dictation.shortest else { recorder.done(); fail(.tooShort); return }
-        colony()?.dictationThink()
-        Task { @MainActor in await transcribe(Dictation.wav(samples), seconds: heard) }
+        colony()?.dictationThink(onDevice: engine == .tinyasr)
+        Task { @MainActor in
+            switch engine {
+            case .cloud: await transcribe(Dictation.wav(samples), seconds: heard)
+            case .tinyasr: await transcribeHere(samples, language: language)
+            }
+        }
+    }
+
+    /// Written down by TinyASR in this process, off the main thread. Free, so nothing is recorded in Costs.
+    func transcribeHere(_ samples: [Int16], language: Dictation.DeviceLanguage) async {
+        guard let tiny = TinyASR.shared else { recorder.done(); fail(.noEngine); return }
+        let model = packs.url(language.pack.model), detector = packs.url(Dictation.voiceDetector)
+        trace?("TinyASR writes it down in \(language.code), on this Mac")
+        let began = Date()
+        do {
+            let text = try await Task.detached(priority: .userInitiated) {
+                try tiny.transcribe(samples, language: language, model: model, voiceDetector: detector)
+            }.value
+            trace?(String(format: "written in %.2f s, free", Date().timeIntervalSince(began)))
+            recorder.done()
+            guard !text.isEmpty else { fail(.nothingHeard); return }
+            deliver(text, by: .tinyasr)
+        } catch {
+            recorder.done()
+            fail(.engine(String(describing: error)))
+        }
     }
 
     /// Sends a recording (a WAV) and delivers the words. The WAV lives only in
@@ -189,7 +252,7 @@ final class DictationController {
             recorder.done()
             let text = Dictation.cleaned(answer.text)
             guard !text.isEmpty else { fail(.nothingHeard); return }
-            deliver(text)
+            deliver(text, by: .cloud)
         } catch let failure as ChatClient.Failure {
             recorder.done()
             switch failure {
@@ -204,13 +267,13 @@ final class DictationController {
     }
 
     /// Onto the clipboard and into its history; into the app in front when asked.
-    private func deliver(_ text: String) {
+    private func deliver(_ text: String, by engine: Dictation.Engine) {
         let board = NSPasteboard.general
         board.clearContents()
         board.setString(text, forType: .string)
         if settings.clipboardEnabled, settings.clipHistoryEnabled {
             watcher()?.ownWrite()
-            clips.add(Clipboard.Clip(text: text, copiedAt: Date(), app: tr("Dictation")), limit: settings.clipHistoryLimit, days: settings.clipKeepDays)
+            clips.add(Clipboard.Clip(text: text, copiedAt: Date(), app: engine.source), limit: settings.clipHistoryLimit, days: settings.clipKeepDays)
         }
         trace?("copied \(text.count) characters: \(text.prefix(80))")
         colony()?.effectsCopied(by: colony()?.dictationHelper)

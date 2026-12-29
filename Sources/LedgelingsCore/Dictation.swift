@@ -341,6 +341,12 @@ public enum Dictation {
         case network(String)
         case refused(String)
         case busy
+        /// This build has no TinyASR inside (a plain `swift build`).
+        case noEngine
+        /// The language pack could not be fetched, or was not what was published.
+        case noPack(String)
+        /// TinyASR itself failed.
+        case engine(String)
 
         public var line: String {
             switch self {
@@ -352,6 +358,9 @@ public enum Dictation {
             case .network(let why): tr("Couldn't reach OpenRouter: %@", why)
             case .refused(let why): tr("OpenRouter said no: %@", why)
             case .busy: tr("Still writing the last one down.")
+            case .noEngine: tr("This build can't write it down by itself. Choose the cloud model in Settings › Tools › Dictation.")
+            case .noPack(let why): tr("Couldn't fetch the language: %@", why)
+            case .engine(let why): tr("I couldn't write it down: %@", why)
             }
         }
     }

@@ -3,10 +3,11 @@ import LedgelingsCore
 import SwiftUI
 
 /// Settings › Productivity tools › Dictation: the tool, its shortcut and the
-/// microphone on the left; the model that listens, how it writes and who holds
-/// the microphone on the right.
+/// microphone on the left; who writes it down (a cloud model or TinyASR on this
+/// Mac, with its language packs) and who holds the microphone on the right.
 struct DictationSettingsView: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject var packs = TinyASRPacks.shared
     let library: SpriteLibrary
     @State private var microphone = DictationRecorder.permission
     @State private var trusted = ClipPaster.trusted
@@ -18,7 +19,7 @@ struct DictationSettingsView: View {
         TwoColumns {
             Section {
                 Toggle(tr("Dictation"), isOn: $settings.dictationEnabled)
-                if !hasKey {
+                if !hasKey, settings.dictationEngine == .cloud {
                     Text(tr("Uses the OpenRouter key from Settings › Talk, and none is in use there yet. Without one a creature only says so.")).foregroundStyle(.orange)
                 }
                 if microphone != .granted {
@@ -64,18 +65,34 @@ struct DictationSettingsView: View {
             .disabled(!settings.dictationEnabled)
         } right: {
             Section {
-                Picker(tr("Model"), selection: $settings.dictationModel) {
-                    ForEach(choices) { model in Text(verbatim: "\(model.name) — \(model.priceLabel)").tag(model.id) }
+                Picker(tr("Written down by"), selection: $settings.dictationEngine) {
+                    ForEach(Dictation.Engine.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                if !modelsProblem.isEmpty { Text(modelsProblem).foregroundStyle(.orange) }
-                Picker(tr("Spoken in"), selection: $settings.dictationLanguage) {
-                    ForEach(Dictation.Spoken.allCases, id: \.self) { Text($0.title).tag($0) }
+                switch settings.dictationEngine {
+                case .cloud:
+                    Picker(tr("Model"), selection: $settings.dictationModel) {
+                        ForEach(choices) { model in Text(verbatim: "\(model.name) — \(model.priceLabel)").tag(model.id) }
+                    }
+                    if !modelsProblem.isEmpty { Text(modelsProblem).foregroundStyle(.orange) }
+                    Picker(tr("Spoken in"), selection: $settings.dictationLanguage) {
+                        ForEach(Dictation.Spoken.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    Toggle(tr("Tidy it up"), isOn: $settings.dictationCleanUp)
+                case .tinyasr:
+                    if TinyASR.library == nil {
+                        Text(tr("This build has no TinyASR inside: scripts/make-app.sh puts it there.")).foregroundStyle(.orange)
+                    }
+                    Picker(tr("Spoken in"), selection: $settings.dictationDeviceLanguage) {
+                        ForEach(Dictation.DeviceLanguage.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    ForEach(Dictation.Pack.allCases, id: \.self) { packRow($0) }
                 }
-                Toggle(tr("Tidy it up"), isOn: $settings.dictationCleanUp)
             } header: {
                 SettingsHeader("Writing it down")
             } footer: {
-                Text(tr("OpenRouter's models that listen to sound, cheapest first; each recording is priced in Settings › Costs as Dictation. Tidying leaves out um and uh, stutters and false starts, and adds punctuation, in the same call."))
+                Text(settings.dictationEngine == .cloud
+                    ? tr("OpenRouter's models that listen to sound, cheapest first; each recording is priced in Settings › Costs as Dictation. Tidying leaves out um and uh, stutters and false starts, and adds punctuation, in the same call.")
+                    : tr("Telegram's TinyASR writes it down on this computer: free, offline, and the sound goes nowhere. It hears one language at a time and is weaker on foreign terms. A language is fetched once from Hugging Face, here or at the first dictation."))
             }
             .disabled(!settings.dictationEnabled)
 
@@ -113,6 +130,29 @@ struct DictationSettingsView: View {
         }
         .task { await loadModels() }
     }
+
+    /// A language pack: what it takes on disk with a Remove, or what it takes to fetch with a Download.
+    private func packRow(_ pack: Dictation.Pack) -> some View {
+        LabeledContent(pack.title) {
+            HStack(spacing: Look.Space.s) {
+                switch packs.state(pack) {
+                case .missing:
+                    Button(tr("Download %@", Dictation.megabytes(packs.toFetch(pack)))) { get(pack) }.rowAction()
+                case .failed(let why):
+                    Text(why).foregroundStyle(.orange).lineLimit(2)
+                    Button(tr("Download %@", Dictation.megabytes(packs.toFetch(pack)))) { get(pack) }.rowAction()
+                case .fetching(let part):
+                    ProgressView(value: part).frame(width: 90)
+                    Button(tr("Stop")) { packs.stop(pack) }.rowAction()
+                case .ready(let bytes):
+                    Text(tr("%@ on disk", Dictation.megabytes(bytes))).foregroundStyle(.secondary)
+                    Button(tr("Remove")) { packs.remove(pack) }.rowAction()
+                }
+            }
+        }
+    }
+
+    private func get(_ pack: Dictation.Pack) { Task { try? await packs.get(pack) } }
 
     /// The models that listen, with the chosen one always among them.
     private var choices: [Dictation.Model] {

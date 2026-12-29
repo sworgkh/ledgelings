@@ -27,6 +27,8 @@ extension Colony {
         /// The meter, 0 to 1, falling slowly after each word; and the seconds heard.
         var level = 0.0
         var seconds = 0.0
+        /// TinyASR writes it down, not a model far away: the thinking bubble says so.
+        var onDevice = false
         /// A line to say once it has landed, when it was given one on the way.
         var waiting: (text: String, voiced: Bool)?
     }
@@ -82,10 +84,11 @@ extension Colony {
         dictationHelp = help
     }
 
-    /// Stopped: it thinks while the model writes.
-    func dictationThink() {
+    /// Stopped: it thinks while the model writes; `onDevice`: while TinyASR here does.
+    func dictationThink(onDevice: Bool = false) {
         guard let help = dictationHelp else { return }
         dictationHelp?.level = 0
+        dictationHelp?.onDevice = onDevice
         if case .going = help.stage { return }
         dictationHelp?.stage = .thinking(since: elapsed)
         trace?("dictate \(character(forCreature: help.index).name) thinks")
@@ -154,7 +157,7 @@ extension Colony {
             }
         case .thinking:
             creatures[i].carry(to: help.perch, rotation: 0, pose: "idle")
-            let writing = Dictation.thinkingBubble
+            let writing = help.onDevice ? Dictation.deviceThinkingBubble : Dictation.thinkingBubble
             if bubbles[i]?.text != writing {
                 bubbleSerial += 1
                 bubbles[i] = Bubble(text: writing, until: elapsed + 120, serial: bubbleSerial)
